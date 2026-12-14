@@ -1,0 +1,232 @@
+ATELIER BMH LEAN — PROVENANCE ET LICENCES DES RESSOURCES 3D
+Auteur du site : MOULID HUSSEIN Badri (SNCF RESEAU / EIV BOURGOGNE / METHODES INDUSTRIELLES)
+
+Les ressources des parties 1 à 4 sont sous licence CC0 1.0 (domaine public) :
+utilisation libre, y compris commerciale, sans obligation de citer l'auteur.
+https://creativecommons.org/publicdomain/zero/1.0/
+Les fichiers ont été optimisés pour le web (nombre de triangles réduit, textures en WebP).
+Ils sont livrés enveloppés dans des scripts (même nom + .js) pour fonctionner aussi
+depuis le disque ; le contenu de chaque modèle est inchangé.
+Les modèles que vous importez (Mes modèles 3D) restent sous la licence de leur auteur :
+vérifiez-la sur le site d'où ils viennent avant de les utiliser.
+
+1. MODÈLES 3D — Poly Haven (https://polyhaven.com), CC0
+   ph-sofa-cuir.glb                 Canapé cuir capitonné                    https://polyhaven.com/a/sofa_02
+   ph-sofa-classique.glb            Canapé classique en tissu                https://polyhaven.com/a/sofa_03
+   ph-fauteuil-cuir.glb             Fauteuil cuir et bois                    https://polyhaven.com/a/modern_arm_chair_01
+   ph-lounge.glb                    Fauteuil lounge pivotant                 https://polyhaven.com/a/mid_century_lounge_chair
+   ph-fauteuil-classique.glb        Fauteuil classique                       https://polyhaven.com/a/ArmChair_01
+   ph-pouf.glb                      Pouf en cuir                             https://polyhaven.com/a/Ottoman_01
+   ph-tb-beton.glb                  Table basse béton et bois                https://polyhaven.com/a/modern_coffee_table_01
+   ph-tb-ronde.glb                  Table basse ronde                        https://polyhaven.com/a/coffee_table_round_01
+   ph-bout.glb                      Bout de canapé en bois                   https://polyhaven.com/a/side_table_01
+   ph-gueridon.glb                  Guéridon en bois                         https://polyhaven.com/a/round_wooden_table_01
+   ph-buffet.glb                    Buffet en bois                           https://polyhaven.com/a/modern_wooden_cabinet
+   ph-etag-tiroirs.glb              Étagère à tiroirs bois et métal          https://polyhaven.com/a/drawer_cabinet
+   ph-etagere.glb                   Étagère blanche                          https://polyhaven.com/a/Shelf_01
+   ph-plante1.glb                   Grande plante en pot                     https://polyhaven.com/a/potted_plant_01
+   ph-plante2.glb                   Plante en pot terre cuite                https://polyhaven.com/a/potted_plant_02
+   ph-suspension.glb                Suspension                               https://polyhaven.com/a/modern_ceiling_lamp_01
+   ph-table-nappe.glb               Table à manger avec nappe                https://polyhaven.com/a/dining_table
+   ph-chaise-capit.glb              Chaise capitonnée                        https://polyhaven.com/a/dining_chair_02
+   ph-tabouret-bar.glb              Tabouret de bar                          https://polyhaven.com/a/bar_chair_round_01
+   ph-cuisiniere.glb                Cuisinière électrique                    https://polyhaven.com/a/electric_stove
+   ph-lit-fer.glb                   Lit en fer forgé                         https://polyhaven.com/a/old_bed_frame
+   ph-banquette.glb                 Banquette-lit                            https://polyhaven.com/a/vintage_day_bed
+   ph-bureau-metal.glb              Bureau métallique à tiroirs              https://polyhaven.com/a/metal_office_desk
+   ph-lampe-archi.glb               Lampe d’architecte                       https://polyhaven.com/a/desk_lamp_arm_01
+   ph-rayon-1.glb                   Rayonnage acier et bois 1,10 m           https://polyhaven.com/a/steel_frame_shelves_01
+   ph-rayon-2.glb                   Rayonnage acier et bois 0,60 m           https://polyhaven.com/a/steel_frame_shelves_02
+   ph-rayon-3.glb                   Rayonnage d’atelier acier et bois        https://polyhaven.com/a/steel_frame_shelves_03
+   ph-fut-rouge.glb                 Fût métallique                           https://polyhaven.com/a/Barrel_01
+   ph-fut-bleu.glb                  Fût plastique bleu                       https://polyhaven.com/a/Barrel_02
+   ph-carton.glb                    Carton                                   https://polyhaven.com/a/cardboard_box_01
+   ph-caisse.glb                    Caisse plastique ajourée                 https://polyhaven.com/a/plastic_crate_03
+   ph-bac-bleu.glb                  Bac de manutention                       https://polyhaven.com/a/industrial_pastic_container
+   ph-jerrican.glb                  Jerrican métallique                      https://polyhaven.com/a/metal_jerrycan
+   ph-coffre-outils.glb             Coffre à outils                          https://polyhaven.com/a/metal_tool_chest
+   ph-desserte.glb                  Desserte d’atelier                       https://polyhaven.com/a/tool_cart
+   ph-chariot-atelier.glb           Chariot d’atelier                        https://polyhaven.com/a/industrial_storage_cart
+   ph-diable.glb                    Diable acier                             https://polyhaven.com/a/hand_truck
+   ph-echelle.glb                   Échelle                                  https://polyhaven.com/a/ladder_sectioned_01
+   ph-oxy.glb                       Chariot oxyacétylénique                  https://polyhaven.com/a/portable_welding_cart
+   ph-perceuse.glb                  Perceuse d’établi                        https://polyhaven.com/a/drill_press_01
+   ph-groupe.glb                    Groupe électrogène                       https://polyhaven.com/a/portable_generator
+   ph-clim.glb                      Groupe de climatisation                  https://polyhaven.com/a/exterior_aircon_unit
+   ph-coffret.glb                   Coffret électrique                       https://polyhaven.com/a/utility_box_01
+   ph-tableau-elec.glb              Tableau électrique mural                 https://polyhaven.com/a/power_box_01
+   ph-separateur.glb                Séparateur en béton                      https://polyhaven.com/a/concrete_road_barrier
+   ph-projecteurs.glb               Projecteur de chantier sur pied          https://polyhaven.com/a/flood_lights
+   ph-poteau-inc.glb                Poteau incendie                          https://polyhaven.com/a/fire_hydrant
+   ph-poubelles.glb                 Poubelle métallique                      https://polyhaven.com/a/metal_trash_can
+   ph-lampadaire-rue.glb            Lampadaire de rue                        https://polyhaven.com/a/street_lamp_01
+   ph-bistrot.glb                   Salon de jardin bistrot                  https://polyhaven.com/a/outdoor_table_chair_set_01
+   ph-picnic.glb                    Table de pique-nique                     https://polyhaven.com/a/wooden_picnic_table
+   ph-banc-bois.glb                 Banc en bois peint                       https://polyhaven.com/a/painted_wooden_bench
+   ph-banc-public.glb               Banc public                              https://polyhaven.com/a/modular_street_seating
+   ph-chaise-jardin.glb             Chaise de jardin                         https://polyhaven.com/a/plastic_monobloc_chair_01
+   ph-jardiniere.glb                Jardinière en bois                       https://polyhaven.com/a/planter_box_01
+   ph-rideau.glb                    Rideau métallique                        https://polyhaven.com/a/rollershutter_door
+   ph-pont-roulant.glb              Pont roulant                             https://polyhaven.com/a/overhead_crane
+   ph-compresseur.glb               Compresseur d’air mobile                 https://polyhaven.com/a/old_military_compressor
+   ph-etagere-metal.glb             Étagère métallique                       https://polyhaven.com/a/worn_metal_rack
+   ph-tabouret.glb                  Tabouret d’atelier                       https://polyhaven.com/a/metal_stool_01
+   ph-bouteille-gaz.glb             Bouteille de gaz                         https://polyhaven.com/a/propane_tank
+   ph-extincteur.glb                Extincteur                               https://polyhaven.com/a/korean_fire_extinguisher_01
+   ph-sol-glissant.glb              Panneau « sol glissant »                 https://polyhaven.com/a/WetFloorSign_01
+   ph-escabeau.glb                  Escabeau en bois                         https://polyhaven.com/a/wooden_ladder
+   ph-caisse-bois.glb               Caisse en bois                           https://polyhaven.com/a/wooden_crate_01
+   ph-suspension-indus.glb          Suspension industrielle                  https://polyhaven.com/a/hanging_industrial_lamp
+   ph-pupitre.glb                   Pupitre de formation                     https://polyhaven.com/a/SchoolDesk_01
+   ph-chaise-formation.glb          Chaise de salle de formation             https://polyhaven.com/a/SchoolChair_01
+   ph-ecran-projection.glb          Écran de projection sur pied             https://polyhaven.com/a/projector_screen
+   ph-tableau-pied.glb              Tableau sur pied                         https://polyhaven.com/a/standing_chalkboard_01
+   ph-portable.glb                  Ordinateur portable                      https://polyhaven.com/a/classic_laptop
+   ph-fauteuil-roulant.glb          Fauteuil roulant                         https://polyhaven.com/a/wheelchair_01
+   ph-caisse-outils.glb             Caisse à outils                          https://polyhaven.com/a/metal_toolbox
+   ph-etau.glb                      Étau d’établi                            https://polyhaven.com/a/bench_vice_01
+   ph-fougere.glb                   Fougère                                  https://polyhaven.com/a/fern_02
+   ph-jardiniere-2.glb              Jardinière en bois                       https://polyhaven.com/a/planter_box_02
+   ph-jardiniere-3.glb              Jardinière haute                         https://polyhaven.com/a/planter_box_03
+   ph-pot-terre.glb                 Pot en terre cuite                       https://polyhaven.com/a/planter_pot_clay
+   ph-plante-grasse.glb             Plante grasse en pot                     https://polyhaven.com/a/potted_plant_04
+   ph-souche.glb                    Souche d’arbre                           https://polyhaven.com/a/tree_stump_01
+   ph-arrosoir.glb                  Arrosoir                                 https://polyhaven.com/a/watering_can_metal_01
+   ph-nain-jardin.glb               Nain de jardin                           https://polyhaven.com/a/garden_gnome
+
+2. BÂTIMENT COMPLET — tevy.dev, CC0
+   tv-entrepot.glb                  Entrepôt métallique (« Steel Warehouse »)   https://tevy.dev/models/warehouse
+
+3. MATIÈRES (sols, murs, toitures, bois, tissu) — Poly Haven, CC0
+   tex-beton.webp   hangar_concrete_floor        https://polyhaven.com/a/hangar_concrete_floor
+   tex-resine.webp  concrete_floor_painted       https://polyhaven.com/a/concrete_floor_painted
+   tex-parquet.webp laminate_floor_02            https://polyhaven.com/a/laminate_floor_02
+   tex-carrelage.webp large_floor_tiles_02         https://polyhaven.com/a/large_floor_tiles_02
+   tex-enrobe.webp  asphalt_01                   https://polyhaven.com/a/asphalt_01
+   tex-paves.webp   rectangular_paving           https://polyhaven.com/a/rectangular_paving
+   tex-herbe.webp   sparse_grass                 https://polyhaven.com/a/sparse_grass
+   tex-gravier.webp gravel                       https://polyhaven.com/a/gravel
+   tex-enduit.webp  painted_plaster_wall         https://polyhaven.com/a/painted_plaster_wall
+   tex-banche.webp  concrete_wall_008            https://polyhaven.com/a/concrete_wall_008
+   tex-brique.webp  red_brick_03                 https://polyhaven.com/a/red_brick_03
+   tex-pierre.webp  stacked_stone_wall           https://polyhaven.com/a/stacked_stone_wall
+   tex-bardage.webp corrugated_iron_02           https://polyhaven.com/a/corrugated_iron_02
+   tex-bardbois.webp oak_wood_planks              https://polyhaven.com/a/oak_wood_planks
+   tex-tuiles.webp  clay_roof_tiles_02           https://polyhaven.com/a/clay_roof_tiles_02
+   tex-ardoise.webp grey_roof_tiles              https://polyhaven.com/a/grey_roof_tiles
+   tex-bacacier.webp corrugated_iron              https://polyhaven.com/a/corrugated_iron
+   tex-bois.webp    plywood                      https://polyhaven.com/a/plywood
+   tex-tissu.webp   fabric_pattern_07            https://polyhaven.com/a/fabric_pattern_07
+   tex-cuir.webp    brown_leather                https://polyhaven.com/a/brown_leather
+
+4. CIEL ET ÉCLAIRAGE — Poly Haven, CC0
+   ciel.hdr                         kloofendal_48d_partly_cloudy_puresky       https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+
+5. MOTEUR 3D — three.js (licence MIT, voir LICENCE-THREEJS.txt)
+
+6. ENGINS ET PERSONNES RÉALISTES — modèles créés pour Atelier BMH
+   Créés par MOULID HUSSEIN Badri avec Magnific (abonnement Premium, compte de l'auteur),
+   selon les conditions d'utilisation de Magnific. Optimisés pour le web comme ci-dessus.
+   r-chariot.glb                    Chariot élévateur frontal
+   r-priselat.glb                   Chariot à prise latérale
+   r-gerbeur.glb                    Gerbeur électrique
+   r-transpalette.glb               Transpalette manuel
+   r-palette.glb                    Palette chargée (cartons filmés)
+   r-palette-rk.glb                 Même palette, version allégée pour les emplacements des racks
+   r-personne.glb                   Opérateur en tenue de sécurité (casque, gilet)
+   r-chariot5.glb                   Chariot élévateur grande capacité
+   r-retract.glb                    Chariot à mât rétractable
+   r-preparateur.glb                Préparateur de commandes
+   r-tpelec.glb                     Transpalette électrique
+   r-tracteur.glb                   Tracteur de manutention
+   r-remorque.glb                   Chariot de train logistique (aussi utilisé pour le train complet)
+   r-diable.glb                     Diable
+   r-plateau.glb                    Chariot à plateau
+   r-bac.glb                        Bac de rétention avec deux fûts
+   r-benne.glb                      Benne à ferraille
+   r-voiture.glb                    Voiture berline (design générique, sans marque)
+   r-suv.glb                        Voiture SUV (design générique, sans marque)
+   r-fourgon.glb                    Fourgon utilitaire (design générique, sans marque)
+   r-porteur.glb                    Camion porteur avec caisse
+   r-semi.glb                       Camion semi-remorque bâché
+   r-piscine.glb                    Piscine enterrée rectangulaire avec plage bois
+   r-piscinebois.glb                Piscine hors-sol en bois
+   r-spa.glb                        Spa (jacuzzi)
+   r-agv.glb                        AGV plat (robot mobile à levage)
+   r-agvfourche.glb                 AGV à fourches (chariot autonome)
+   r-robot.glb                      Bras robotisé industriel 6 axes (design générique)
+   r-cobot.glb                      Robot collaboratif sur table mobile (design générique)
+   r-portiqueroul.glb               Portique roulant bipoutre sur rails
+   r-portique.glb                   Portique de levage d'atelier mobile
+   Les vues de dessus du plan 2D et les vignettes (r-*-v.webp) sont tirées de ces modèles.
+
+Les autres objets du plan (racks, machines, robots, mobilier…) sont des modèles
+paramétriques propres au site, dessinés à partir des dimensions saisies.
+
+7. PERSONNES RÉALISTES — Microsoft Rocketbox Avatar Library, licence MIT
+   https://github.com/microsoft/Microsoft-Rocketbox
+   Chaque personne a été mise dans une pose tirée des animations de la même bibliothèque,
+   puis figée et optimisée pour le web (nombre de triangles réduit, textures en WebP).
+   Fichier                             Personne                                          Avatar d’origine
+   rb-op-casque-jaune-f.glb            Opératrice debout (casque, gilet jaune)           Construction_Female_01
+   rb-op-poste-f.glb                   Opératrice à son poste de travail                 Construction_Female_01
+   rb-op-combinaison.glb               Opérateur debout (combinaison bleue, casque)      Construction_Male_03
+   rb-op-accroupi.glb                  Technicien de maintenance accroupi                Construction_Male_03
+   rb-op-gilet-orange.glb              Opérateur qui marche (gilet orange)               Construction_Male_07
+   rb-op-controle.glb                  Opérateur qui consulte (gilet jaune)              Construction_Male_08
+   rb-op-poste-m.glb                   Opérateur à son poste de travail                  Construction_Male_02
+   rb-op-salopette.glb                 Opérateur debout (salopette, casque)              Construction_Male_04
+   rb-op-outils.glb                    Ouvrier avec ceinture à outils et visière         Construction_Male_01
+   rb-op-marche.glb                    Opérateur qui marche (combinaison bleue)          Construction_Male_06
+   rb-livreur.glb                      Livreur                                           Delivery_Male_01
+   rb-artisan.glb                      Artisan (chemise en jean)                         Wood_Male_01
+   rb-animatrice.glb                   Animatrice qui présente (tailleur)                Business_Female_01
+   rb-bureau-f-tailleur.glb            Femme assise à son bureau (tailleur)              Business_Female_01
+   rb-cadre-debout.glb                 Cadre debout (costume)                            Business_Male_05
+   rb-bureau-h-costume.glb             Homme assis à son bureau (costume)                Business_Male_05
+   rb-auditrice.glb                    Auditrice (tailleur bordeaux)                     Business_Female_02
+   rb-h-chemise-marche.glb             Homme qui marche (chemise blanche)                Business_Male_06
+   rb-responsable-chaise.glb           Responsable assis sur une chaise (gilet)          Business_Male_04
+   rb-f-telephone.glb                  Femme debout (tailleur noir)                      Business_Female_04
+   rb-animateur.glb                    Animateur qui présente (costume)                  Business_Male_02
+   rb-infirmiere.glb                   Infirmière                                        Medical_Female_01
+   rb-agent-securite.glb               Agent de sécurité                                 Security_Male_01
+   rb-agente-securite.glb              Agente de sécurité qui marche                     Security_Female_01
+   rb-voilee-debout.glb                Femme voilée debout                               Female_Adult_06
+   rb-voilee-marche.glb                Femme voilée qui marche                           Female_Adult_06
+   rb-voilee-noir.glb                  Femme voilée debout (voile noir)                  Female_Adult_10
+   rb-voilee-assise.glb                Femme voilée assise                               Female_Adult_10
+   rb-h-qamis.glb                      Homme en qamis et calotte                         Male_Adult_15
+   rb-h-keffieh.glb                    Homme en thobe et keffieh                         Male_Adult_21
+   rb-h-capuche-marche.glb             Homme qui marche (sweat à capuche)                Male_Adult_04
+   rb-h-tshirt-noir.glb                Homme debout (t-shirt noir, jean)                 Male_Adult_09
+   rb-h-survetement-bureau.glb         Homme assis à un bureau (survêtement)             Male_Adult_10
+   rb-h-telephone.glb                  Homme qui parle (veste bleue, casquette)          Male_Adult_17
+   rb-h-senior.glb                     Homme âgé (veste)                                 Male_Adult_03
+   rb-f-marche.glb                     Femme qui marche (haut violet)                    Female_Adult_03
+   rb-f-bureau.glb                     Femme assise à un bureau (chemise rose)           Female_Adult_01
+   rb-h-lecture.glb                    Homme debout (veste en jean)                      Male_Adult_12
+
+   Texte de la licence (à conserver avec ces fichiers) :
+
+   MIT License
+
+   Copyright (c) 2020 Microsoft
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.

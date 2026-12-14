@@ -1,0 +1,633 @@
+ATELIER BMH LEAN — RAPPORT DE SÉCURITÉ
+Auteur : MOULID HUSSEIN Badri — SNCF Réseau / EIV Bourgogne / Méthodes industrielles
+Date : 14/12/2026 — Site version 49, serveur Apps Script version 24, serveur Node.js version 1
+=====================================================================================
+
+1. ARCHITECTURE CONTRÔLÉE
+-------------------------
+- Site : pages HTML / CSS / JavaScript. Seule bibliothèque tierce : three.js (licence
+  MIT), livrée avec le site (js/three.min.js) et chargée uniquement à l'ouverture de la
+  vue 3D. Les modèles 3D, matières et le ciel (licence CC0, voir LICENCES-3D.txt) sont
+  livrés avec le site et lus depuis le même domaine ; aucun appel à un site tiers.
+  La politique de sécurité autorise « blob: » pour les connexions (connect-src) : le
+  chargeur de modèles lit ainsi les textures contenues dans les fichiers GLB.
+  Seules les polices Google Fonts sont chargées à distance.
+- Serveur : Google Apps Script (fichier serveur-google-apps-script.gs), exécuté avec le
+  compte badri.moulidhussein@gmail.com.
+- Serveur Node.js sur Vercel (api/compte.js, version 49) pour les comptes et les e-mails,
+  sur la même feuille (compte de service Google limité à cette feuille). Le serveur Apps
+  Script prend le relais dès qu'il ne répond pas.
+- Données : feuille Google « Atelier BMH – Comptes et partages » (comptes, tableaux,
+  partages, journal) et dossier Google Drive « Atelier BMH – Tableaux partagés ».
+- Services externes en lecture seule : Iconify (icônes), Openverse (photos libres).
+
+
+2. FAILLES TROUVÉES ET CORRIGÉES
+--------------------------------
+F1  Injection de code (XSS) par un tableau partagé — GRAVITÉ ÉLEVÉE
+    Un tableau piégé par un collaborateur pouvait glisser du code dans les champs
+    couleur, police, forme ou dans le lien d'un objet (lien « javascript: »).
+    Correction : tout tableau reçu est contrôlé avant affichage (types d'éléments
+    connus, liens http/https seulement, images data:image ou https, aucun caractère
+    < > " ' ` & \ dans les champs techniques) et la politique de sécurité du contenu
+    (CSP) interdit tout script qui ne vient pas des fichiers du site.
+
+F2  Injection de formules dans la feuille Google — GRAVITÉ ÉLEVÉE
+    Un nom de compte ou de tableau commençant par « = » devenait une formule
+    (ex. IMPORTXML) capable d'envoyer le contenu de la feuille vers un site pirate
+    à l'ouverture. Correction : toute valeur saisie est enregistrée comme texte.
+
+F3  Fonctions d'administration appelables par un visiteur — GRAVITÉ MOYENNE
+    Depuis la page « Nouveau mot de passe », n'importe qui pouvait lancer installer()
+    ou verifierEnvoi() (envoi d'e-mails en masse depuis votre compte).
+    Correction : ces fonctions vérifient que la personne est le propriétaire du script.
+
+F4  Aucune limite d'essais de mot de passe — GRAVITÉ ÉLEVÉE
+    Correction : 5 échecs bloquent le compte 15 minutes, plafond global de 300 échecs
+    par quart d'heure, comparaison en temps constant.
+
+F5  Règles de mot de passe faibles — GRAVITÉ MOYENNE
+    Correction : 8 caractères minimum avec majuscule, minuscule, chiffre et caractère
+    spécial, contrôlés dans le navigateur ET sur le serveur (inscription, changement,
+    lien « mot de passe oublié »).
+
+F6  Empreinte des mots de passe sans clé secrète — GRAVITÉ MOYENNE
+    Correction : HMAC-SHA-256 répété 400 fois, sel propre à chaque compte et
+    « poivre » secret gardé hors de la feuille. Une copie volée de la feuille ne
+    suffit plus pour tester des mots de passe. Les anciennes empreintes sont
+    converties automatiquement à la connexion suivante.
+
+F7  Sessions de 30 jours sans déconnexion à distance — GRAVITÉ MOYENNE
+    Correction : déconnexion après 5 minutes sans activité (dans le navigateur) et
+    jeton de 6 minutes renouvelé chaque minute d'activité (sur le serveur), bouton
+    « Déconnecter tous mes appareils », fermeture des sessions à chaque changement
+    de mot de passe.
+
+F8  Données envoyées non contrôlées — GRAVITÉ MOYENNE
+    Correction : tableau limité à 5 Mo, outil sur liste blanche, contenu JSON vérifié,
+    identifiants limités à lettres / chiffres / tirets, actions sur liste blanche.
+
+F9  Messages d'erreur techniques renvoyés au navigateur — GRAVITÉ FAIBLE
+    Correction : message neutre « Erreur du serveur, réessayez » ; le détail n'est
+    visible que dans les journaux d'exécution Apps Script (propriétaire seulement).
+
+F10 Export .csv : formules Excel non neutralisées — GRAVITÉ FAIBLE
+    Correction : export .csv retiré du site (version 9).
+
+F11 Images glissées depuis une adresse http non chiffrée — GRAVITÉ FAIBLE
+    Correction : seules les images https et data:image sont acceptées.
+
+F12 Aucun journal des actions — GRAVITÉ FAIBLE
+    Correction : onglet « Journal » (voir point 3).
+
+
+3. LISTE DE CONTRÔLE
+--------------------
+Historique Git nettoyé ....... Non concerné. Le projet n'est pas sous Git et aucun
+                               secret n'a jamais figuré dans les fichiers. Si le code
+                               est publié sur GitHub, il ne contient aucune clé.
+Fichiers : type et taille .... Fait. Images PNG, JPG, GIF, WEBP, BMP, SVG seulement ;
+                               grandes images réduites à 1 400 px ; photo de profil
+                               JPEG / PNG / WEBP de 45 Ko maximum (vérifiée sur le
+                               serveur) ; tableau de 5 Mo maximum. Les SVG importés
+                               sont affichés comme images : leurs scripts ne
+                               s'exécutent jamais.
+CORS limité .................. Limite de la plateforme. Google Apps Script répond
+                               toujours « Access-Control-Allow-Origin: * » et ne
+                               transmet pas l'origine de la requête : impossible à
+                               restreindre. Sans effet ici : aucune session ne passe
+                               par un cookie, un autre site ne peut rien faire sans
+                               le jeton de l'utilisateur, qu'il ne peut pas lire.
+Clé fuitée changée ........... Fait. Aucune fuite constatée ; la fonction changerCle()
+                               remplace la clé de signature des sessions (à lancer
+                               une fois avec cette mise à jour).
+Lien qui expire .............. Fait. Lien « mot de passe oublié » : 1 heure, usage
+                               unique. Session : 5 minutes sans activité. Présence : 25 secondes.
+Requêtes plafonnées .......... Fait. 1 500 requêtes / 10 min par compte ; 5 échecs de
+                               connexion / 15 min par compte ; 30 créations de compte
+                               / heure ; 3 liens « mot de passe oublié » / heure par
+                               adresse et 60 au total ; 30 invitations / 6 h par
+                               personne.
+Zéro clé dans le code ........ Fait. Clés SECRET et POIVRE dans les propriétés du
+                               script, jamais dans les fichiers. L'adresse du serveur
+                               n'est pas une clé.
+Vraie connexion .............. Fait. Chaque requête est vérifiée sur le serveur :
+                               jeton signé HMAC-SHA-256, lié au mot de passe et au
+                               compteur de sessions ; droits vérifiés sur chaque
+                               tableau (propriétaire, modification, lecture seule).
+Mode debug coupé ............. Fait. Aucun affichage de débogage dans la console ;
+                               erreurs détaillées réservées aux journaux Apps Script.
+Variables d'environnement .... Fait. Propriétés du script Apps Script (SECRET, POIVRE,
+                               DOSSIER).
+Mots de passe hachés ......... Fait (voir F6).
+Dépendances à jour ........... Non concerné. Aucune bibliothèque JavaScript externe.
+Prix vérifiés serveur ........ Non concerné. Aucun prix ni paiement.
+Routes admin fermées ......... Fait (voir F3).
+Paquets inutiles retirés ..... Fait. Code inutilisé supprimé : versions,
+                               synchronisation manuelle, ancienne fenêtre de
+                               connexion, import / export JSON.
+Paiements revérifiés ......... Non concerné. Aucun paiement.
+Cookies sécurisés ............ Non concerné. Le site n'utilise aucun cookie. Le jeton
+                               de session est gardé dans le navigateur (Apps Script ne
+                               peut pas poser de cookie protégé sur votre domaine) ;
+                               il est protégé par la CSP et le contrôle des données.
+Fichiers exposés retirés ..... Fait. Fichiers de test non livrés ; le fichier
+                               .htaccess bloque *.gs et *.txt. Ne mettez en ligne ni
+                               serveur-google-apps-script.gs, ni LISEZMOI.txt, ni ce
+                               rapport.
+Formulaires contrôlés ........ Fait, dans le navigateur et sur le serveur : e-mail,
+                               nom (80), poste (120), nom de tableau (120), mot de
+                               passe (8 à 128), rôle, outil, identifiant, photo.
+Protection CSRF .............. Fait par conception. Aucune authentification par
+                               cookie : chaque requête porte un jeton que les autres
+                               sites ne peuvent pas lire ; aucun formulaire n'est
+                               envoyé vers une autre adresse (form-action 'none').
+Journal des activités ........ Fait. Onglet « Journal » : connexions réussies et
+                               refusées, blocages, comptes créés, mots de passe
+                               oubliés et changés, déconnexions, profils, tableaux
+                               créés et supprimés, partages. 6 000 lignes gardées.
+Zéro faille XSS .............. Fait (voir F1 et l'attaque simulée).
+Tout en HTTPS ................ Fait pour le site, le serveur et les services ;
+                               « upgrade-insecure-requests », HSTS et redirection
+                               https dans _headers et .htaccess. À vous : héberger le
+                               site en HTTPS.
+Attaque simulée .............. Fait (voir point 4).
+Requêtes paramétrées ......... Non concerné pour SQL (aucune base SQL). L'équivalent
+                               pour Google Sheets, l'injection de formules, est
+                               corrigé (F2) ; les recherches comparent des valeurs,
+                               aucune formule n'est construite.
+En-têtes de sécurité ......... Fait. Dans la page : CSP stricte et Referrer-Policy.
+                               Fichiers _headers (Netlify, Cloudflare Pages) et
+                               .htaccess (Apache) : CSP avec frame-ancestors, HSTS,
+                               X-Frame-Options DENY, X-Content-Type-Options nosniff,
+                               Referrer-Policy, Permissions-Policy, COOP.
+Rapport des failles .......... Ce document.
+
+
+4. ATTAQUE SIMULÉE
+------------------
+Serveur (copie fidèle du serveur, 38 attaques, 38 bloquées) :
+  - 5 mots de passe faibles refusés (trop court, sans majuscule, sans minuscule,
+    sans chiffre, sans caractère spécial)
+  - force brute : compte bloqué après 5 échecs, même avec le bon mot de passe
+  - même message pour un compte inconnu et un mauvais mot de passe (pas de fuite
+    sur l'existence des comptes)
+  - jetons modifiés, à fausse signature, expirés, à l'ancien format, injectés
+    (SQL, objet) : tous refusés
+  - lecture, écriture, suppression, auto-partage et liste des partages d'un tableau
+    appartenant à un autre compte : refusés
+  - un lecteur ne peut ni modifier ni se donner le droit de modification
+  - noms commençant par = ou + enregistrés comme texte dans la feuille
+  - tableau de plus de 5 Mo, outil inconnu, contenu non JSON, identifiants piégés
+    (« ../../etc », « <img src=x> »), actions inconnues ou d'administration :
+    refusés
+  - photo SVG contenant un script : refusée
+  - installer(), changerCle() et verifierEnvoi() lancées par un visiteur : refusées
+  - erreur interne : aucun détail technique renvoyé
+  - « Déconnecter tous mes appareils » : anciens jetons refusés
+  - ancienne empreinte de mot de passe convertie à la connexion
+  - plafonds de requêtes et de créations de compte atteints puis bloqués
+  - journal rempli
+
+Navigateur (tableau piégé partagé par un compte pirate, ouvert par la victime) :
+  - pièges dans le nom du compte, le nom et le dossier du tableau, le texte, la
+    couleur, la police, la forme, le lien, l'image, les données VSM, le connecteur,
+    l'emoji, l'identifiant et le type d'élément
+  - résultat : aucun code exécuté, aucun attribut d'événement (onerror, onload,
+    onmouseover…) ni lien javascript: dans la page, élément au type inconnu écarté,
+    lien https légitime conservé, aucune pollution d'objet.
+
+
+Ajouts version 7 :
+  - Tableaux collés depuis Miro, Excel ou un texte : relus et nettoyés comme les
+    tableaux partagés (aucun code repris ; texte HTML converti en texte brut ;
+    couleurs, tailles et positions bornées). Test : texte Miro contenant
+    <img onerror>, couleur piégée et code SVG contenant un script : rien exécuté.
+  - Icônes trouvées en ligne : seul le tracé est repris, refusé s'il contient
+    script, lien, image externe ou style ; affichées comme images (inertes).
+  - Jeton de session émis avec une durée plus longue que 6 minutes : refusé.
+
+Ajouts version 49 (serveur Apps Script version 24, serveur Node.js version 1) :
+- Serveur Node.js (comptes et e-mails) :
+  - Aucune clé dans le code ni sur GitHub : clé du compte de service Google, SECRET,
+    POIVRE et clé Brevo seulement dans les variables d'environnement de Vercel
+    (« Sensitive »). Le compte de service n'a accès qu'à la feuille partagée avec lui.
+  - Mêmes règles que le serveur Apps Script : mêmes empreintes de mot de passe
+    (HMAC-SHA-256 répété 400 fois, salé, poivré), mêmes jetons de session signés
+    (6 minutes), même règle de mot de passe, mêmes réponses que l'adresse ait un compte
+    ou non (et même durée de traitement), comparaisons en temps constant.
+  - En plus : limites par adresse IP (créations de compte, mots de passe faux, demandes de
+    lien, messages, nombre total de requêtes), appels refusés s'ils viennent d'un autre
+    site (en-têtes Origin et Sec-Fetch-Site), requêtes de plus de 64 Ko refusées, réponses
+    jamais mises en cache, politique de sécurité stricte sur chaque réponse, journal dans
+    l'onglet « Journal » comme le serveur Apps Script.
+  - Liens des e-mails : confirmation par jeton aléatoire de 256 bits (empreinte seule
+    gardée, 48 heures, une seule utilisation) ; nouveau mot de passe par lien signé valable
+    1 heure et inutilisable dès que le mot de passe a changé. Page sans script intégré
+    (script du site seulement), adresse et champs échappés.
+  - Ticket d'attente de confirmation signé (6 heures), lisible seulement par ce serveur et
+    le serveur Apps Script.
+  - Erreur imprévue (Google ou Brevo injoignables) : réponse « indisponible » sans détail,
+    le site passe par le serveur Apps Script.
+  - Mot de passe changé ou sessions fermées sur le serveur Node.js : message signé au
+    serveur Apps Script pour qu'il oublie aussitôt la fiche gardée en mémoire (sans lui,
+    au plus 2 minutes) ; signature fausse ou date de plus de 5 minutes : sans effet.
+- Serveur Apps Script version 24 : accepte les tickets et liens signés du serveur Node.js,
+  relit la fiche d'un compte si le mot de passe ou les sessions ont changé ailleurs, garde
+  cette fiche 2 minutes au lieu de 5, recopie l'adresse de contact et la liste des
+  administrateurs dans l'onglet « Réglages » (lu par le serveur Node.js ; les actions
+  d'administration restent vérifiées par le serveur Apps Script avec ses propres réglages).
+- Essais : 44 contrôles des deux serveurs ensemble (inscription, confirmation, connexion
+  croisée, mot de passe changé, sessions fermées, mot de passe oublié, lien falsifié,
+  autre site, requête trop lourde, blocage après 5 essais, 6 créations de compte depuis
+  une même IP, serveur non configuré ou Google injoignable) et 17 dans le navigateur
+  (relais automatique, page « Nouveau mot de passe » avec et sans le serveur Node.js).
+- Visite : départ enregistré dans le tableau (3 nombres), contrôlé comme le reste.
+
+Ajouts version 48 (sans changement serveur) :
+- Copier : le presse-papiers reçoit le texte des éléments copiés (plus de code interne) ;
+  aucune lecture du presse-papiers en dehors d'un collage demandé par l'utilisateur.
+- Icônes : mesure de leur dessin dans un SVG caché de la page, rien d'envoyé.
+
+Ajouts version 47 (sans changement serveur) :
+- Poignées de redimensionnement : calcul de position seulement (aucune donnée nouvelle).
+- 8 modèles Poly Haven (CC0) livrés avec le site comme les précédents, aucun appel externe.
+
+Ajouts version 46 (sans changement serveur) :
+- 38 personnes 3D (Microsoft Rocketbox, licence MIT, notice dans LICENCES-3D.txt) livrées
+  avec le site comme les autres modèles (scripts du même dossier), aucun appel externe.
+- js/modeles-rb.js : liste de ces modèles (vignettes en images WebP intégrées), mêmes
+  contrôles que les autres listes (nom de fichier et image vérifiés avant usage).
+
+Ajouts version 45 (sans changement serveur) :
+- Import en nombre des modèles 3D : fichiers lus un modèle à la fois sur l'appareil, mêmes
+  formats et mêmes contrôles qu'avant (200 Mo par modèle, 400 Mo décompressés par ZIP) ;
+  les fichiers liés ne sont retrouvés que par leur nom parmi ceux choisis par l'utilisateur.
+  Rien n'est envoyé au serveur.
+- 18 modèles Poly Haven (CC0) livrés avec le site comme les précédents (scripts du même
+  dossier), aucun appel externe.
+
+Ajouts version 44 (sans changement serveur) :
+- assets/r-palette-rk.glb.js : la palette 3D déjà livrée, allégée pour les racks, lue depuis
+  le même dossier que les autres modèles ; aucun appel externe, aucune donnée nouvelle.
+
+Ajouts version 43 (sans changement serveur) :
+- Retour après inactivité : l'adresse de la page ouverte (partie après #, contrôlée par
+  une liste de caractères autorisés), l'e-mail du compte et l'heure sont gardés sur
+  l'appareil, effacés à la reconnexion et ignorés pour un autre compte ou après 7 jours.
+- Administration : les données ne sont chargées à l'avance que pour un compte
+  administrateur ; elles sont effacées de la page à chaque changement de compte.
+- Moteur 3D : ajout des passes de rendu de three.js (EffectComposer, HBAOPass, OutputPass),
+  même bibliothèque et même licence MIT, sans appel externe.
+
+Ajouts version 40 (sans changement serveur) :
+- fonds-origine.js : les 4 photos d'origine en JPEG (base64), chargées depuis le même
+  dossier que les autres scripts, seulement par l'administrateur ; envoyées au serveur
+  par la même demande « fondAjout » qu'avant (vérifiée JPEG, 2 Mo au plus).
+- Vitrine : aperçu dessiné par le moteur de rendu du site à partir des exemples intégrés
+  (aucune donnée de membre) ; icônes du profil : mêmes tracés Flaticon nettoyés que
+  l'actualité.
+
+Ajouts version 39 (sans changement serveur) :
+- Collage à la souris : seule la position change ; les éléments collés passent par les
+  mêmes contrôles qu'avant (copie interne, Excel, Miro, images, SVG nettoyé).
+- Arrière-plans : les vignettes de l'administration passent par le même chemin que les
+  arrière-plans du site (lien public, sinon photo envoyée par le serveur, vérifiée JPEG
+  ou WebP en base64) ; la photo que l'on vient d'envoyer est gardée en mémoire dans la
+  page (adresse locale blob:, déjà autorisée par la politique de contenu). En cas
+  d'échec pendant l'enregistrement des photos d'origine, la page demande « fondDefaut »
+  (administrateur seulement, comme avant) pour revenir à la série d'origine.
+
+Ajouts version 38 (sans changement serveur) :
+- Icônes Flaticon de l'actualité : tracés fixes rangés dans js/icones-actu.js, nettoyés
+  (aucun script, aucun lien, aucune image externe, aucun identifiant) ; aucun appel
+  extérieur.
+- Recherche et thèmes de l'actualité : faits dans la page, sur les publications déjà
+  reçues du serveur ; le texte saisi (120 caractères au plus) n'est jamais inséré dans la
+  page ni envoyé au serveur. Le chargement des pages suivantes passe par la même
+  demande « pubs » qu'avant (30 publications au plus par page, 25 pages au plus).
+- Bas de la page d'accueil : noms d'outils en texte simple (plus de boutons).
+
+Ajouts version 37 (sans changement serveur) :
+- Photos d'origine des arrière-plans : envoyées par le même chemin que les autres photos
+  (administrateur seulement, JPEG ou WebP vérifié par le serveur, 8 photos au plus).
+- Icônes pleines Flaticon dessinées en local, dégradés définis dans le site (aucun
+  appel extérieur).
+
+Ajouts version 36 (formes, SmartArt, sans changement serveur) :
+- Formes et SmartArt : dessinés à partir de tracés fixes du site ; le texte saisi est
+  échappé avant affichage, les noms de disposition et de couleurs sont pris dans une
+  liste fermée (valeur inconnue : disposition par défaut).
+- Contrôle des données d'un tableau partagé inchangé : les nouveaux champs passent par
+  le même filtre (aucun caractère < > " ' ` & \ dans les champs techniques).
+- Export SVG vérifié valide (aucun attribut en double) avec toutes les formes.
+- Mention Flaticon retirée du pied de page à la demande du propriétaire du site.
+
+Ajouts version 35 (diapositives, présentation, robots, sans changement serveur) :
+- Titres de diapositives limités à 80 caractères, sans < ni > ; affichés échappés.
+- Les miniatures du panneau réutilisent le dessin du tableau déjà filtré (aucun contenu
+  nouveau injecté) ; l'export PDF est fabriqué dans le navigateur, sans service extérieur.
+- Modèles de robots et de portiques : designs génériques, sans marque, logo ni texte.
+
+Ajouts version 34 (étages, emplacements des racks, sans changement serveur) :
+- Étages : noms limités à 40 caractères sans caractères spéciaux, hauteurs bornées
+  (2 à 15 m), 30 étages au plus dans une publication ; le contenu reste filtré comme
+  les autres éléments du tableau.
+- Emplacements des racks : clés et valeurs contrôlées (s<niveau>_<travée>_<place>,
+  trois états possibles) ; tableaux en lecture seule et racks verrouillés non modifiables.
+- Les modèles de véhicules sont des designs génériques, sans marque, logo ni texte.
+
+Ajouts version 33 (édition 3D, toit, bâtiment logistique, sans changement serveur) :
+- Les réglages du bâtiment (quais, portes, toiture) sont bornés (0 à 40, liste fermée) ;
+  la forme du toit n'accepte que les cinq toitures du catalogue.
+- L'édition en 3D passe par les mêmes contrôles que le plan 2D : objets verrouillés et
+  tableaux en lecture seule non modifiables, historique pour annuler.
+
+Ajouts version 32 (engins et personnes réalistes du plan, sans changement serveur) :
+- Les modèles 3D et les vues de dessus sont livrés avec le site (aucun appel extérieur).
+- Le catalogue réaliste n'accepte qu'un nom de fichier simple (lettres, chiffres, tirets,
+  .glb) et une image WebP intégrée ; toute autre valeur est ignorée.
+- Aucune donnée saisie par l'utilisateur n'entre dans ces images ni dans ces fichiers.
+
+Ajouts version 31 (abonnés, modification des publications, serveur version 23) :
+- Suivre : membre désigné par son identifiant public seulement ; impossible de se suivre
+  soi-même ; 150 actions par heure au plus ; listes d'abonnés sans aucune adresse e-mail ;
+  notification « vous suit » une fois par jour au plus (pas de pluie de notifications).
+- Modifier une publication : vérifié par le serveur, seul l'auteur peut la modifier
+  (refus vérifié pour un autre membre) ; tableau contrôlé comme à la publication (outil,
+  taille 5 Mo, contenu lisible, aperçu) ; texte protégé contre les formules dans la
+  feuille ; pas d'ajout de tableau à une publication texte ; 60 modifications par heure.
+- Bouton « Mettre à jour la publication » affiché seulement à l'auteur, jamais en lecture
+  seule ni aux invités.
+- Icônes Flaticon dessinées en local (aucun appel au site Flaticon).
+Tests : t_v23.js (serveur, 24 contrôles) et t_v31.py (navigateur, 20 contrôles) : tous
+réussis.
+
+Ajouts version 29 (profils façon réseau professionnel, serveur version 22) :
+- Assistant IA retiré du site et du serveur : plus aucune demande envoyée à une IA, plus
+  aucune clé d'IA dans le code ni dans les propriétés utilisées.
+- Profil : chaque rubrique est nettoyée par le serveur (longueurs bornées, caractères de
+  contrôle retirés, champs inconnus ignorés, entrées sans titre écartées, compétences
+  sans doublon, 15 au plus ; 8 expériences et 5 formations au plus).
+- Lien du profil : https:// seulement ; « javascript: », « data: » et tout lien contenant
+  des guillemets ou des chevrons refusés (vérifié) ; ouvert dans un nouvel onglet isolé
+  (noopener, noreferrer, nofollow).
+- Couverture : JPEG ou WebP seulement (SVG refusé), 48 000 caractères au plus ; jamais
+  gardée dans la session du navigateur ni envoyée dans le fil (vérifié).
+- Tout le texte du profil est affiché comme du texte (aucune balise interprétée) ; seul
+  son propriétaire voit les boutons de modification, et le serveur n'enregistre que le
+  profil de la session.
+Tests : t_v22.js (serveur, 17 contrôles) et t_v29.py (navigateur, 23 contrôles) : tous
+réussis ; tests d'intrusion de la version 26 relancés : 61 et 20 contrôles réussis.
+
+Test d'intrusion version 26 (serveur version 20) — attaques menées comme un pirate,
+sur une copie locale (services Google simulés, aucune donnée réelle touchée) :
+Serveur (attaque-v26.js, 61 attaques, toutes bloquées) :
+- Découverte des comptes : l'inscription répond pareil que l'adresse ait un compte ou non
+  (corrigé : avant, « Un compte existe déjà » révélait les inscrits) ; le propriétaire de
+  l'adresse reçoit un e-mail « Vous avez déjà un compte » (2 par heure au plus). Connexion :
+  même message et même durée de calcul pour une adresse inconnue (corrigé : avant, la
+  réponse plus rapide révélait les adresses sans compte). Mot de passe oublié : même réponse.
+- Force brute : 5 échecs bloquent le compte 15 minutes. Blocage général corrigé : avant,
+  300 échecs sur des comptes quelconques bloquaient la connexion de tout le monde (déni de
+  service) ; désormais seuls les comptes déjà ratés pendant l'attaque sont protégés dès le
+  premier échec, les membres qui tapent le bon mot de passe entrent.
+- Jetons : modifiés (adresse de l'administrateur), prolongés à la main, absurdes, expirés,
+  après « déconnecter tous les appareils » : refusés.
+- Élévation de droits : toutes les actions d'administration (indicateurs, comptes,
+  messages, réglages, arrière-plans, modèles du site, suspension) refusées à un membre ;
+  champs ajoutés au profil (admin, email, statut) ignorés ; publications, commentaires et
+  tableaux d'un autre : ni supprimés, ni écrasés, ni lus, ni partagés.
+- Données personnelles : aucune adresse e-mail dans le fil, les commentaires, la liste des
+  j'aime ni les profils ; identifiant public calculé avec une clé secrète (impossible à
+  recalculer depuis une adresse).
+- Injections : formules de tableur (=, +, @) écrites comme du texte ; nom piégé échappé dans
+  les e-mails ; retours à la ligne retirés des noms (pas d'injection d'en-tête d'e-mail) ;
+  aperçus et photos SVG ou « javascript: » refusés ; outil, identifiant et action piégés
+  (chemin, __proto__, constructor, installer, action de type tableau — corrigé) refusés ;
+  requête de plus de 6 Mo refusée avant lecture (ajouté).
+- Inondations : j'aime limités à 120 par heure et une seule notification par jour pour le
+  même j'aime (corrigé : avant, cliquer sans arrêt envoyait une notification à chaque
+  fois) ; publications 20 / heure, commentaires 60 / heure, contact 3 / heure par adresse,
+  photos d'arrière-plan 600 / 10 minutes, 1 500 requêtes / 10 minutes par compte.
+- Lien « mot de passe oublié » utilisable une seule fois ; fonctions d'installation
+  appelées depuis une page web : refusées (propriétaire seulement).
+Navigateur (attaque-v26.py, 20 contrôles) : un pirate envoie directement au serveur un nom,
+un poste, une photo, une publication, un tableau publié et un tableau partagé piégés
+(balises <img onerror>, <script>, <svg onload>, liens « javascript: », couleurs avec
+attributs injectés, clés __proto__ / constructor, image SVG avec script, message de
+contact piégé). La victime (l'administrateur) parcourt tableau de bord, recherche,
+actualité, liste des j'aime, tableau en grand, profil, éditeur (souris sur les formes),
+administration et notifications : aucun code exécuté, aucun attribut on…, aucun lien
+« javascript: », aucune pollution d'objet, aucune requête vers le site du pirate.
+En-têtes ajoutés : Cross-Origin-Resource-Policy same-origin, X-Permitted-Cross-Domain-
+Policies none (vercel.json, _headers, .htaccess).
+Nouvelles fonctions de la version 26 :
+- Arrière-plans : ajout réservé à l'administrateur, JPEG ou WebP vérifiés octet par octet
+  (un faux JPEG contenant du SVG est refusé), 2 Mo et 8 photos par série au plus ;
+  la liste publique ne contient qu'un identifiant et un lien.
+- Profils : seuls nom, poste, photo, date d'arrivée et chiffres sont publics.
+Limite connue : « img-src https: » et « connect-src https: » restent ouverts car les
+images du web (recherche d'images, images collées par lien) viennent de nombreux sites ;
+sans faille d'injection (vérifié ci-dessus), ces règles ne permettent pas d'exécuter de code.
+
+Ajouts version 24 (mode langue retiré — serveur version 19) :
+- Plus aucun appel à Google Traduction : actions « tr », « trDict », « trTexte » et
+  « prefs » supprimées (réponse « Action inconnue »). Le serveur ne demande plus
+  l'autorisation de traduction. La traduction éventuelle est faite par le navigateur de
+  chaque personne, sur son propre écran.
+- Inscription : nom, e-mail et mot de passe seulement ; pays et langue éventuellement
+  envoyés sont ignorés.
+- Aperçus du tableau de bord changés en images dans le navigateur (canevas local) : aucune
+  donnée envoyée, images libérées de la mémoire quand elles ne servent plus.
+- Page Actualité avec un serveur pas encore mis à jour : fil vide, aucun message technique.
+
+Ajouts version 23 (actualité de la communauté — serveur version 18) :
+- Publications : session exigée ; texte limité (3 000 caractères), tableau contrôlé comme un
+  tableau enregistré (5 Mo, JSON, outil connu), aperçu accepté seulement en image PNG,
+  JPEG ou WebP encodée (moins de 45 000 caractères), sinon ignoré ; 20 publications et 60
+  commentaires par heure et par compte. Texte écrit dans la feuille sans jamais devenir une
+  formule. Les adresses e-mail des auteurs ne sont jamais renvoyées.
+- Supprimer : auteur ou administrateur seulement (publication et commentaire) ; « Ajouter
+  au site » réservé à l'administrateur, vérifié par le serveur et inscrit au journal.
+- Affichage : tous les textes des autres comptes sont échappés ; tableaux reçus nettoyés par
+  le même filtre que les tableaux partagés avant affichage ou création d'un modèle.
+
+Ajouts version 22 (recherche rapide, haut de la page d'accueil, icône Administration —
+aucun changement du serveur) :
+- La recherche lit seulement les tableaux déjà présents dans le navigateur du compte
+  connecté : aucune requête au serveur, rien n'est enregistré. Noms de tableaux et de
+  dossiers échappés à l'affichage ; le surlignage découpe le texte déjà échappé.
+- Masquée pour les visiteurs, sur la page d'accueil et dans les tableaux.
+
+Ajouts version 21 (12 outils, plans prêts, notifications de partage — serveur version 17) :
+- Nouvelle action « nb » : renvoie seulement le nombre de notifications non lues du compte
+  connecté (session vérifiée comme pour les autres actions, lu en mémoire cache).
+- Notifications créées par le serveur seul, pour la personne concernée : partage, droits
+  changés, partage retiré. Le texte contient seulement le nom de l'auteur et le nom du
+  tableau, échappés à l'affichage. Aucune notification n'est envoyée à soi-même.
+- Une notification adressée à une adresse sans compte n'est lisible qu'après création et
+  confirmation du compte de cette adresse.
+- Les 12 nouveaux outils et les plans prêts sont des modèles dessinés par le site, sans
+  bibliothèque externe ; les images de niveau (polyvalence) sont des SVG en mémoire, sans
+  script. Politique de sécurité (CSP) inchangée.
+
+Ajouts version 20 (site gratuit, feuille Plan 2D / 3D refaite — serveur version 16) :
+- Offres, virements et limites retirés du site et du serveur : actions « abonnement »,
+  « choisirOffre », « declarer », opérations « paiements » et « paiement », actions de
+  compte « offre », « prolonger » et « couper » supprimées (réponse « Action inconnue »).
+  Le serveur ne lit plus ni n'enregistre d'IBAN ; seule l'adresse de contact reste
+  modifiable, mot de passe redemandé comme avant.
+- La connexion renvoie seulement le droit d'administration (aucune autre donnée de compte).
+- Feuille Plan 2D / 3D : style, calques et cotes sont des réglages du tableau, enregistrés
+  et contrôlés comme le reste du tableau ; les noms des pièces restent échappés à
+  l'affichage ; aucune bibliothèque externe ajoutée ; politique de sécurité (CSP) inchangée.
+
+Ajouts version 19 (administration refaite, vitesse — serveur version 15) :
+- L'appel groupé de l'administration (« tout ») passe par le même contrôle d'administrateur
+  que les autres ; un compte ordinaire reçoit « Accès refusé ».
+- Tous les textes venant des utilisateurs (noms, adresses, messages) restent échappés à
+  l'affichage ; les graphiques sont dessinés en SVG par le site, sans bibliothèque externe.
+- Mise en cache : la page index.html est toujours revérifiée, les scripts portent un numéro
+  de version ; la politique de sécurité (CSP) et les autres en-têtes sont inchangés.
+
+Ajouts version 18 (offres, virements, notifications, administration — serveur version 14 ;
+la partie offres et virements est retirée en version 20) :
+- Administration : chaque action est contrôlée par le serveur (adresse du compte dans la
+  liste des administrateurs) ; un compte ordinaire reçoit « Accès refusé », journalisé.
+  La page n'affiche rien sans cette autorisation.
+- Réglages (IBAN, abonnements) : mot de passe redemandé à chaque enregistrement, avec le
+  même blocage de 15 minutes après 5 erreurs que la connexion. IBAN contrôlé par sa clé
+  (ISO 13616), BIC par son format. IBAN gardé dans les propriétés du script ; le journal
+  n'en garde que les 4 derniers chiffres.
+- Aucun moyen de paiement n'est saisi sur le site : les personnes font le virement depuis
+  leur banque ; le site n'affiche que l'IBAN de réception et une référence par compte.
+- Suspension : le compteur de sessions est augmenté, toutes les sessions du compte sont
+  fermées, la connexion est refusée. Un administrateur ne peut pas se suspendre.
+- Accès suspendu (essai fini ou virement non validé) : le serveur refuse toutes les
+  actions sur les tableaux ; seules la page « Mon offre », le profil et les notifications
+  restent permis.
+- Limites des offres appliquées par le serveur à la création d'un tableau.
+- Virement signalé : 3 par jour au plus par compte ; montant calculé par le serveur.
+- Notifications : textes échappés à l'affichage (aucun HTML d'un autre utilisateur
+  interprété) ; chacun ne lit que les siennes.
+- Toutes les actions d'administration sont écrites dans l'onglet Journal.
+
+Ajouts version 17 (offres et formulaire « Nous contacter », serveur version 13) :
+- Les offres sont affichées seulement : aucun paiement, aucune donnée bancaire n'est
+  demandée ni traitée par le site.
+- Formulaire de contact : seule action du serveur ouverte sans session, avec l'action
+  de création de compte. Contrôles côté serveur : nom et prénom (60 caractères),
+  adresse e-mail valide (120), message de 5 à 3 000 caractères, caractères de
+  contrôle retirés, contenu commençant par = + - @ neutralisé dans la feuille (pas de
+  formule exécutée). Limites : 3 messages par heure et par adresse, 100 par jour au
+  total. Un champ invisible piège les robots : s'il est rempli, le message est ignoré
+  sans le signaler. L'e-mail au propriétaire part en texte brut (aucun HTML de
+  l'auteur n'est interprété), avec l'adresse de l'auteur en « Répondre à ».
+- Côté navigateur, le message est envoyé par la même fonction que le reste de
+  l'application (30 secondes au plus, messages d'erreur sans détail technique).
+
+Ajouts version 16 (page d'accueil, aucun changement du serveur) :
+- La page d'accueil ne contacte jamais le serveur : les aperçus des tableaux sont
+  construits dans le navigateur à partir des exemples intégrés, sans script externe,
+  sans police ni image chargée depuis un autre site. La politique de sécurité (CSP)
+  est inchangée : aucun script en ligne.
+- Après une déconnexion ou une session expirée, la page d'accueil s'affiche et
+  l'adresse de la page est ramenée à la racine : aucun tableau du compte précédent ne
+  reste affiché ni accessible sans nouvelle connexion.
+- Un lien vers un tableau ouvert sans session affiche la page de connexion.
+
+Ajouts version 15 (e-mails par Brevo, hébergement Vercel ; serveur version 12) :
+- Clé API Brevo gardée dans les Propriétés du script Apps Script (visibles du seul
+  propriétaire) : jamais dans le code, le navigateur, GitHub ni le site. Le navigateur
+  ne contacte jamais Brevo. En cas de fuite : Brevo > SMTP & API > supprimer la clé,
+  en créer une nouvelle, la remplacer dans BREVO_CLE.
+- Le blocage des IP inconnues de Brevo est désactivé pour les clés API, car les
+  adresses IP de Google Apps Script changent : la protection repose sur le secret de
+  la clé. Brevo envoie un e-mail à chaque nouvelle IP qui utilise la clé.
+- Si Brevo refuse un envoi, le motif est noté dans l'onglet « Journal » (visible du
+  seul propriétaire) et Gmail prend le relais ; rien n'est affiché à l'utilisateur.
+- Vercel : vercel.json applique les mêmes en-têtes de sécurité que _headers ;
+  .vercelignore empêche la mise en ligne du serveur (.gs) et des documents (.txt).
+- Vercel Hobby est réservé à un usage personnel non commercial : pour un usage
+  professionnel, vérifier les conditions ou passer à l'offre Pro.
+
+Ajouts version 14 (visiteurs sans compte) :
+- Un visiteur sans compte ne contacte jamais le serveur : les exemples sont construits
+  dans le navigateur, en lecture seule, et rien n'est enregistré (ni sur l'appareil,
+  ni en ligne). Partage, création de tableau, import et toute modification demandent
+  un compte. L'espace de travail de chaque compte reste séparé.
+- (Remplacé en version 16 : la page d'accueil est la première page pour tous.)
+
+Ajouts version 13 :
+- Messages à l'écran sans détail technique : toute erreur du service ou du réseau
+  s'affiche « Service momentanément indisponible, réessayez dans un instant » (ou
+  « Connexion impossible » / « Pas de connexion Internet ») ; le détail reste dans le
+  journal Apps Script du propriétaire. Les pages de confirmation et de nouveau mot de
+  passe affichent la même page neutre en cas d'incident.
+- Le serveur ne renvoie plus le nom de l'application lors d'un simple appel GET.
+
+Ajouts version 12 (modèles 3D importés, aucun changement du serveur) :
+- Import GLB, glTF, OBJ, STL, ZIP : lecture uniquement dans le navigateur, rien n'est
+  envoyé au serveur. Taille plafonnée (200 Mo par import) ; pour un ZIP, la taille
+  décompressée annoncée est vérifiée avant toute décompression (400 Mo au plus,
+  protection contre les « bombes ZIP »). Modèles compressés (Draco, KTX2, Meshopt)
+  refusés : aucun module WebAssembly n'est chargé, la CSP reste inchangée.
+- Les textures d'un modèle sont lues en mémoire (adresses blob: locales) ; une
+  adresse externe citée dans un fichier glTF ou MTL n'est jamais appelée.
+- Modèles importés gardés dans la base du navigateur de l'appareil (IndexedDB) ; seuls
+  la vue de dessus (image webp vérifiée), le nom et les dimensions entrent dans le
+  tableau, avec les mêmes contrôles qu'avant. Nom affiché comme texte, jamais comme HTML.
+- Fichiers 3D de la bibliothèque livrés en scripts du site (script-src 'self') :
+  aucune source externe ajoutée.
+
+Ajouts version 11 (serveur 10) :
+- Mémoire du serveur : la fiche de session est effacée dès qu'un mot de passe, un nom
+  ou les sessions changent ; l'accès à un tableau est revérifié au plus tard après
+  30 secondes ; la ligne d'un compte gardée en mémoire est revérifiée à chaque usage.
+- Requêtes limitées à 30 secondes côté navigateur.
+- Sauvegarde dans la base du navigateur (IndexedDB) : mêmes contrôles des données
+  à la lecture qu'avant.
+
+Ajouts version 8 :
+  - Confirmation de l'adresse e-mail : compte « en attente » tant que le lien n'a
+    pas été ouvert ; aucune session délivrée avant. Lien de 64 caractères, à usage
+    unique, valable 48 heures, seule son empreinte est stockée ; un renvoi annule
+    l'ancien lien. Renvois plafonnés (3 par heure et par adresse, 60 par heure en
+    tout) ; même réponse pour une adresse inconnue ou déjà confirmée.
+  - Le navigateur suit la confirmation avec un ticket aléatoire valable 6 heures,
+    qui ne donne accès à rien d'autre.
+  - Un mauvais mot de passe ne révèle pas si le compte attend sa confirmation.
+  - Espace de travail séparé par compte sur un même navigateur ; rien n'est gardé
+    en mémoire une fois déconnecté. « Se souvenir de moi » ne garde que l'adresse.
+  - Tests : 61 contrôles du serveur (dont 20 sur la confirmation), 38 attaques
+    simulées bloquées, 28 contrôles dans le navigateur, test XSS sans exécution.
+
+
+5. RISQUES RESTANTS
+-------------------
+- Le compte badri.moulidhussein@gmail.com exécute le serveur : quiconque y accède
+  contrôle toutes les données. C'est le point le plus sensible.
+- Plafonds par compte et par adresse e-mail, pas par adresse IP (Apps Script ne
+  donne pas l'IP du visiteur).
+- Empreinte par HMAC répété : bonne avec le poivre secret, mais moins coûteuse à
+  attaquer que bcrypt ou Argon2, non disponibles dans Apps Script.
+- La CSP autorise les styles en ligne (nécessaires au dessin des tableaux). Cela ne
+  permet pas d'exécuter de script.
+- Hébergement sans en-têtes (GitHub Pages par exemple) : la CSP de la page reste
+  active, mais pas la protection contre l'affichage du site dans un cadre.
+- Les mots de passe des comptes déjà créés restent valables jusqu'à leur prochain
+  changement.
+- Images de Google Images : elles appartiennent à leurs auteurs.
+
+
+6. À FAIRE DE VOTRE CÔTÉ
+------------------------
+1. Mettre à jour le serveur et configurer Brevo (LISEZMOI.txt, « E-mails par Brevo et mise en ligne sur Vercel »).
+2. Activer la validation en deux étapes sur badri.moulidhussein@gmail.com.
+3. Ne partager ni la feuille Google des comptes et partages ni le dossier Drive
+   des tableaux partagés.
+4. Héberger le site en HTTPS avec _headers (Netlify, Cloudflare Pages) ou .htaccess
+   (Apache), sans serveur-google-apps-script.gs, LISEZMOI.txt ni ce rapport.
+5. Demander aux personnes déjà inscrites de changer leur mot de passe dans
+   Paramètres pour appliquer les nouvelles règles.

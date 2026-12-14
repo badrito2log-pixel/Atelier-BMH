@@ -1,0 +1,1275 @@
+ATELIER BMH LEAN — Outils Lean Management
+Auteur : MOULID HUSSEIN Badri — SNCF Réseau / EIV Bourgogne / Méthodes industrielles
+=====================================================================================
+
+1. OUVRIR L'APPLICATION
+-----------------------
+- Décompressez le dossier, puis double-cliquez sur index.html (Edge ou Chrome conseillés).
+- Page d'accueil : première page en arrivant par le lien du site ou par Google, et après
+  chaque déconnexion (volontaire ou après 5 minutes sans activité). Elle présente les
+  35 outils : carrousel 3D des exemples (glisser, flèches, lecture automatique, clic sur
+  le tableau du centre pour l'ouvrir), tableaux animés (Kanban, PDCA, TRS, planning,
+  Pareto, VSM, travail à plusieurs, présentation, plan 3D), vitrine par famille d'outils
+  (grand aperçu et liste des outils), photos de fond en fondu.
+  Barre du haut fixe : logo Atelier BMH à gauche, Se connecter et Créer un compte
+  à droite (seuls boutons de compte de la page). Les animations s'arrêtent si le
+  système demande moins d'animations et quand l'onglet est caché.
+- Site gratuit : tous les outils, sans limite de tableaux, sans offre ni paiement.
+- Haut de la page d'accueil (version 24) : le titre « Pilotez vos chantiers Lean,
+  avec … . » nomme le tableau au centre du carrousel (par exemple « avec la VSM »,
+  « avec le SIPOC », « avec le plan 2D / 3D »), souligné en jaune. Dessous, une étiquette blanche
+  reprend l'icône, le nom et la phrase de l'outil affiché. Voile clair derrière le titre
+  pour qu'il reste lisible sur les photos ; sur téléphone, le titre tient sur deux lignes.
+- Nous contacter : bouton tout en bas à droite de la page d'accueil, qui ouvre la fenêtre
+  d'envoi (Nom, Prénom, E-mail, Message). Les messages arrivent à
+  badri.moulidhussein@gmail.com (modifiable dans Administration > Réglages) et dans
+  l'onglet « Messages » de la feuille Google.
+- Sous le carrousel de la page d'accueil, plus de repères ni de boutons : il défile seul et
+  se fait glisser.
+- Sans compte, chaque outil s'ouvre sur son exemple en consultation (déplacer la vue,
+  zoomer, vue 3D et visite du plan, exporter). Toute modification (outil de dessin,
+  déplacer, écrire, supprimer, Nouveau, Partager, insertion d'un objet) affiche
+  « Créez un compte pour continuer » avec Créer un compte, Se connecter ou Plus tard.
+  Après la création du compte et la connexion, l'outil consulté s'ouvre dans un vrai
+  tableau, prêt à modifier. Le logo de la page de connexion ramène à la page d'accueil.
+- Recherche rapide (version 22) : barre au centre du haut de page, hors des tableaux
+  (tableau de bord, paramètres, administration). Champ vide : les 6 derniers tableaux.
+  En tapant : vos tableaux (nom, dossier, outil ; sans tenir compte des accents ni des
+  majuscules), lettres trouvées surlignées, puis les outils correspondants pour créer un
+  nouveau tableau. Flèches haut / bas et Entrée pour ouvrir, Échap pour effacer ou
+  fermer, Ctrl + K (Cmd + K sur Mac) pour y aller directement. Sur téléphone, la barre
+  s'élargit pendant la saisie. Dans un tableau, le menu des outils reprend sa place.
+- Une fois connecté, le tableau de bord s'ouvre. Une connexion Internet est nécessaire
+  pour se connecter. Après une session expirée, l'adresse e-mail est déjà remplie quand
+  on clique sur Se connecter.
+- Création d'un compte : un e-mail de confirmation est envoyé. Le compte s'active quand
+  on clique sur le lien reçu (valable 48 heures) ; la page de connexion revient alors
+  d'elle-même avec l'adresse déjà remplie. Bouton « Renvoyer l'e-mail » si besoin.
+- « Se souvenir de moi » : le navigateur garde l'adresse e-mail (jamais le mot de passe).
+- Chaque compte a son propre espace de travail : sur un même navigateur, une personne
+  ne voit que ses tableaux, sa bibliothèque et ses réglages. Les tableaux créés avant
+  cette version rejoignent le compte de leur propriétaire (ou le premier compte connecté
+  pour les tableaux jamais partagés).
+- Pour la partager à l'équipe : déposez le dossier complet sur un intranet ou un
+  hébergement de pages statiques (le site reste en HTML / CSS / JavaScript).
+
+2. LES OUTILS (menu horizontal en haut)
+---------------------------------------
+Le titre Atelier BMH reste visible sur tous les ordinateurs portables. Le menu garde toujours la même taille : s'il ne tient pas sur l'écran, on le fait
+défiler dans son cadre (glisser à la souris ou au doigt, molette, flèches).
+Chaque outil s'ouvre sur son exemple, reproduit à l'identique :
+VSM Magasin A " Avant ", Cartographie globale des flux logistique - TUREVOIE,
+SIPOC – TUREVOIE (présentation moderne, une couleur par colonne), SWOT – TUREVOIE
+(et une roue PDCA). Bouton « Nouveau » pour
+repartir de l'exemple ou d'un tableau vide.
+
+- Présenter (bouton en haut de chaque tableau, comme Miro) : plein écran, vue d'ensemble
+  puis chaque cadre du tableau dans l'ordre de lecture (rangée par rangée, de gauche à
+  droite). Flèches du clavier, Espace ou boutons de la barre du bas pour avancer ou
+  reculer ; Début / Fin ; molette pour zoomer, glisser pour déplacer la vue ; Échap ou
+  Quitter pour revenir au tableau. Rien ne peut être modifié pendant la présentation.
+- Tableau de bord : aperçu de chaque outil sur une seule ligne ; faire glisser à la
+  souris ou au doigt, ou utiliser les flèches, pour voir les autres outils.
+  Le menu des outils (en haut) n'apparaît que dans un tableau ; le logo Atelier BMH
+  ramène au tableau de bord.
+- Couleurs : bannière du menu = variable --banner (gris charbon #1F2937), bandeaux des
+  panneaux = variable --red (rouge foncé #A61D1D), au début de css/style.css.
+- VSM : processus (CT, C/O, disponibilité, opérateurs, équipes…), stocks, client
+  (demande, temps d'ouverture), flux poussés / physiques / informations, Kaizen,
+  quick win. Calculs automatiques : takt time, capacité, charge / takt (alerte goulot),
+  délai des stocks, lead time, temps à valeur ajoutée et ratio VA sur la ligne de temps.
+- Flux : flux physiques (noir), d'information (bleu, tirets) et financiers (vert, mixte),
+  acteurs (fournisseurs, usine, entrepôt, client, banque, services…), zones et légende.
+- SIPOC : cinq colonnes à bandeau de couleur (Fournisseurs bleu, Entrées vert, Processus
+  bordeaux, Sorties jaune, Clients rouge), cartes blanches ombrées, étapes numérotées ;
+  les boutons S, I, P, O, C ajoutent une carte dans la bonne colonne (les étapes du
+  processus sont numérotées automatiquement).
+- SWOT : quatre quadrants ; les boutons S, W, O, T ajoutent un point. Une ligne = un point,
+  commencez une ligne par * pour la mettre en avant.
+- PDCA : quatre phases autour de la roue de Deming ; boutons P, D, C, A.
+- Kanban : colonnes À faire, En cours, En revue, Terminé ; cartes avec étiquette,
+  échéance et responsable, indicateurs, légende, avancement et objectif. Boutons du
+  menu vertical : tâche, tâche terminée, colonne, indicateur, avancement, objectif.
+  Chaque carte se déplace d'un bloc.
+- 5S : Trier, Ranger, Nettoyer, Standardiser, Respecter ; pour chaque S l'objectif,
+  les actions et une note sur 5, puis photos avant / après, résultats de l'audit et
+  objectif. Boutons : action, photo avant / après, note sur 5, objectif.
+- Analyse de déroulement : feuille d'analyse des étapes avec les cinq symboles
+  (opération, transport, contrôle, attente, stockage) reliés d'une étape à l'autre,
+  distances, durées, observations, récapitulatif, répartition du temps, pistes ECRS
+  (éliminer, combiner, réorganiser, simplifier) et objectif.
+- 3M : Muda (les 8 gaspillages), Mura (demande irrégulière / charge lissée), Muri
+  (charge des postes au-delà de la capacité), exemples, contre-mesures et lien
+  entre les trois.
+- DDMRP : les cinq composantes, calcul des zones rouge, jaune et verte d'un tampon,
+  flux net et commande proposée, statut des tampons par référence.
+- Gemba Walk : parcours numéroté, points à observer (S, Q, D, C, P), observations
+  terrain, plan d'actions et les trois principes de la visite.
+- Management visuel : tableau SQCDP (sécurité, qualité, coût, délai, personnel) avec
+  feux d'état, indicateur et objectif, 6 dernières semaines, calendrier du mois,
+  top 3 des problèmes, plan d'actions et état des lignes.
+- Diagramme spaghetti : plan de l'atelier avant / après, trajet tracé d'un poste à
+  l'autre ; la longueur de chaque trajet est mesurée automatiquement (en mètres).
+  Boutons : trajet avant (rouge), trajet après (vert), poste, stock, machine, mur,
+  opérateur, cote.
+- Plan 2D / 3D : plan d'implantation à l'échelle (1 unité = 1 cm, quadrillage de 1 m
+  tracé aussi sur les sols, zones et allées ; touche G pour l'afficher ou le masquer)
+  qui se transforme en vue 3D. Les exports (PNG, SVG, PDF) se font sans le quadrillage.
+  Plans prêts (10) : maison de plain-pied T3, maison T4 avec garage, appartement T3,
+  appartement T2, studio T1 (style architecte, meublés et cotés), entrepôt logistique,
+  atelier d'usinage, atelier de maintenance ferroviaire (voies, wagons, pont roulant),
+  maison individuelle et jardin, plateau de bureaux. On les choisit dans la fenêtre
+  Nouveau (liste « Point de départ ») ou avec le bouton « Plans prêts » de la barre
+  d'outils : le plan choisi s'ouvre dans un nouveau tableau.
+  Version 21 : la feuille garde son fond, ses couleurs et sa barre d'outils d'origine.
+  Boutons ajoutés en bas de la barre d'outils : Coter tout le plan (touche I), Nord,
+  Échelle graphique, Style et calques, Plans prêts. Raccourcis : W mur, P passage,
+  U escalier, M mesurer, I coter.
+  · Style et calques (bouton calques) : panneau clair à droite, ouvert à la demande et
+    refermé par le même bouton. Style du plan (Architecte ou Couleur), calques à
+    afficher ou masquer (murs, portes et fenêtres, pièces, noms des pièces, surfaces,
+    mobilier, équipements, secteurs, cotes, circulations, annotations, plan importé)
+    et surface de chaque pièce (un clic sélectionne la pièce). Les calques masqués ne
+    sont pas exportés.
+  · En bas : coordonnées du pointeur et échelle graphique pendant un tracé.
+  Style architecte : murs pleins, portes avec arc d'ouverture, fenêtres au trait,
+  mobilier dessiné au trait, nom et surface au centre de chaque pièce.
+  Coter le plan (touche I) : cotes en chaîne autour du bâtiment, une ligne pour les murs
+  et les baies, une ligne pour la dimension totale ; relancer remplace les anciennes.
+  Vue 3D d'un plan au style architecte : rendu maquette (murs blancs à arase sombre,
+  socle clair, fond clair). Boutons en bas : Rendu maquette, Murs coupés (à 1,20 m,
+  pour voir l'intérieur), Vue isométrique, puis les boutons habituels.
+  Tracer :
+  · Pièce : cliquer les angles un par un ; revenir sur le premier point ferme la pièce
+    (murs + sol avec son nom et sa surface en m²). Mur, cloison, paroi vitrée : même
+    principe, double-clic ou Entrée pour finir, Échap pour annuler.
+  · Pendant le tracé, taper une longueur au clavier (ex. 4.5 puis Entrée) pour un mur
+    de 4,50 m. Accroche automatique aux extrémités des murs, au quadrillage et à 45° ;
+    Maj pour rester à 90°.
+  · Locaux prêts à poser : rectangle, en L, en U, en T.
+  Ouvertures : porte, porte double, porte coulissante, porte sectionnelle, fenêtre,
+  passage. Posées près d'un mur, elles s'y accrochent toutes seules et suivent le mur
+  quand on le déplace. Boutons « Côté » et « Sens d'ouverture » dans le panneau de droite.
+  Sols et zones : zone, allée engins, passage piéton, zone dangereuse, quai.
+  Rendu réaliste (vue 3D et visite) : ciel et éclairage HDR, ombres douces, matières
+  photographiques (béton, parquet, carrelage, brique, bardage, tuiles, bois, tissu…).
+  Les matières, modèles et le ciel viennent de bibliothèques libres de droits (CC0) :
+  détail et liens dans LICENCES-3D.txt. Ils sont livrés sous forme de scripts
+  (fichiers *.glb.js, tex-*.webp.js, ciel.hdr.js) : la 3D est identique en ligne et
+  quand index.html est ouvert directement depuis le disque.
+  Mes modèles 3D (bouton cube du menu, ou glisser-déposer un fichier sur le plan) :
+  · formats GLB, glTF (avec son .bin et ses textures), OBJ (avec MTL et textures),
+    STL, ou un ZIP qui les contient ; 200 Mo au plus ;
+  · dimensions réelles lues dans le fichier (unité détectée : m, cm ou mm), modèle
+    posé au sol et centré ; la vue de dessus du plan 2D est calculée à partir du
+    modèle lui-même : le 2D et le 3D montrent le même objet ;
+  · les modèles importés restent sur l'appareil (base du navigateur) et se réutilisent
+    dans tous les plans ; sur un autre appareil, le plan affiche la vue de dessus et
+    une 3D simplifiée ; bouton « Retirer de Mes modèles 3D » dans le panneau de droite ;
+  · modèles compressés (Draco, KTX2, Meshopt) non pris en charge : les exporter sans
+    compression (Blender : Fichier > Exporter > glTF, compression désactivée).
+  Revêtements (panneau de droite, liste « Revêtement ») :
+  · sols et dalles : béton, résine, parquet, carrelage, enrobé, pavés, herbe, gravier ;
+  · murs et murets : enduit, béton banché, brique, pierre, bardage acier, bardage bois ;
+  · toitures : tuiles, ardoise, bac acier.
+  Menu Bâtiment, par rubriques : structure (murs, cloisons, poteaux béton et acier,
+  poutre, dalle d'étage, muret), toitures (deux pans, quatre pans, monopente, toit plat
+  avec acrotère, sheds industriels, auvent, lanterneau), escaliers et rampes (droit,
+  quart tournant, hélicoïdal, rampe d'accès, garde-corps), quais (marquise, sas
+  d'étanchéité, rideau métallique), bâtiment complet (entrepôt métallique).
+  Menu Ouvrants : porte, porte double, porte coulissante, porte-fenêtre, baie vitrée
+  coulissante, porte sectionnelle, porte de garage, porte rapide souple, fenêtre, passage.
+  Modèles réalistes (objets scannés) dans les menus Équipements et Maison et bureau :
+  canapés, fauteuils, tables, chaises, buffet, étagères, plantes, suspension, lit en fer,
+  cuisinière, bureau métallique, rayonnages acier et bois, fûts, cartons, caisses,
+  jerrican, coffre et desserte d'atelier, diable, échelle, chariot oxyacétylénique,
+  perceuse d'établi, groupe électrogène, climatisation, coffrets électriques, séparateur
+  béton, projecteur de chantier, poteau incendie, poubelle, lampadaire, mobilier de jardin.
+  Bibliothèque (160 objets en vraie 3D, prêts à poser, aux dimensions réelles) :
+  · Bouton « Équipements industriels et logistiques » : stockage (racks à palettes,
+    racks dynamiques, accumulation, cantilevers simple et double face, rayonnages,
+    étagères à bacs, picking dynamique, mezzanine, conteneurs, caisses-palettes, IBC,
+    fûts, armoires produits dangereux, magasin vertical…), manutention et levage
+    (chariots élévateurs, mât rétractable, préparateur de commandes, gerbeur,
+    transpalettes, train logistique, pont roulant, potence, portique, nacelle, table
+    élévatrice, banderoleuse, convoyeurs, bascule, niveleur de quai), transport
+    (camion, semi-remorque, fourgon, voiture, wagon, voie ferrée), machines (CNC,
+    tour, fraiseuse, presse plieuse, cisaille, scie, presse à injecter, découpe laser,
+    four, cabine de peinture, compresseur, cuve, silo…), robots (6 axes, cobot,
+    cellule robotisée, AGV, palettisation, portique), postes de travail, sécurité
+    et personnes.
+  · Bouton « Maison et bureau » : bureau, séjour (canapés, fauteuil, table basse,
+    meuble TV, bibliothèque, table à manger…), chambre, cuisine (meubles, évier,
+    four, réfrigérateur, îlot, cuisine équipée), salle de bain, extérieur (arbres,
+    haie, piscine, clôture…). Avec murs, portes, fenêtres et la toiture (menu
+    Bâtiment), on construit une maison complète.
+  · Chaque menu a une recherche et des rubriques : un clic sur une rubrique y amène.
+  · Vignette en perspective = l'objet tel qu'il sera en 3D ; sur le plan 2D, l'objet
+    est dessiné vu de dessus à partir du même modèle.
+  · Il suffit d'ajuster les dimensions dans le panneau de droite : le modèle se
+    recalcule (nombre de travées, d'étagères, de coussins…). Selon l'objet : nombre
+    de niveaux, avec ou sans chargement, couleur.
+  Panneau de droite : longueur, épaisseur, hauteur et hauteur d'allège en mètres ;
+  la saisie garde l'objet centré. Chaque objet affiche ses dimensions et son emprise.
+  Flux : circulation engins (orange) et circulation piétons (vert), longueur mesurée.
+  Bouton Contrôle : chevauchements, objets hors pièce, ouvertures hors mur, nombre
+  d'extincteurs (1 pour 200 m²), sorties, allées engins et largeur des passages
+  piétons ; un clic sur un objet signalé le sélectionne.
+  Vue 3D (bouton en haut du plan), tout à la souris :
+  · clic gauche glissé = tourner autour ; clic droit glissé = déplacer la vue ;
+    molette = zoom vers le pointeur ; double-clic = recentrer.
+  · cliquer un objet le sélectionne ; le faire glisser le déplace au sol ;
+    touche R = rotation de 15° ; Suppr = supprimer.
+  · barre du bas : annuler, rétablir, murs transparents (masque aussi la toiture),
+    étiquettes, ombres, mini-plan, vue de dessus, capture PNG.
+  Visite (icône en forme d'empreintes de pas) : choisir l'endroit sur le plan 2D, puis marcher :
+  · sélectionner une pièce, une zone ou un sol puis cliquer Visite : on entre dans
+    la pièce, depuis son coin le plus dégagé, face à la pièce ;
+  · sélectionner un objet puis Visite : on se place devant lui ;
+  · sans sélection, Visite puis clic sur le plan à l'endroit voulu ; glisser en
+    maintenant le clic pour choisir la direction du regard ; Échap annule ;
+  · le repère rouge reste sur le plan 2D (position et regard du visiteur) ;
+  · pendant la visite, un clic sur le mini-plan y emmène directement.
+  Visite à hauteur d'homme, tout à la souris :
+  · clic au sol = s'y rendre (un cercle blanc montre l'endroit visé) ;
+  · clic gauche glissé = regarder autour ; clic droit glissé = marcher ;
+  · molette = avancer ou reculer. Les murs et les objets arrêtent le visiteur
+    (tapis, voies ferrées, bascules et piscines se traversent).
+  · Le clavier reste possible (flèches ou Z Q S D) ; Échap revient à la vue 3D.
+  Sur tablette et téléphone, une croix de navigation s'affiche en bas à droite.
+  Le diagramme spaghetti s'ouvre aussi en 3D.
+- Mind map : sujet central, idées principales en couleur et sous-idées reliées par
+  des branches courbes. Boutons : sujet central, idée, sous-idée.
+- Nouveau tableau (en premier) : un tableau vierge pour ses propres idées. La barre de
+  gauche réunit le menu de chaque outil dans un groupe repliable (cliquer sur l'icône
+  de l'outil pour l'ouvrir) : tous les éléments de tous les tableaux sont disponibles,
+  plus l'exemple complet de chaque outil et tous les flux.
+- Yamazumi : tâches empilées par poste (valeur ajoutée, obligatoire, non-valeur),
+  takt time, contrainte et goulot repérés, synthèse par poste et pistes d'équilibrage.
+- TRS : temps d'ouverture, requis, de fonctionnement, net et utile, les 6 grandes
+  pertes, calcul D × P × Q et TRS de la semaine.
+- QQOQCCP : qui, quoi, où, quand, comment, combien, pourquoi, et énoncé du problème.
+- Voix du client (VOC) : verbatims, besoins clés, exigences mesurables (CTQ) reliées,
+  priorité selon le modèle de Kano.
+- 5 Pourquoi : chaîne des pourquoi jusqu'à la cause racine, plan d'actions et
+  vérification de l'efficacité.
+- Tableau de bord QSE : qualité, sécurité (croix de sécurité du mois, TF, TG) et
+  environnement, actions QSE.
+- Évaluation des risques : inventaire, gravité × probabilité, matrice de criticité et
+  mesures de prévention.
+- Paramètres (photo en haut à droite > Paramètres) : photo de profil, nom, poste /
+  service, changement du mot de passe, déconnexion, déconnexion de tous les appareils.
+  La photo de profil est enregistrée dès qu'elle est choisie et remplace les initiales
+  en haut à droite, sur tous les appareils.
+- Déconnexion automatique après 5 minutes sans activité (souris, clavier, écran
+  tactile). Un compte à rebours s'affiche 30 secondes avant. Après reconnexion, le
+  même tableau se rouvre.
+- Mot de passe : au moins 8 caractères avec une majuscule, une minuscule, un chiffre et
+  un caractère spécial (les règles s'allument en vert pendant la saisie).
+- Mes projets : tous les tableaux classés par dossier, recherche, renommer, dupliquer,
+  télécharger en PDF, supprimer. Le nom affiché en haut de l'éditeur se change ici
+  (bouton crayon), pas dans l'éditeur.
+
+3. LE TABLEAU BLANC (barre verticale à gauche)
+----------------------------------------------
+Bloc commun : sélection, main, texte, post-it, formes, connecteurs (droit, coudé, courbe,
+ligne, double flèche), zone, bibliothèque, import d'image, modèle de l'outil.
+Bloc propre à chaque outil : juste en dessous, avec le nom de l'outil.
+
+- Connecteurs (comme Miro) : outil A, ou les petits + autour d'une forme sélectionnée.
+  Au survol, quatre points de connexion apparaissent sur la forme ou le cadre ; lâchez
+  sur un point (accroche au milieu du côté), sur le bord (accroche à cet endroit) ou au
+  milieu (accroche automatique). La flèche suit la forme quand on la déplace ou la
+  redimensionne, et le tracé coudé se recalcule sans traverser les formes.
+- Connecteur sélectionné : barre au-dessus (début, inverser, fin, type, couleur, texte,
+  supprimer) ; points bleus pour déplacer un segment, ronds blancs pour changer d'accroche.
+- Zone : déplacer une zone déplace aussi son contenu.
+- Agrandir par un coin : le texte s'agrandit avec l'objet (processus, stock, carte,
+  liste…). Par un côté : seule la taille du cadre change.
+- Rotation sur 360° : poignée ronde en bas à droite de l'objet sélectionné
+  (Maj = pas de 15°), ou champ Rotation du panneau de droite.
+- Barre d'outils de gauche : la petite flèche en haut et l'étiquette du menu de l'outil
+  (VSM, Flux…) réduisent ou affichent chaque groupe ; le choix est mémorisé.
+- Pastilles SWOT et PDCA : couleur de chaque secteur modifiable dans le panneau de droite.
+
+Clic droit sur un objet (menu contextuel)
+- Copier, Couper, Coller, Copier le lien (Ctrl+Alt+Maj+C), Copier en tant qu'image
+  (Ctrl+Maj+C), Dupliquer (Ctrl+D), Supprimer (Suppr).
+- Ajouter un commentaire (bulle), Copier le style (Ctrl+Alt+C), Coller le style
+  (Ctrl+Alt+V), Effacer le contenu (Ctrl+Retour arrière).
+- Organiser : Avancer (Maj+PgUp), Premier plan (PgUp), Reculer (Maj+PgDn),
+  Arrière-plan (PgDn), Grouper, Dégrouper. Aligner et répartir.
+- Lier (Ctrl+Alt+K) : ajoute une adresse web, ouverte d'un clic sur la pastille bleue.
+- Verrouiller (Ctrl+Maj+L) : l'objet ne peut plus être déplacé, modifié ni supprimé.
+- Créer un cadre autour de la sélection.
+- Enregistrer comme modèle : réutilisable depuis « Mes icônes » et la Bibliothèque.
+- Info : type, position, taille, rotation.
+- Clic droit dans le vide : Coller, Tout sélectionner, grille, Ajuster à l'écran.
+- Panneau de droite : texte, couleurs, traits, données VSM, type de flux, position,
+  taille, rotation, alignement et répartition en sélection multiple.
+- Exporter : PNG haute définition, SVG, PDF (fichier A4 téléchargé directement).
+
+Raccourcis
+  V sélection · H main · T texte · N post-it · R rectangle · O ovale · D losange
+  F zone · A connecteur · L ligne · B bibliothèque · G grille et magnétisme
+  Espace + glisser : se déplacer · Molette : zoom · Maj+1 : tout afficher · Ctrl+0 : 100 %
+  Ctrl+Z / Ctrl+Y : annuler / rétablir · Ctrl+C / V / X / D : copier, coller, couper, dupliquer
+  Ctrl+G / Ctrl+Maj+G : grouper / dégrouper · Suppr : supprimer · Flèches : décaler
+  Entrée ou double-clic : modifier le texte · Échap : désélectionner
+  Alt pendant un déplacement : sans magnétisme · Maj pendant un redimensionnement : garder les proportions
+
+4. SAUVEGARDE
+-------------
+- Enregistrement automatique à chaque modification, dans la base de données du
+  navigateur (plusieurs centaines de Mo : photos et fonds d'écran compris). L'ancien
+  espace de 5 Mo n'est plus qu'une copie de secours.
+- Les données restent sur ce poste et dans ce navigateur : ne videz pas les données
+  de navigation du navigateur, et téléchargez en PDF les tableaux à archiver.
+  Les tableaux partagés sont aussi gardés sur le serveur.
+
+5. ICÔNES
+---------
+- 144 symboles couleur (sites et bâtiments, transport, logistique et stockage,
+  production, acteurs, information, finance, amélioration continue, VSM)
+  et 79 pictogrammes au trait,
+  tous dans la palette : Jaune #FBBF24, Rouge #DC2626, Vert #15803D,
+  Bleu #0F4C81, Gris charbon #1F2937, Blanc #FFFFFF (+ teintes claires dérivées).
+- Listes : en début de ligne, * met en avant, # crée un titre de section,
+  > supprime la puce, ~ et ! colorent la ligne.
+
+Menus de cartographie (VSM et Diagramme des flux, barre verticale)
+- Sites et bâtiments : usine, fournisseur, sous-traitant, entrepôt, plateforme
+  cross-dock, centre de tri, quai, magasin, concession, client final, siège, banque,
+  port, aéroport, gare de fret, chantier, silos, parking, douane, atelier, SI, hub…
+- Transport et manutention : semi-remorque, porteur, utilitaire, train de fret,
+  porte-conteneurs, avion cargo, chariot élévateur, conteneur, colis, palettes…
+- Drapeaux : tous les pays et territoires (262 drapeaux, dont le Somaliland, l'Angleterre,
+  l'Écosse, le Pays de Galles, l'Union européenne et les Nations unies), avec recherche.
+- Mes icônes : vos propres fichiers PNG ou SVG.
+- Un clic pose l'icône au centre de la vue ; on peut aussi la glisser à l'endroit voulu.
+
+Coller depuis un autre outil (Ctrl + V sur le tableau)
+- Miro : sélectionner des objets dans Miro, Ctrl + C, puis Ctrl + V dans Atelier BMH.
+  Post-it (avec leur couleur), formes (rectangle, ellipse, triangle, losange), textes,
+  cadres avec leur contenu, connecteurs avec flèche et libellé, groupes. Les images
+  Miro arrivent comme emplacement « Image Miro » : pour les avoir, utiliser dans Miro
+  « Copier en tant qu'image » puis Ctrl + V.
+- Excel, Google Sheets, Word, page web : un tableau copié devient un tableau de cases
+  (première ligne en en-tête).
+- Liste de texte : un post-it par ligne. Une seule ligne : une zone de texte.
+- Capture d'écran, image copiée, code SVG (Figma, Illustrator) : une image.
+
+Emojis (bouton visage, barre verticale, et dans la Bibliothèque)
+- 366 emojis classés par thème (smileys, personnes, industrie, transport et logistique,
+  bureau, argent, symboles et statuts, flèches, météo, pause), avec recherche en
+  français. Ils s'agrandissent avec leur cadre.
+
+Recherche web (bouton globe avec loupe, barre verticale)
+- Onglet « Icônes et flèches » : 504 icônes intégrées au site, toujours disponibles,
+  même sans Internet, rangées en 12 catégories (Flèches, Logistique, Transport,
+  Manutention, Production, Personnes, Qualité, Sécurité, Temps, Bureau, Argent,
+  Ferroviaire). Choisir la couleur, puis cliquer ou glisser l'icône sur le tableau.
+- Recherche libre (en français) : les icônes intégrées qui correspondent, puis plus
+  de 200 000 icônes libres en ligne (bibliothèque Iconify).
+- Onglet « Photos » : photos sous licence libre (Openverse).
+- « Chercher sur Google Images » ouvre Google dans un nouvel onglet : faites glisser
+  une image de Google vers le tableau, ou copiez-la (clic droit > Copier l'image) puis
+  Ctrl + V sur le tableau.
+- La source et la licence de chaque icône ou photo sont gardées avec l'image (panneau
+  de droite). Les images de Google Images appartiennent à leurs auteurs : vérifiez
+  les droits avant de diffuser un document.
+
+Icônes personnelles (Flaticon ou autres)
+- Menu « Mes icônes » > Importer (plusieurs fichiers à la fois), ou
+  Bibliothèque > Mes icônes > Importer : fichiers SVG ou PNG.
+  Ils sont ensuite disponibles dans tous les tableaux (clic ou glisser-déposer).
+- Vous pouvez aussi glisser une image directement sur le tableau.
+- Les icônes gratuites de Flaticon demandent de citer l'auteur : pensez à la mention
+  « Icône : auteur / Flaticon » sur les documents diffusés.
+
+6. PERSONNALISER LE FOND
+------------------------
+- Fond des pages : les photos fond-1.jpg à fond-4.jpg défilent en fondu.
+  Pour en changer sans toucher aux fichiers (version 26) : Administration > Arrière-plans
+  (voir plus bas). Remplacer ces fichiers par d'autres photos du même nom marche aussi.
+- Fond des tableaux de travail : bouton « Fond du tableau » (à gauche de la grille,
+  en bas à droite) : sans fond, l'une des quatre photos, ou vos propres photos avec
+  le bouton « + » (JPG, PNG, WebP ; 6 au plus par compte). La photo est réduite et
+  gardée dans votre espace ; la croix sur sa vignette la supprime.
+
+7. STRUCTURE DES FICHIERS
+-------------------------
+index.html          page unique (menu, tableau de bord, éditeur)
+css/style.css       design (couleurs, panneaux, barre d'outils, animations)
+js/icons.js         icônes de l'interface et symboles couleur (VSM, logistique, finance…)
+js/drapeaux.js      drapeaux de tous les pays
+js/polices.js       choix des polices
+js/emojis.js        bibliothèque d'emojis
+js/icones-web.js    504 icônes intégrées de la recherche web (Material Design Icons)
+js/coller.js        collage depuis Miro, Excel, Google Sheets, texte et SVG
+js/cloud.js         comptes, partage et travail à plusieurs
+js/uicons.js        icônes Flaticon UIcons (abonnés, suivre, modifier…)
+js/communaute.js    page Actualité et profils des membres
+js/fonds.js         arrière-plans choisis par l'administrateur
+serveur-google-apps-script.gs   serveur à coller dans Google Apps Script (à ne pas mettre en ligne)
+api/compte.js       serveur Node.js de Vercel : comptes et e-mails (dossier api imposé par Vercel)
+js/reinit.js        page « Nouveau mot de passe » ouverte depuis l'e-mail
+vercel.json         en-têtes de sécurité pour Vercel
+.vercelignore       fichiers que Vercel ne met pas en ligne (*.gs, *.txt)
+_headers, .htaccess en-têtes de sécurité pour d'autres hébergeurs (Netlify / Cloudflare Pages, Apache)
+RAPPORT-SECURITE.txt  rapport des failles et des protections (à ne pas mettre en ligne)
+js/store.js         sauvegarde locale, contrôle des données des tableaux
+js/render.js        dessin SVG des formes, connecteurs, widgets VSM, légendes, roues
+js/tools.js         définition des outils, types de flux, modèles de départ
+js/editor.js        moteur du tableau blanc (souris, clavier, propriétés, exports)
+js/formes.js        formes comme Excel (menu Formes classé par catégories)
+js/smartart.js      SmartArt comme PowerPoint (listes, processus, cycles, hiérarchies…)
+js/modeles.js       bibliothèque des objets du plan (modèles 3D, vues de dessus, vignettes)
+js/modeles-ph.js    catalogue des modèles réalistes (vues de dessus intégrées)
+ph-*.glb.js, tv-*.glb.js  modèles 3D réalistes ; ph-*-v.webp : leurs vignettes
+tex-*.webp.js       matières (couleur, relief et rugosité) ; ciel.hdr.js : ciel et éclairage
+js/import3d.js      import des modèles GLB, glTF, OBJ, STL, ZIP (Mes modèles 3D)
+LICENCES-3D.txt     provenance et licences (CC0) des modèles, matières et du ciel
+js/plan3d.js        vue 3D et visite du plan d'implantation (chargé à la demande)
+js/three.min.js     moteur 3D three.js (licence MIT, voir LICENCE-THREEJS.txt)
+js/app.js           navigation, tableau de bord, projets, fenêtres
+assets/             photos de fond (fond-1.jpg à fond-4.jpg)
+
+Pour ajouter un nouvel outil (Ishikawa, Pareto, Gain-Effort…) : ajoutez une entrée dans
+AL.TOOLS (js/tools.js) avec son modèle et ses boutons, puis une ligne dans le menu (js/app.js).
+
+
+Diagramme d'Ishikawa
+- Bouton « Ishikawa » du menu : exemple « Analyse des causes » (6M) prêt à modifier.
+- Menu vertical : arête complète (catégorie + 4 causes), catégorie, cause, arête,
+  effet, actions envisagées, objectif. Les traits restent accrochés aux boîtes.
+
+Polices
+- Panneau de droite > Police : polices du site, de Windows et d'Office, et Google Fonts
+  (demandent une connexion Internet).
+- Un tableau ouvert sur un autre poste qui n'a pas la police utilise la police du site.
+
+Comptes et partage (travail à plusieurs)
+Les comptes et les tableaux partagés sont enregistrés dans la feuille Google Sheets
+« Atelier BMH – Comptes et partages » (onglets Comptes, Tableaux, Partages) ; le
+contenu des tableaux partagés est rangé dans le dossier Google Drive « Atelier BMH –
+Tableaux partagés ». Les mots de passe ne sont jamais enregistrés en clair (empreinte
+salée). Si la feuille et le dossier portent encore un ancien nom (« Atelier Libax »,
+« Atelier Lean »), vous pouvez les renommer : le serveur les retrouve sans leur nom.
+
+Mise en place, une seule fois :
+1. Ouvrir la feuille « Atelier BMH – Comptes et partages » dans Google Sheets.
+2. Menu Extensions > Apps Script. Remplacer tout le contenu de Code.gs par le
+   contenu du fichier serveur-google-apps-script.gs, puis Enregistrer.
+3. Choisir la fonction « installer » puis Exécuter, et accepter les autorisations
+   (si Google affiche « application non validée » : Paramètres avancés > Accéder).
+4. Déployer > Nouveau déploiement > type « Application Web » :
+   Exécuter en tant que « Moi », Qui a accès « Tout le monde ». Copier l'adresse
+   qui se termine par /exec.
+5. L'adresse du serveur est déjà renseignée dans cloud.js (constante API) et dans
+   le fichier serveur (ADRESSE). Si un jour vous créez un NOUVEAU déploiement
+   (nouvelle adresse), remplacez-la à ces deux endroits.
+
+Utilisation :
+- Se connecter / Créer un compte : page de connexion au lancement.
+- Mot de passe oublié : lien sous le mot de passe. Un e-mail est envoyé avec un lien
+  valable 1 heure (utilisable une seule fois) pour choisir un nouveau mot de passe.
+  Le changement ferme les sessions ouvertes sur les autres postes.
+- Partager : bouton « Partager » en haut du tableau, e-mail de la personne, droit
+  « Modification » ou « Lecture seule », puis « Envoyer ». La personne reçoit un
+  e-mail d'invitation et retrouve le tableau dans « Mes projets », dossier
+  « Partagés avec moi », après s'être connectée avec cette adresse. L'icône d'avion
+  en papier à côté d'une personne renvoie l'invitation. Une réponse à l'invitation
+  arrive chez la personne qui a partagé.
+- Retirer l'accès : choisir « Retirer l'accès » dans la liste du droit, ou cliquer sur
+  la corbeille à côté de la personne. « Arrêter le partage » retire tout le monde
+  d'un coup ; seul le propriétaire garde le tableau.
+- Quand le site sera en ligne, écrire son adresse entre les guillemets de SITE (en
+  haut du fichier serveur) : un bouton « Ouvrir Atelier BMH » apparaîtra dans les
+  invitations.
+- Les modifications de chacun sont enregistrées en quelques secondes et apparaissent
+  chez les autres ; les pastilles à côté de « Partager » montrent qui a le tableau
+  ouvert. Si deux personnes modifient le même objet, la dernière modification compte.
+- Après une modification du fichier serveur, refaire Déployer > Gérer les
+  déploiements > Modifier > Nouvelle version (l'adresse ne change pas).
+
+LANGUES (version 24)
+--------------------
+- Le site est écrit en français. Pour une autre langue, la traduction intégrée du
+  navigateur suffit (Chrome, Edge, Safari : « Traduire cette page », ou langue du
+  navigateur) : menus, boutons, publications et commentaires sont traduits. Les noms
+  des personnes, des tableaux et des dossiers restent tels quels.
+- Le choix du pays à l'inscription et la rubrique Paramètres > Langue et pays de la
+  version 23 sont retirés.
+
+ACTUALITÉ VIVANTE, PROFILS, ARRIÈRE-PLANS (version 26, serveur version 20)
+-------------------------------------------------------------------------
+Actualité :
+- Le tableau joint à une publication est dessiné net (comme dans l'éditeur), en grand,
+  dès qu'il arrive à l'écran : plus besoin de cliquer pour le lire. En passant la souris
+  dessus, une loupe grossit la zone visée. Bouton d'agrandissement (en haut à droite du
+  tableau) ou clic : tableau en grand avec zoom (molette, boutons − + et ajuster,
+  double-clic) et déplacement à la souris.
+- Photo, nom et poste de l'auteur ; nom et photo cliquables vers son profil.
+- Sous chaque publication : « Léa, Max et 3 autres » (clic : liste de toutes les
+  personnes qui aiment, cliquables) et le nombre de commentaires. Commentaires avec la
+  photo et le nom cliquable de leur auteur.
+- Filtres : Tout, Tableaux, Mes publications. Colonne de gauche (grands écrans) : votre
+  carte (bouton Mon profil) et les membres les plus actifs des 30 derniers jours.
+- Nouvelles publications vérifiées toutes les 45 secondes : un bouton « Nouvelles
+  publications » apparaît en haut du fil. Petites animations (arrivée des publications,
+  cœur du J'aime) ; chargement en squelette.
+- « Utiliser » : crée un de vos tableaux à partir du tableau publié.
+Profil d'un membre (#/membre/…) : photo, nom, poste, date d'arrivée, chiffres
+(publications, tableaux partagés, j'aime et commentaires reçus), onglet Tableaux (ses
+tableaux publiés, nets, avec Utiliser et Mon menu) et onglet Publications. Son adresse
+e-mail n'est jamais transmise : chaque membre a un identifiant public tiré d'une clé
+secrète du serveur.
+PROFILS FAÇON RÉSEAU PROFESSIONNEL ET ACTUALITÉ (version 29, serveur version 22)
+--------------------------------------------------------------------------------
+Profil (#/membre/…, ou « Mon profil » dans l'actualité) :
+- En haut : photo de couverture, photo, nom, titre, entreprise, lieu et chiffres
+  (publications, tableaux partagés, j'aime et commentaires reçus).
+- Colonne principale : À propos, Activité (onglets Tableaux et Publications), Expérience
+  et Formation, présentées en parcours. Colonne de droite : Force du profil (sur son
+  propre profil, tant qu'il n'est pas complet), Compétences, Informations (lien, date
+  d'arrivée, tableaux publiés).
+- Son propre profil : « Modifier le profil » ouvre une fenêtre avec couverture, photo,
+  nom, titre, entreprise, lieu, présentation (2 000 caractères), lien (https://
+  seulement : site ou profil professionnel), compétences (15 au plus, saisies puis
+  Entrée, sans doublon), expériences (8 au plus : poste, entreprise, période, missions)
+  et formations (5 au plus : diplôme, école, période). Boutons rapides sur la page :
+  appareil photo sur la couverture et sur la photo, « + Ajouter… » sur les rubriques
+  vides, crayon sur chaque rubrique.
+- Couverture : recadrée au format 4 × 1 et allégée automatiquement (WebP ou JPEG) ; une
+  image de 400 pixels de large au moins.
+- Les autres membres voient le profil sans aucun bouton de modification ; les rubriques
+  vides n'apparaissent pas. L'adresse e-mail n'est jamais affichée.
+Actualité :
+- Trois colonnes comme sur un réseau professionnel : à gauche votre carte (couverture,
+  photo, titre, entreprise et lieu, force du profil, boutons Mon profil et Compléter) et
+  les membres actifs ; au centre le fil, plus large ; à droite Mon menu et Modèles du
+  site. Sur un écran moyen, Mon menu passe sous votre carte ; sur téléphone, tout
+  s'empile.
+- Sous le nom de l'auteur : son titre et son entreprise.
+- Publications longues repliées sur 5 lignes avec « … voir plus ».
+- Fond de page plus clair sur l'actualité et les profils, pour la lecture.
+
+VISITE, INDICATEURS, SERVEUR NODE.JS (version 49, serveur Apps Script version 24)
+- Visite : le départ (rond rouge et son champ de vision) se place à la main sur le
+  plan 2D. Tirer le rond rouge déplace le départ ; tirer le petit rond blanc au bout de la
+  flèche (ou le bord du champ de vision) tourne le regard. Le bouton Visite part ensuite
+  de cet endroit, dans cette direction, et « Revenir au point de départ » y ramène.
+  Le départ est enregistré avec le tableau.
+- Administration > Indicateurs : cartes avec bandeau foncé et icône, comme la
+  Chronoanalyse. « Inscriptions par semaine » est dessinée à la taille réelle de la carte
+  (plus de texte géant ni coupé, graduations en nombres entiers, courbe qui ne descend
+  plus sous zéro). « État des comptes » : anneau avec les pourcentages et une carte par
+  état (actifs, suspendus, non confirmés) plus le total, le tout centré.
+- Serveur Node.js sur Vercel pour les comptes et les e-mails, le serveur Apps Script
+  prenant le relais s'il ne répond pas : voir la rubrique suivante.
+
+SERVEUR NODE.JS SUR VERCEL : COMPTES ET E-MAILS (version 49)
+--------------------------------------------------------------------
+Ce que fait le serveur Node.js (fichier api/compte.js) : création de compte,
+confirmation de l'adresse, connexion, renouvellement de la session, mot de passe oublié,
+renvoi du lien, changement de mot de passe, déconnexion de tous les appareils, messages
+« Nous contacter », et l'envoi de tous ces e-mails par Brevo.
+Il lit et écrit la même feuille Google que le serveur Apps Script : mêmes comptes, mêmes
+sessions, mêmes mots de passe. Le reste du site (tableaux, partages, communauté,
+administration) reste sur le serveur Apps Script.
+
+Relais automatique : si le serveur Node.js ne répond pas (pas encore configuré, panne,
+Google ou Brevo injoignables, attente de plus de 10 secondes), le site envoie la même
+demande au serveur Apps Script, sans message pour la personne, puis s'adresse directement
+au serveur Apps Script pendant 3 minutes. Tant que les réglages ci-dessous ne sont pas
+faits, le site marche donc comme avant, entièrement par le serveur Apps Script.
+
+Protections ajoutées par le serveur Node.js : limites par adresse IP (5 créations de
+compte par heure, 30 mots de passe faux en 15 minutes, 10 demandes de lien par heure,
+5 messages par heure), refus des appels venant d'un autre site, réponses jamais mises en
+cache, aucune clé dans le code. Le serveur Apps Script ne voit pas les adresses IP.
+
+A. Serveur Apps Script version 24 (à faire en premier)
+1. Feuille Google > Extensions > Apps Script : remplacer tout Code.gs par
+   serveur-google-apps-script.gs, Enregistrer.
+2. Exécuter « installer » une fois (crée l'onglet « Réglages » : adresse de contact et
+   administrateurs, que le serveur Node.js lit).
+3. Déployer > Gérer les déploiements > crayon > Version : « Nouvelle version » >
+   Déployer. La page …/exec doit afficher "version":"24".
+4. Paramètres du projet > Propriétés du script : noter les valeurs de SECRET et POIVRE
+   (elles servent ci-dessous ; ne jamais les écrire ailleurs que dans Vercel).
+
+B. Compte de service Google (accès du serveur Node.js à la feuille)
+1. console.cloud.google.com : créer un projet (par exemple « Atelier BMH »).
+2. API et services > Bibliothèque > « Google Sheets API » > Activer.
+3. IAM et administration > Comptes de service > Créer un compte de service (nom :
+   atelier-bmh), aucun rôle à donner. Ouvrir ce compte > Clés > Ajouter une clé >
+   JSON : un fichier se télécharge. Le garder en lieu sûr, ne jamais le mettre sur
+   GitHub.
+4. Feuille Google > Partager : ajouter l'adresse du compte de service
+   (…@….iam.gserviceaccount.com) comme Éditeur, sans notification.
+5. L'identifiant de la feuille est dans son adresse :
+   https://docs.google.com/spreadsheets/d/IDENTIFIANT/edit
+
+C. Vercel > projet > Settings > Environment Variables (cocher « Sensitive »,
+   environnements Production et Preview)
+   FEUILLE_ID        identifiant de la feuille (B.5)
+   GOOGLE_COMPTE     champ client_email du fichier JSON (B.3)
+   GOOGLE_CLE        champ private_key du fichier JSON, en entier (de -----BEGIN à END-----)
+   SECRET            valeur de SECRET (A.4)
+   POIVRE            valeur de POIVRE (A.4)
+   BREVO_CLE         la clé API Brevo (xkeysib-…)
+   BREVO_EXPEDITEUR  l'adresse validée dans Brevo
+   BREVO_NOM         Atelier BMH (facultatif)
+   SITE              adresse du site, par exemple https://atelier-bmh.vercel.app
+                     (facultatif : sans elle, l'adresse de production de Vercel)
+   ADMINS            facultatif, même liste que la propriété ADMINS du serveur Apps
+                     Script (sinon lue dans l'onglet « Réglages »)
+   Puis Deployments > dernier déploiement > Redeploy.
+   Vérifier : https://votre-site/api/compte doit afficher "pret":true.
+   Brevo : le blocage des IP non autorisées doit rester désactivé pour les clés API
+   (Vercel change d'adresse IP, comme Google).
+
+D. Facultatif, conseillé quand le site a beaucoup de visiteurs : Vercel > Storage (ou
+   Marketplace) > Upstash Redis (offre gratuite) > relier au projet. Les variables
+   KV_REST_API_URL et KV_REST_API_TOKEN sont ajoutées toutes seules : les limites par
+   adresse IP et les blocages après mots de passe faux deviennent communs à tous les
+   serveurs de Vercel (sinon chaque serveur compte de son côté).
+
+Liens des e-mails : la confirmation et le nouveau mot de passe ouvrent des pages du
+serveur Node.js (…/api/compte?confirmer=… et …/api/compte?reinit=…). Si le serveur
+Node.js ne répond pas au moment d'enregistrer un nouveau mot de passe, la page l'envoie
+au serveur Apps Script. Les liens envoyés auparavant par le serveur Apps Script restent
+valables.
+Si SECRET est changé (fonction changerCle), le recopier dans Vercel : sinon les
+connexions passent par le serveur Apps Script seul.
+
+BORDS DES OBJETS DU PLAN, ICÔNES, COPIER (version 48)
+- Objets du plan (racks, murs…) : on peut tirer tout un bord, pas seulement la petite
+  poignée ; les poignées se saisissent plus facilement.
+- Textes d'aide retirés du panneau des propriétés (sous « Emplacements » et ailleurs).
+- Icônes : le cadre colle au dessin, sans marges ; avec le libellé, seulement l'espace du
+  libellé en bas. Les icônes des tableaux existants sont ajustées sans bouger à l'écran.
+  L'ovale gris sous les drapeaux et les illustrations est retiré.
+- Copier : un texte surligné sur le site se copie tel quel ; des éléments copiés donnent
+  leur texte (ou leur nom) dans le presse-papiers.
+
+POIGNÉES DES MURS ET OBJETS TOURNÉS, JARDIN (version 47)
+- Mur vertical ou objet tourné : les poignées montrent des flèches dans le sens réel de
+  l'objet (haut/bas aux deux bouts d'un mur vertical, gauche/droite sur ses côtés).
+  On tire un bout : le mur s'allonge de ce côté et l'autre bout reste en place, sans
+  décalage sur le côté. Même chose pour un objet tourné de n'importe quel angle.
+- Bibliothèque du plan > Extérieur : 8 objets de jardin réels (Poly Haven, CC0) :
+  jardinière en bois, jardinière haute, pot en terre cuite, plante grasse en pot,
+  fougère, souche d'arbre, arrosoir, nain de jardin.
+
+PERSONNES RÉALISTES EN 3D (version 46)
+- Bibliothèque du plan > Équipements > Personnes : 38 personnes réalistes en 3D (visages,
+  vêtements et cheveux détaillés), chacune dans une pose : debout, qui marche, assise
+  (à poser sur une chaise ou derrière un bureau), au poste de travail, accroupie, qui
+  présente, qui parle.
+  Opérateurs et opératrices en tenue de travail (casque, gilet, combinaison, salopette),
+  technicien de maintenance, livreur, artisan, cadres et animateurs en tenue de bureau,
+  auditrice, infirmière, agents de sécurité, femmes voilées (voile blanc, voile noir),
+  homme en qamis, homme en thobe et keffieh, personnes de plusieurs origines et âges.
+- Source : Microsoft Rocketbox Avatar Library (licence MIT, texte dans LICENCES-3D.txt).
+- Une personne agrandie ou réduite sur le plan garde ses proportions.
+
+IMPORT EN NOMBRE, NOUVEAUX MODÈLES 3D (version 45)
+- Mes modèles 3D > Importer : on peut choisir autant de fichiers que l'on veut en une fois
+  (GLB, glTF, OBJ, STL, ZIP). Chaque fichier donne un modèle ; un glTF ou un OBJ emporte
+  avec lui les fichiers qu'il cite (BIN, MTL, textures) ; un ZIP peut contenir plusieurs
+  modèles. Un message indique l'avancement, puis le bilan (modèles ajoutés, fichiers non
+  lus). Un seul modèle importé est posé sur le plan comme avant ; plusieurs modèles sont
+  rangés dans Mes modèles 3D, à faire glisser sur le plan. Limite : 200 Mo par modèle.
+- Bibliothèque du plan : 18 modèles réels libres de droits (Poly Haven, CC0) ajoutés :
+  pont roulant, compresseur, étagère métallique, tabouret d'atelier, bouteille de gaz,
+  extincteur, panneau « sol glissant », escabeau, caisse en bois, suspension industrielle,
+  pupitre et chaise de formation, écran de projection, tableau sur pied, ordinateur
+  portable, fauteuil roulant, caisse à outils, étau d'établi.
+- Modèles de Pixabay ou CGTrader : les télécharger avec son compte sur ces sites, puis les
+  importer tous ensemble dans Mes modèles 3D (ils restent sur l'appareil).
+
+RACKS, DRAPEAUX, PERSONNES (version 44)
+- Emplacements d'un rack (panneau des propriétés) : après un clic sur un emplacement,
+  la grille reste là où on l'a fait défiler (à droite ou à gauche) et le panneau garde
+  sa position ; on peut cliquer plusieurs fois de suite au même endroit.
+- Racks en 3D : chaque palette chargée est la même palette réelle que celle posée au sol
+  (cartons filmés) ; les palettes vides sont de vraies palettes en bois. Sur téléphone
+  et tablette, palettes dessinées (bois et cartons) pour rester fluide.
+- Drapeaux : le drapeau de la Somalie est retiré (celui du Somaliland est gardé).
+- Bibliothèque > Acteurs : 18 personnages ajoutés (Personne 11 à 28) : femmes voilées
+  de plusieurs origines, personnes noires, blanches, asiatiques, rousses, blondes,
+  cheveux afro et tresses, turban, calotte, personnes âgées.
+
+PLAN 2D / 3D, ADMINISTRATION, RECONNEXION (version 43)
+- Objets posés : un objet lâché ou déplacé sur une table, un bureau, un établi, une
+  palette, un convoyeur… (1,60 m de haut au plus, plus grand que l'objet) se pose sur
+  son dessus, en 2D comme en 3D. Il suit son support quand on déplace celui-ci et
+  redescend au sol si on l'en sort ou si le support est supprimé.
+- Champ « Élévation » (m) dans les propriétés de tout objet du plan, pour le placer
+  à la hauteur voulue ; une élévation saisie à la main n'est plus changée.
+- Ajouter un étage : case « Ajouter un escalier jusqu'au nouvel étage » (cochée).
+  Un escalier droit est posé dans un angle de l'étage du dessous, à la bonne hauteur
+  (étage + dalle, marches de 18 cm, giron de 28 cm), à déplacer ensuite à sa place.
+  Un escalier posé à la main sur un étage qui en a un au-dessus prend aussi cette
+  hauteur. En 3D, le sol et la dalle de l'étage s'ouvrent au-dessus (trémie) ; en 2D,
+  l'escalier d'en dessous apparaît en transparence sur l'étage du dessus.
+- Sol en 3D : un clic sur le sol d'une pièce le sélectionne (revêtement dans ses
+  propriétés) ; bouton « Sol » de la barre 3D : revêtement de la pièce sélectionnée,
+  sinon du sol extérieur (enrobé, béton, pavés, gravier, herbe).
+- Rendu 3D réaliste (ordinateur) : ombres de contact (occlusion ambiante), ombres
+  4 fois plus fines et cadrées sur le bâtiment, lumière de plein jour, bords lissés,
+  sol extérieur sans quadrillage qui se fond vers l'horizon. Sur téléphone et tablette,
+  rendu allégé pour rester fluide. Le bouton « Ombres » coupe aussi les ombres de contact.
+- Bibliothèque : si l'image d'un objet manque sur le serveur, son dessin s'affiche à
+  la place (plus d'image cassée). Vérifier que tous les fichiers du zip sont bien
+  envoyés sur GitHub (r-benne-v.webp manquait probablement).
+- Administration : données chargées dès la connexion de l'administrateur ; changer
+  d'onglet est immédiat, sans animation ni rechargement ; la mise à jour en arrière-plan
+  ne redessine que ce qui a changé (la recherche garde son texte).
+- Déconnexion après 5 minutes sans activité : après reconnexion avec le même compte,
+  retour sur la page où l'on était (tableau, administration, actualité…).
+
+ARRIÈRE-PLANS PARTOUT, ICÔNES DU PROFIL, VITRINE NETTE, TABLEAU BLANC, PRÉSENTER (version 40)
+- Administration > Arrière-plans : « Photo d'origine illisible » ne bloque plus l'ajout.
+  Les 4 photos d'origine sont maintenant rangées dans fonds-origine.js (chargé seulement
+  quand on ajoute, déplace ou retire une photo d'origine) : l'ajout marche aussi quand le
+  site est ouvert directement depuis un dossier de l'ordinateur. Garder ce fichier avec
+  les autres.
+- Profil des membres : icônes Flaticon du même style que l'actualité (À propos,
+  Expérience, Formation, Compétences, Informations, Activité, lien, date d'arrivée, lieu,
+  entreprise, photo, couverture, Modifier, Compléter, Tableaux, Publications, J'aime,
+  commentaires, Utiliser, Mon menu, retour à l'actualité) et dans la fenêtre « Modifier le
+  profil » (Enregistrer, Ajouter, Retirer, Fermer).
+- Page d'accueil, « Chaque méthode, son tableau prêt. » : le grand aperçu est dessiné en
+  vectoriel à partir de l'exemple (net sur tous les écrans), cadré au plus près du
+  tableau et plus grand.
+- « Un vrai tableau blanc, pensé pour le terrain. » : six tableaux qu'aucun autre visuel de
+  la page ne montre (Diagramme des flux, A3, Yamazumi, DDMRP, RACI, SWOT) au lieu des
+  quatre déjà vus plus haut.
+- Fenêtre « Présenter » : texte court, boutons empilés, entière à l'écran du téléphone au
+  grand écran. Dans toutes les fenêtres, les boutons passent à la ligne au lieu de sortir.
+
+COLLER À LA SOURIS, ARRIÈRE-PLANS, APERÇUS, FORMES HABITUELLES (version 39)
+- Coller (Ctrl+V) : ce qui a été copié se colle là où se trouve la souris sur le tableau,
+  centré sous le pointeur ; plusieurs objets gardent leurs écarts. Clic droit > Coller :
+  à l'endroit du clic droit. Fonctionne aussi d'un tableau à un autre, et pour un tableau
+  copié depuis Excel, une image ou une copie de Miro. Si la souris n'est pas sur le
+  tableau, le collage se fait comme avant (un peu décalé de l'original). En vue 3D : comme
+  avant.
+- Administration > Arrière-plans :
+  . Ajouter une photo : les photos déjà là restent affichées et la nouvelle apparaît tout
+    de suite à la suite (« Envoi… »), puis s'enregistre.
+  . Les vignettes s'affichent toujours : quand Google refuse le lien public d'une photo,
+    elle est demandée au serveur (avant, toutes les vignettes devenaient vides).
+  . Si un envoi échoue pendant l'enregistrement des photos d'origine, la série revient aux
+    photos d'origine : aucune photo n'est perdue, un message explique l'erreur.
+  . Huit photos au plus : message clair si l'on en choisit trop.
+- Tableau de bord : l'aperçu de chaque tableau reste dans son cadre (un tableau très haut
+  ou très large ne passe plus sur « Nouveau » et « Ouvrir »).
+- Menu « Formes » : les formes habituelles d'avant reviennent en tête (Rectangle (R),
+  Rectangle arrondi, Ovale (O), Losange (décision) (D), Triangle, Hexagone,
+  Parallélogramme, Flèche pleine, Carte, Liste à puces, Pastille, Boîte de données), avec
+  « Toutes les formes » (la galerie comme Excel) en dessous. La recherche du menu porte sur
+  les deux. Carte, liste, pastille et boîte de données ne sont plus en double dans la
+  galerie (rubrique « Autres éléments » retirée).
+
+VITRINE STABLE, BAS DE PAGE, ACTUALITÉ : ICÔNES, RECHERCHE ET THÈMES (version 38)
+- Page d'accueil, « Chaque méthode, son tableau prêt. » : le bloc garde la même hauteur
+  quelle que soit la famille choisie (Cartographie des flux, Analyse et causes...). La
+  suite de la page ne bouge plus quand on clique sur un onglet.
+- À partir de « Trois étapes, pas une de plus. » : les étapes et la liste des outils en bas
+  de page sont du texte d'information, sans clic. Seul « Nous contacter » reste un bouton.
+- Actualité, icônes : jeu d'icônes Flaticon en trait coloré pour chaque titre et bouton
+  (Actualité, Membres actifs, Mon menu, Modèles du site, Joindre un tableau, Publier,
+  filtres, J'aime, Commenter, Voir, Utiliser, Modifier, Supprimer, Suivre, Abonné, Voir en
+  grand, thèmes). Le cœur J'aime est gris tant qu'on n'aime pas, en couleur ensuite.
+  Ces icônes viennent de Flaticon (licence premium du compte qui les a téléchargées :
+  pas de mention d'auteur à afficher). Elles sont dans js/icones-actu.js (actualité et profils).
+- Actualité, recherche : la barre « Rechercher dans l'actualité » cherche dans le message,
+  le titre et l'outil du tableau joint, le nom, le poste et l'entreprise de l'auteur.
+  Plusieurs mots : la publication doit contenir tous les mots (accents et majuscules
+  ignorés). La recherche porte sur toute l'actualité : les publications plus anciennes
+  sont chargées d'elles-mêmes. La recherche de tableaux de l'en-tête est masquée sur
+  cette page (elle reste sur les autres pages).
+- Actualité, thèmes : Lean, QSE, Gestion de projet, Logistique et supply chain,
+  Performance industrielle, Résolution de problèmes. Un clic choisit le thème, un second
+  clic l'enlève. Le thème se combine avec les filtres (Tout, Tableaux, Abonnements, Mes
+  publications) et avec la recherche. Une publication entre dans un thème par l'outil du
+  tableau joint (exemple : Gantt et RACI pour Gestion de projet, TRS et Yamazumi pour
+  Performance industrielle) ou par les mots du message (exemples : 5S, kaizen, VSM pour
+  Lean ; qualité, sécurité, ISO, audit pour QSE ; stock, transport, fournisseur pour
+  Logistique ; Ishikawa, Pareto, 8D, cause racine pour Résolution de problèmes). Écrire le
+  nom du thème dans le message (exemple : #QSE) range aussi la publication dans ce thème.
+
+BIBLIOTHÈQUE ET ÉTAGES, DRAPEAU, ACTUALITÉ EN COULEURS, ARRIÈRE-PLANS (version 37)
+- Plan 2D / 3D : la barre des étages (RDC, R+1, +) ne passe plus sur la bibliothèque. Quand
+  la bibliothèque est ouverte, la barre se range à sa droite, sous « Plan 2D · Vue 3D ».
+- Drapeau du Somaliland refait d'après le drapeau officiel : bande verte avec la
+  chahada en blanc, bande blanche avec l'étoile noire, bande rouge. L'inscription est
+  dessinée (elle ne dépend plus des polices de l'ordinateur).
+- Actualité : couleurs en dégradés tirés de la palette du site (bordeaux, bleu, vert,
+  rouge, orangé) : en-têtes « Membres actifs », « Mon menu » et « Modèles du site »,
+  bouton Publier et boutons principaux, filtre choisi, avatars sans photo (une couleur
+  par membre), titre de la page et fond de page légèrement teinté.
+  Icônes : icônes pleines Flaticon UIcons (Solid Rounded) à la place des icônes au
+  trait ; J'aime en rouge (cœur en dégradé quand on aime), Commenter en bleu, Voir en
+  vert, icônes de couleur dans les filtres.
+- Arrière-plans (Administration > Arrière-plans) : les 4 photos d'origine de chaque
+  partie du site se déplacent (Avant, Après) et se retirent comme les autres. Au premier
+  changement, elles sont enregistrées dans la série (elles comptent dans les 8 photos).
+  Ajouter une photo garde les photos d'origine à côté. « Photos d'origine » remet les
+  4 photos du site. Si l'on retire la dernière photo d'une série, les photos d'origine
+  reviennent.
+
+FORMES COMME EXCEL, SMARTART, CORRECTIONS (version 36)
+- Formes : le bouton « Formes » de la barre de gauche ouvre une galerie classée comme dans
+  Excel : Lignes, Rectangles, Formes de base, Flèches pleines, Formes d'équation,
+  Organigramme, Étoiles et bannières, Bulles et légendes (135 formes), plus « Autres
+  éléments » (carte, liste à puces, pastille, boîte de données, déjà présents avant).
+  Recherche par nom en haut. Clic sur une forme, puis clic ou glisser sur le tableau pour
+  la tracer (Maj : proportions égales). Texte, couleurs, bordure, rotation et police comme
+  pour les autres formes. On peut aussi glisser une vignette sur le tableau.
+- SmartArt : bouton « SmartArt » sous « Formes ». Galerie de 22 dispositions en 7
+  catégories, comme dans PowerPoint : Liste, Processus, Cycle, Hiérarchie, Relation,
+  Matrice, Pyramide. Le texte s'écrit une ligne par élément ; une tabulation (ou un tiret)
+  au début de la ligne crée un sous-élément, et dans l'organigramme chaque tabulation
+  descend d'un niveau. Double-clic sur le SmartArt : volet de texte à côté (Entrée :
+  nouvel élément, Tab / Maj+Tab : descendre / remonter d'un niveau, Échap : fermer).
+  Panneau de droite : changer de disposition sans perdre le texte, 8 jeux de couleurs,
+  taille du texte (vide : automatique).
+- Retiré : la mention « Uicons by Flaticon » à côté de « Nous contacter ».
+- Corrigé : le bouton jaune « Mettre à jour la publication » apparaissait vide entre
+  « Nouveau » et « Présenter » sur tous les tableaux ; il n'apparaît plus que sur un
+  tableau que vous avez publié dans l'actualité, avec son texte.
+- Nouveau tableau : les raccourcis placés au-dessus des groupes d'outils (Processus VSM,
+  Stock, Client / fournisseur, Ligne de temps, Kaizen, Légende, Pastille SWOT, Roue PDCA,
+  Ishikawa complet) sont retirés : ils sont déjà dans les groupes de chaque outil, avec
+  « Modèle complet ». Restent au-dessus : Tous les flux, Sites, Transport, Drapeaux et
+  Mes icônes.
+
+DIAPOSITIVES ET PRÉSENTATION PAGE PAR PAGE ; ROBOTS ET PORTIQUES (version 35)
+- Diapositives (tous les tableaux) : bouton « Diapositives » dans la barre de gauche, sous
+  « Zone / cadre ». Le panneau ajoute des pages numérotées 1, 2, 3… au format 16:9 : la
+  première entoure le contenu du tableau, les suivantes se placent à droite. Miniatures en
+  direct, titre de chaque page, ordre avec les flèches, retrait d'une page (son contenu
+  reste). Clic droit sur une sélection : « Créer une diapositive » autour d'elle.
+  Dans le panneau de droite : numéro (change l'ordre), format 16:9, 4:3 ou A4 paysage,
+  titre, fond de page, « Présenter depuis cette diapositive ». Déplacer une diapositive
+  déplace aussi ce qu'elle contient.
+- Présenter : avec des diapositives, la présentation passe page par page comme PowerPoint,
+  en plein écran sur fond noir : seule la page et son contenu sont visibles (numéros et
+  contours masqués). Flèches, Espace, Entrée, Début/Fin, Échap. Sans diapositive, le
+  bouton propose d'en ajouter, d'en créer une par zone du modèle, ou de présenter tout le
+  tableau comme avant.
+- Exporter : « Diapositives (PDF, une page par diapositive) » quand le tableau en a.
+- Nouveaux modèles réalistes : AGV plat, AGV à fourches (nouveau), bras robotisé 6 axes,
+  cobot sur table, portique roulant sur rails (nouveau), portique d'atelier mobile.
+  Les robots gardent leurs proportions dans l'emprise choisie.
+
+PLAN 2D / 3D : ÉTAGES, EMPLACEMENTS DES RACKS, VÉHICULES ET PISCINES (version 34)
+- Étages : barre « RDC · R+1 · + » en haut à gauche du plan (sous le sélecteur 2D / 3D sur
+  tablette et téléphone). « + » ajoute un étage au-dessus, vide ou en reprenant les murs,
+  poteaux, fenêtres et le plancher de l'étage du dessous ; la toiture remonte au sommet.
+  Chaque étage a ses murs, pièces et objets : seul l'étage affiché se modifie, les murs de
+  l'étage du dessous restent visibles en transparence pour caler le nouveau plan.
+  La roue dentée règle le nom, la hauteur sous plafond (appliquée aux murs de l'étage) ou
+  supprime l'étage (annulable). Dans le panneau d'un objet : « Étage » pour le déplacer.
+  Vue 3D : les étages sont empilés (dalle de 20 cm) ; on voit l'étage affiché et ceux du
+  dessous, ce qui permet de regarder à l'intérieur d'un étage. La visite se fait à
+  l'étage affiché. Les exports et vignettes montrent l'étage affiché.
+- Racks à palettes : chaque emplacement se choisit — palette chargée, palette vide ou libre.
+  Grille « Emplacements » dans le panneau du rack (un clic change l'emplacement), boutons
+  « Tout charger », « Palettes vides », « Tout libérer », et double-clic sur un
+  emplacement du rack dans la vue 3D. Comptage des palettes chargées, vides et libres.
+- Nouveaux modèles réalistes : voiture berline, voiture SUV, fourgon utilitaire, camion
+  porteur, camion semi-remorque (aussi pour l'ancien « Camion »), piscine enterrée avec
+  plage, piscine hors-sol en bois, spa. Designs génériques, sans marque ni logo.
+
+PLAN 2D / 3D : ENGINS RÉALISTES, ÉDITION EN 3D, TOIT ET BÂTIMENT LOGISTIQUE (version 33)
+- Dix nouveaux objets réalistes : chariot élévateur grande capacité, chariot à mât
+  rétractable, préparateur de commandes, transpalette électrique, tracteur de manutention,
+  chariot de train logistique, train logistique complet (tracteur + 3 chariots), diable,
+  chariot à plateau, bac de rétention avec fûts, benne à ferraille.
+- Les anciens chariots simplifiés ne sont plus proposés : « Chariot élévateur avec palette »
+  est retiré du catalogue (les plans existants l'affichent en chariot réaliste).
+- Édition directement dans la vue 3D : clic sur un objet ou un mur pour le choisir et le
+  déplacer. Poignées : bleues = longueur et largeur (un mur : longueur seulement),
+  verte = hauteur, jaune = rotation par pas de 15° (Maj : pas de 1°). Annuler fonctionne.
+  Le panneau de droite (dimensions, épaisseur, revêtement…) reste disponible en 3D.
+- Toit : bouton « Ajouter un toit sur les murs » (icône maison, sous les cloisons vitrées).
+  Il couvre les murs choisis, sinon tous les murs du plan, à leur hauteur, faîtage dans
+  le sens long. Dans le panneau : « Forme du toit » (deux pans, quatre pans, monopente,
+  plat avec acrotère, sheds) et « Ajuster aux murs ».
+- Bâtiment logistique (Bâtiment > Bâtiments complets) : un seul bloc modifiable (largeur,
+  profondeur, hauteur, nombre de quais, portes de plain-pied, toiture, couleur), avec
+  murs en bardage, quais équipés (porte sectionnelle, sas, niveleur), portes, poteaux et
+  toiture. « Décomposer en éléments » le transforme en murs, portes, quais, poteaux, sol et
+  toit séparés, groupés pour rester déplaçables ensemble (Maj+Ctrl+G pour dégrouper).
+  L'ancien entrepôt d'un seul bloc n'est plus proposé au catalogue.
+
+ENGINS ET PERSONNES RÉALISTES DU PLAN 2D / 3D (version 32)
+- Premier lot d'objets réalistes : chariot élévateur, chariot à prise latérale (nouveau),
+  gerbeur, transpalette, palette chargée et opérateur en tenue de sécurité.
+- Plan 2D : vue de dessus réaliste tirée du modèle 3D ; en mode « architecte » le dessin
+  au trait reste. Posé en long (plus profond que large), l'engin tourne avec l'objet.
+- Vue 3D et visite : modèle détaillé (textures, roues, mât, fourches). Le modèle simplifié
+  s'affiche le temps du chargement. Une palette décochée « Palette chargée » reste vide.
+- Dimensions par défaut réelles : chariot 3,40 × 1,30 × 2,20 m, prise latérale
+  4,45 × 1,46 × 2,50 m, gerbeur 2,10 × 1,10 × 2,20 m, transpalette 1,55 × 0,56 m.
+  Les plans existants gardent leurs dimensions ; une personne garde ses proportions.
+- Catalogue Manutention : vignettes réalistes. Provenance : LICENCES-3D.txt, partie 6.
+
+ABONNÉS ET MODIFICATION DES PUBLICATIONS (version 31, serveur version 23)
+------------------------------------------------------------------------
+Abonnés, comme sur un réseau professionnel :
+- Sur le profil d'un membre : « N abonnés · M abonnements » (à la place des chiffres
+  publications / tableaux / j'aime / commentaires) ; un clic ouvre la liste, avec un
+  bouton Suivre devant chaque personne. Bouton « Suivre » (bleu) ou « Abonné » (un clic
+  pour ne plus suivre) à droite du profil.
+- Dans l'actualité : « Suivre » en haut des publications des personnes que vous ne
+  suivez pas, et devant chaque membre actif ; votre carte de gauche affiche vos abonnés
+  et vos abonnements ; filtre « Abonnements » : seulement les publications des personnes
+  que vous suivez (et les vôtres).
+- La personne suivie reçoit la notification « X vous suit » (une par jour au plus) ; un
+  clic ouvre le profil de X. Les adresses e-mail ne sont jamais montrées.
+- Onglet « Abonnements » de la feuille Google (Date, Abonné, Suivi) : créé seul.
+Modifier ce qu'on a publié (seulement l'auteur) :
+- Crayon en haut de sa publication : modifier le texte ; la publication porte ensuite
+  la mention « modifiée ».
+- « Modifier le tableau » (sous le tableau publié, ou sur la carte du profil) : ouvre le
+  tableau dans l'éditeur (le tableau d'origine s'il existe encore, sinon une copie liée
+  à la publication). Le bouton jaune « Mettre à jour la publication » de l'en-tête envoie
+  le tableau modifié : tout le monde voit aussitôt la nouvelle version (aperçu, zoom,
+  « Utiliser », « Ajouter à mon menu »).
+- Un tableau publié depuis l'actualité reste relié à sa publication : en le rouvrant,
+  le bouton « Mettre à jour la publication » est déjà là.
+Icônes : les nouvelles icônes (abonnés, suivre, modifier, mettre à jour…) viennent de
+Flaticon UIcons (Regular Rounded, fichier js/uicons.js). La mention « Uicons by
+Flaticon » a été retirée du pied de la page d'accueil en version 36, à votre demande.
+À savoir : la licence gratuite de Flaticon demande de citer Flaticon ; un abonnement
+Flaticon Premium dispense de cette mention.
+
+CRÉATION GUIDÉE DES FORMES (version 29)
+---------------------------------------
+Pour les cartes mentales, cartographies, procédures, processus et organigrammes (dans
+tous les tableaux) :
+- Une forme sélectionnée affiche un « + » de chaque côté. Au survol, la forme à venir
+  apparaît en pointillés, avec son trait.
+- Clic sur un « + » : une forme identique (taille, couleurs, bordure) est créée de ce
+  côté, centrée sur la première, à distance régulière, reliée par un trait du même style
+  que les traits existants, et la saisie du texte s'ouvre aussitôt. Si ce côté a déjà
+  des formes reliées, la nouvelle se range après elles (en ligne sous un organigramme,
+  en colonne à droite d'une carte mentale) sans jamais en chevaucher une autre.
+- Carte mentale : la nouvelle idée reprend le style de ses sœurs et une branche courbe
+  de la même couleur.
+- Glisser depuis un « + » et lâcher dans le vide : la forme est créée à cet endroit
+  (alignée sur la première si on lâche près de son axe). Lâcher sur une forme : simple
+  trait de liaison, comme avant. Alt en lâchant : trait seul.
+- Clavier : Tab crée la forme suivante dans la même direction ; Maj+Tab crée une forme
+  sœur (même parent). Cela marche aussi pendant la saisie du texte : on enchaîne
+  « Direction », Tab, « Production », Maj+Tab, « Logistique », Maj+Tab, « Qualité »…
+- Déplacement : des repères rouges en pointillés apparaissent quand la forme s'aligne
+  sur le bord ou le centre d'une autre, et elle s'y aimante (Alt pendant le déplacement :
+  sans aimantation).
+- Ctrl+Z annule chaque création.
+
+Page d'accueil (version 30) : la section « Vos tableaux prennent vie » a pour fond
+l'infographie Lean du projet (usine, engrenages, roue d'amélioration ; fichier
+assets/fond-lean.webp, 35 Ko) sur toute la largeur. Les tableaux occupent toute la
+largeur de l'écran, sans marge vide sur les côtés : trois par ligne sur les grands écrans
+(1 500 pixels et plus), deux par ligne en dessous, un sur téléphone. Dans les tableaux
+plus étroits, le contenu se resserre (Kanban, Planning, VSM) pour rester lisible.
+
+Assistant IA : retiré en version 29 (site et serveur).
+
+Arrière-plans (Administration > Arrière-plans) : deux séries séparées, « Page d'accueil »
+(visiteurs) et « Espace connecté » (tableau de bord, actualité, paramètres). Ajouter des
+photos (JPEG, PNG ou WebP, 800 pixels de large au moins, 8 par série ; réduites à
+1 920 pixels avant l'envoi), changer l'ordre (flèches), retirer (corbeille), « Photos
+d'origine ». Les visiteurs voient le changement à leur visite suivante. Les photos sont
+rangées dans Google Drive (dossier « Atelier BMH – Arrière-plans »), partagées en
+lecture par lien pour s'afficher vite ; si le compte Google refuse ce partage, le serveur
+envoie lui-même les photos.
+
+ACTUALITÉ DE LA COMMUNAUTÉ (version 23)
+----------------------------------------
+Bouton « Actualité » en haut à droite (comptes connectés).
+- Publier : un message (jusqu'à 3 000 caractères) et, si on veut, un de ses tableaux
+  (menu « Joindre un tableau », aperçu avant envoi). La publication est visible tout de
+  suite par tous les comptes. 20 publications par heure au plus par compte.
+- Sur chaque publication : J'aime, Commenter (supprimer son commentaire), Voir le tableau
+  en grand.
+- « Ajouter à mon menu » : le tableau devient un modèle personnel, visible dans le menu
+  des outils (petite icône « + ») et sur le tableau de bord, avec un bouton Nouveau pour
+  créer autant de tableaux que voulu à partir de lui. Colonne « Mon menu » de la page
+  Actualité : retirer un modèle avec la croix.
+- Administrateur : sur chaque publication avec tableau, « Ajouter au site » ou « Retirer
+  du site ». Un tableau ajouté au site devient un modèle proposé à tous (menu des outils
+  avec une étoile, tableau de bord, colonne « Modèles du site ») ; son auteur reçoit une
+  notification. L'administrateur peut aussi retirer n'importe quelle publication ou
+  commentaire (icône corbeille).
+- Notifications : j'aime, commentaire sur sa publication, tableau ajouté au site ; un clic
+  ouvre la publication.
+- Les adresses e-mail des auteurs ne sont jamais transmises aux autres comptes.
+- Les modèles de « Mon menu » sont gardés dans le navigateur, avec le compte.
+
+NOUVEAUX OUTILS (version 21)
+-----------------------------
+Chaque outil s'ouvre sur un exemple complet, avec ses boutons d'insertion à gauche :
+- Lean et amélioration : Rapport A3 (7 étapes sur une page), Diagramme de Pareto (courbe
+  des cumuls, seuil des 80 %, classes A, B, C), Matrice gain / effort (4 cadrans), AMDEC
+  (gravité × occurrence × détection, IPR avant et après actions).
+- Performance industrielle : SMED (opérations internes et externes, avant / après,
+  gains), Matrice de polyvalence (niveaux 0 à 4 par opérateur et par poste, postes à
+  risque, plan de formation).
+- Gestion de projet : Planning Gantt (phases, tâches, avancement, jalons, date du jour),
+  Matrice RACI (un seul « A » par activité, charge par rôle).
+- Supply chain et transport : Classification ABC / XYZ (courbe ABC, matrice et règles
+  de gestion), Matrice de Kraljic (familles d'achat, stratégie par segment), Plan de
+  chargement (semi-remorque 13,60 m, palettes par client dans l'ordre de livraison,
+  charge par rangée, contrôles avant départ), Tournée de livraison (itinéraire, horaires,
+  kilomètres, palettes livrées et reprises).
+La page d'accueil range les 35 outils en 6 familles : Cartographie des flux, Analyse et
+causes, Pilotage et amélioration, Performance industrielle, Supply chain et transport,
+Projet et terrain.
+
+ADMINISTRATION ET NOTIFICATIONS (serveur version 23)
+----------------------------------------------------
+Connexion impossible (« Service momentanément indisponible ») : ouvrir l'adresse du
+serveur …/exec dans le navigateur. Elle doit afficher {"ok":true,"service":"atelier-bmh",
+"version":"23"}. Si elle affiche un autre service (par exemple « chronoanalyse-comptes »),
+le projet Apps Script d'Atelier BMH contient le code d'un autre site : dans ce projet,
+ne garder qu'un seul fichier de code, serveur-google-apps-script.gs (supprimer les autres
+fichiers .gs, qui remplacent doGet et doPost), puis Déployer > Gérer les déploiements >
+crayon > Nouvelle version > Déployer. Chaque site garde son propre projet Apps Script.
+Mise à jour : remplacer tout le code Apps Script par serveur-google-apps-script.gs,
+Déployer > Gérer les déploiements > icône crayon > Version : « Nouvelle version » >
+Déployer, puis ouvrir l'adresse …/exec : elle doit afficher "service":"atelier-bmh",
+"version":"23". Aucune autorisation Google supplémentaire n'est demandée.
+Tant que l'ancienne version du serveur reste déployée, la couverture, le parcours et les
+compétences ne s'enregistrent pas (le reste du site fonctionne).
+La version 22 ajoute seule, au premier profil enregistré, les colonnes « Profil » et
+« Couverture » de l'onglet Comptes.
+Si la version 21 a été déployée : les propriétés du script dont le nom commence par IA_
+ne servent plus (à effacer dans Paramètres du projet > Propriétés du script), ni
+l'onglet « IA » de la feuille Google.
+
+La version 19 ajoute seule, à la première requête, les onglets Publications, Aimes et
+Commentaires. Elle n'utilise plus Google Traduction : un onglet « Traductions » ou des
+colonnes Pays et Langue laissés par la version 18 peuvent être supprimés.
+La version 16 retire les offres, les virements et les limites : tout le monde a accès à
+tous les outils. Les anciens onglets et colonnes (Paiements, Offre, Accès jusqu'au…)
+restent dans la feuille Google sans être utilisés ; vous pouvez les supprimer vous-même.
+Les propriétés du script IBAN, BIC, TITULAIRE, ABO_ACTIF, ABO_BASIC, ABO_DEBUT et
+ABO_GEN ne servent plus : vous pouvez les effacer (Paramètres du projet > Propriétés
+du script).
+
+Administration : menu du compte > Administration. Visible seulement pour le compte du site
+créé avec badri.moulidhussein@gmail.com ; d'autres administrateurs peuvent être ajoutés
+dans les propriétés du script (clé ADMINS, adresses séparées par des virgules).
+Le serveur vérifie lui-même chaque action : la page ne sert à rien à un autre compte.
+- Pleine largeur, icônes en couleur. Les données arrivent en un seul appel : les onglets
+  s'affichent aussitôt ; bouton Actualiser (heure de la dernière mise à jour).
+- Indicateurs : utilisateurs, actifs sur 7 jours, nouveaux sur 30 jours, comptes
+  suspendus, tableaux en ligne, partages, comptes actifs, non confirmés, messages,
+  administrateurs ; courbe des inscriptions par semaine, anneau « État des comptes »,
+  liste « À traiter » avec accès direct.
+- Comptes : recherche, filtres par état avec leur nombre, date d'inscription, dernière
+  connexion, nombre de tableaux ; Suspendre (ferme toutes les sessions et bloque la
+  connexion) et Rétablir.
+- Messages : messages du formulaire « Nous contacter », bouton Traité.
+- Réglages (mot de passe redemandé à chaque enregistrement) : adresse qui reçoit les
+  messages.
+
+Notifications (version 17) : cloche en haut à droite, avec le nombre de non lues ; ce
+nombre apparaît aussi dans le titre de l'onglet. La personne est prévenue quand :
+- on partage un tableau avec elle (en modification ou en lecture) ;
+- on change ses droits (passage en lecture seule ou en modification) ;
+- on arrête de partager le tableau avec elle (un seul ou tous les partages).
+Une adresse sans compte reçoit la notification dès sa première connexion. Le site vérifie
+toutes les 40 secondes (et au retour sur l'onglet) avec une requête légère qui ne renvoie
+que le nombre : un nouveau partage s'annonce par un message, sans recharger la page.
+Un clic sur la notification ouvre le tableau partagé. Sans la mise à jour du serveur en
+version 17, la cloche fonctionne comme avant (vérification toutes les 2 minutes).
+
+MISE À JOUR DU SERVEUR (version 13 : formulaire « Nous contacter »)
+--------------------------------------------------------------------
+1. Ouvrir le projet Apps Script, remplacer tout le code par le contenu de
+   serveur-google-apps-script.gs, enregistrer.
+2. Déployer > Gérer les déploiements > icône crayon > Version : « Nouvelle version »
+   > Déployer (l'adresse ne change pas).
+3. Ouvrir l'adresse …/exec : elle doit afficher "version":"13".
+Sans cette mise à jour, le formulaire affiche « Service momentanément indisponible ».
+Limites : 3 messages par heure pour une même adresse, 100 messages par jour au total.
+Les messages passent par Brevo s'il est configuré (sinon par Gmail) et comptent dans
+le quota de 300 e-mails par jour de Brevo.
+
+E-MAILS PAR BREVO ET MISE EN LIGNE SUR VERCEL (serveur version 12)
+--------------------------------------------------------------------
+Les e-mails de confirmation, de mot de passe oublié et d'invitation partent par Brevo
+(offre gratuite : 300 par jour). Si Brevo refuse un envoi, Gmail prend le relais
+(environ 100 par jour) et le motif est noté dans l'onglet « Journal ».
+La clé API Brevo ne va jamais dans le code, sur GitHub ni dans un e-mail : elle est
+gardée dans les Propriétés du script Apps Script, que seul le propriétaire voit.
+
+A. Dans Brevo
+1. Sécurité : Paramètres > Sécurité > IP autorisées > Blocage des IP non autorisées,
+   ligne « Clés API » : Désactiver. Google Apps Script change d'adresse IP à chaque
+   envoi ; avec le blocage actif, Brevo refuserait les envois (Gmail prendrait le
+   relais, limité à 100 par jour).
+2. Expéditeur : l'adresse validée sert d'expéditeur. Une adresse Gmail ne peut pas
+   être authentifiée : Brevo la remplace par une adresse en @brevosend.com (les
+   e-mails partent quand même, avec le nom « Atelier BMH »). Pour une adresse
+   à votre nom, voir C.
+
+B. Dans Apps Script (feuille Google > Extensions > Apps Script)
+1. Remplacer tout le contenu de Code.gs par serveur-google-apps-script.gs, puis
+   Enregistrer.
+2. En haut du code, SITE = 'https://votre-projet.vercel.app' (adresse donnée par
+   Vercel), puis Enregistrer.
+3. Paramètres du projet (roue dentée à gauche) > Propriétés du script > Ajouter :
+   BREVO_CLE         la clé API Brevo (xkeysib-…)
+   BREVO_EXPEDITEUR  l'adresse validée dans Brevo
+   BREVO_NOM         Atelier BMH (facultatif)
+   Enregistrer les propriétés du script.
+4. Éditeur : choisir « verifierEnvoi » puis Exécuter. Google demande une nouvelle
+   autorisation (« Se connecter à un service externe ») : Autoriser. Résultat
+   attendu : « E-mail d'essai envoyé par Brevo ». Sinon, le motif est dans l'onglet
+   « Journal » (clé erronée, IP bloquée, expéditeur non validé…).
+5. Déployer > Gérer les déploiements > icône crayon > Version : « Nouvelle version »
+   > Déployer (l'adresse …/exec ne change pas). La page …/exec doit afficher
+   "version":"12".
+
+C. Facultatif, conseillé : un domaine à vous (environ 10 € par an, par exemple
+   atelier-bmh-lean.fr)
+1. Brevo > Expéditeurs, domaines et IP > Domaines > Ajouter : Brevo donne des
+   enregistrements DNS (code Brevo, DKIM, DMARC) à recopier chez le vendeur du
+   domaine. Puis créer l'expéditeur contact@votre-domaine et le mettre dans
+   BREVO_EXPEDITEUR. Les e-mails arrivent alors plus sûrement en boîte de réception.
+2. Le même domaine peut servir d'adresse au site : Vercel > projet > Settings >
+   Domains. Mettre alors cette adresse dans SITE (point B.2).
+
+D. Sur GitHub et Vercel
+1. Dépôt GitHub privé conseillé. Y mettre le contenu du zip (fichiers à la racine).
+2. Vercel lit vercel.json (en-têtes de sécurité) et .vercelignore (le serveur .gs et
+   les .txt ne sont pas mis en ligne). Rien à régler : pas de commande de build,
+   dossier de sortie = racine.
+3. Vérifier après chaque mise en ligne : https://votre-projet.vercel.app/LISEZMOI.txt
+   doit afficher une erreur 404.
+
+Mise à jour du serveur (version 11 : nouveau nom Atelier BMH dans les e-mails et
+les pages de confirmation, messages d'erreur sans détail technique) :
+Même démarche que ci-dessous (points 1 et 3). La page …/exec doit afficher
+"version":"11". Sans cette mise à jour, le site fonctionne, mais les e-mails portent
+encore l'ancien nom. La feuille Google et le dossier Drive existants sont conservés
+tels quels (le serveur les retrouve par leur identifiant, pas par leur nom).
+
+Mise à jour du serveur (version 10 : partage plus rapide, prêt pour beaucoup
+d'utilisateurs) :
+Même démarche que ci-dessous (points 1 et 3). La page …/exec doit afficher
+"version":"10". Sans cette mise à jour, le site fonctionne mais le partage reste lent.
+- Le serveur ne relit plus toute la feuille des comptes (photos comprises) à chaque
+  requête : la session et la ligne du compte sont gardées en mémoire quelques minutes.
+- « Arrêter le partage » se fait en une seule requête ; la liste se met à jour
+  tout de suite à l'écran.
+- Le suivi des personnes connectées ne lit plus la feuille ; il ralentit quand on est
+  seul sur le tableau et s'arrête quand l'onglet est caché.
+- Toute requête est abandonnée au bout de 30 secondes avec un message clair.
+
+Limites de Google à connaître si beaucoup de monde utilise le site :
+- E-mails : 300 par jour avec Brevo (offre gratuite), plus environ 100 par Gmail en
+  secours. Au-delà : offre Brevo payante (à partir de 9 $ par mois environ).
+- Environ 30 requêtes traitées en même temps par le serveur ; au-delà, Google en
+  refuse et le site réessaie. Avec les réglages de la version 10, cela correspond
+  à plusieurs centaines de personnes connectées en même temps.
+- Une feuille Google : 10 millions de cellules, soit des dizaines de milliers de
+  comptes et de partages.
+
+Mise à jour du serveur (version 9 : partage des tableaux Kanban et 5S) :
+Même démarche que ci-dessous (points 1 et 3). La page …/exec doit afficher
+"version":"9". Les prochains outils ajoutés au site ne demanderont plus de mise à
+jour du serveur.
+
+Mise à jour du serveur (version 8, confirmation de l'adresse e-mail) :
+1. Apps Script : remplacer tout le contenu de Code.gs par le nouveau fichier
+   serveur-google-apps-script.gs, puis Enregistrer.
+2. Choisir « installer » puis Exécuter : ajoute les colonnes « Statut » et
+   « Confirmation » à l'onglet « Comptes » (rien n'est effacé). Les comptes déjà
+   créés restent actifs sans confirmation.
+3. Déployer > Gérer les déploiements > icône crayon > Version : « Nouvelle version »
+   > Déployer. Ne pas créer de nouveau déploiement : l'adresse doit rester la même.
+4. Vérifier : ouvrir l'adresse du serveur (…/exec) dans le navigateur. La page doit
+   afficher "version":"8". Si un autre numéro s'affiche, c'est que le déploiement
+   modifié n'est pas celui utilisé par le site (voir l'adresse dans la liste des
+   déploiements) ou que « Nouvelle version » n'a pas été choisi.
+5. Facultatif : une fois le site publié, renseigner SITE en haut du fichier serveur ;
+   la page « Adresse confirmée » affichera alors un bouton « Ouvrir Atelier BMH ».
+Journal des activités : onglet « Journal » de la feuille (connexions, échecs, comptes
+créés, mots de passe changés, partages, suppressions). Les 6 000 dernières lignes sont
+gardées.
+Envoi des e-mails (confirmation, invitations et mot de passe oublié) : Brevo, et en
+secours le compte Google qui a déployé le script (badri.moulidhussein@gmail.com).
+Pour vérifier : choisir « verifierEnvoi » puis Exécuter ; le message indique le
+service utilisé et un e-mail d'essai arrive dans cette boîte.
+
+Crédits
+- Icônes intégrées de la recherche web : Material Design Icons (Pictogrammers),
+  licence Apache 2.0 — https://github.com/Templarian/MaterialDesign
+- Police Ubuntu incluse dans le site (fichiers ubuntu-*.woff2), Ubuntu Font Licence 1.0 :
+  texte complet dans LICENCE-POLICE-UBUNTU.txt, à garder avec le site.
+- Drapeaux : flag-icons, licence MIT (fichier drapeaux.js, chargé seulement quand un
+  tableau ou la bibliothèque affiche un drapeau).
+
+  The MIT License (MIT)
+  Copyright (c) 2013 Panayiotis Lipiridis
+  Permission is hereby granted, free of charge, to any person obtaining a copy of this
+  software and associated documentation files (the "Software"), to deal in the Software
+  without restriction, including without limitation the rights to use, copy, modify,
+  merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+  permit persons to whom the Software is furnished to do so, subject to the following
+  conditions: The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+  INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+  PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+  HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+  CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
+  THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+
+VITESSE DU SITE (version 19)
+--------------------------------------------------------------------
+- Les scripts se chargent sans bloquer l'affichage (attribut defer).
+- Les aperçus des exemples de la page d'accueil sont des images prêtes
+  (vignette-<outil>.webp, 28 Ko en moyenne) chargées en approchant de l'écran, au lieu
+  d'être dessinés à chaque visite. Si un exemple change, il faut refaire ces images ;
+  sans elles, l'aperçu est dessiné comme avant.
+- Les sections hors de l'écran ne sont dessinées qu'en approchant.
+- Mise en cache : scripts et style gardés 30 jours par le navigateur (leur adresse porte
+  le numéro de version ?v=19 : une nouvelle version est donc toujours rechargée), images
+  et polices 7 jours, la page index.html toujours vérifiée (vercel.json, _headers,
+  .htaccess).
+Mesure (processeur ralenti 4 fois) : page d'accueil prête en 0,5 s au lieu de 2,4 s,
+blocages de l'écran 0,2 s au lieu de 2,2 s.
+- Version 24 : les aperçus du tableau de bord et de Mes projets sont changés en images
+  légères (WebP) dès leur premier affichage, une par une quand le navigateur est libre,
+  puis réutilisés. Auparavant chaque aperçu restait un dessin SVG complet, redessiné à
+  chaque changement de page, défilement ou modification : avec 35 outils, l'écran restait
+  flou ou lent quelques secondes. Le tableau de bord n'est plus redessiné quand rien n'a
+  changé. Mesure : temps de dessin des aperçus divisé par trois, dessin des images
+  presque nul (1 ms au lieu d'environ 340 ms par affichage).
+- Version 25 : carrousel de la page d'accueil net. La carte du centre est dessinée à sa
+  taille réelle (ni agrandie ni réduite) et calée sur les pixels de l'écran ; pendant la
+  rotation les cartes restent figées pour la fluidité, puis sont redessinées nettes dès
+  l'arrêt (avant : floues quelques secondes après chaque rotation). Chaque aperçu existe en
+  360, 540 et 720 pixels de large (vignette-<outil>-360.webp, -540.webp) : le navigateur
+  prend celui qui correspond à l'écran, au lieu de réduire fortement une grande image.
+  Aperçus du tableau de bord à la taille de la carte selon la densité de l'écran.
+  Carte TRS de la page d'accueil : chiffres et libellés plus grands.
+- Photos de fond : fond-3.jpg (360 × 203 pixels) et fond-4.jpg (625 × 350 pixels) sont
+  trop petites pour un écran entier et paraissent floues quand elles passent dans le
+  diaporama. Les remplacer par des photos d'au moins 1 600 pixels de large, sous le même
+  nom, suffit.
