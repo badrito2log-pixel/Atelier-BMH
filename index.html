@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https: blob:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; upgrade-insecure-requests">
+  <meta name="referrer" content="no-referrer">
+  <title>Atelier BMH — Tableaux logistique, Lean, supply chain et gestion de projet</title>
+  <meta name="author" content="MOULID HUSSEIN Badri — SNCF Réseau / EIV Bourgogne / Méthodes industrielles">
+  <meta name="description" content="35 tableaux logistique, Lean, supply chain et gestion de projet sur tableau blanc interactif : VSM, SIPOC, Kanban, PDCA, A3, Ishikawa, Pareto, AMDEC, SMED, Gantt, RACI, ABC / XYZ, plan de chargement, plan 2D / 3D. Travail à plusieurs en temps réel et mode présentation.">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Atelier BMH — Tableaux logistique, Lean, supply chain et gestion de projet">
+  <meta property="og:description" content="VSM, SIPOC, Kanban, PDCA, Ishikawa, TRS, Gantt, AMDEC, plan 2D / 3D : 35 tableaux logistique, Lean, supply chain et gestion de projet sur un tableau blanc partagé.">
+  <meta name="theme-color" content="#360617">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='1' y='1' width='62' height='62' rx='16' fill='%23360617'/%3E%3Cpath d='M1 17A16 16 0 0117 1h30a16 16 0 0116 16v6C43 31 21 31 1 24z' fill='%23FFFFFF' opacity='.09'/%3E%3Cpath d='M46.17 21.11A18.5 18.5 0 1 1 28.15 14.9' fill='none' stroke='%23FBBF24' stroke-width='5' stroke-linecap='round'/%3E%3Cpath d='M35.49 13.34L28.83 20.49L26.5 9.53z' fill='%23FBBF24' stroke='%23FBBF24' stroke-width='1.5' stroke-linejoin='round'/%3E%3Crect x='21.5' y='35' width='5.6' height='8.5' rx='1.6' fill='%23FFFFFF'/%3E%3Crect x='29.2' y='29.5' width='5.6' height='14' rx='1.6' fill='%23FFFFFF'/%3E%3Crect x='36.9' y='24' width='5.6' height='19.5' rx='1.6' fill='%23FFFFFF'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css?v=49">
+</head>
+<body>
+  <div class="al-bg" aria-hidden="true"><div class="bg-slide on"></div><div class="bg-slide"></div><div class="bg-slide"></div><div class="bg-slide"></div></div>
+
+  <header class="topbar">
+    <div class="brand" aria-label="Atelier BMH">
+      <span id="al-logo"></span>
+      <span class="brand-t"><b>Atelier BMH</b></span>
+    </div>
+    <div class="navframe at-start" id="al-navframe"><button type="button" class="nav-arr prev" data-nav="-1" aria-label="Outils précédents" data-ui="chevronLeft" data-size="18"></button><nav class="mainnav" id="al-nav" aria-label="Outils"></nav><button type="button" class="nav-arr next" data-nav="1" aria-label="Outils suivants" data-ui="chevronLeft" data-size="18"></button></div>
+    <div class="gsearch" id="al-gsearch"><label class="gs-box"><span data-ui="search" data-size="18"></span><input type="search" id="al-gs" placeholder="Rechercher un tableau" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="al-gs-list" aria-label="Rechercher un tableau"></label><div class="gs-list" id="al-gs-list" role="listbox" hidden></div></div>
+    <a class="tb-feed" id="al-feedbtn" href="#/actualite" aria-label="Actualité" title="Actualité"><span data-ui="news" data-size="20"></span><span class="tb-feed-t">Actualité</span></a>
+    <div class="notif" id="al-notif" hidden></div>
+    <div class="acct" id="al-acct"></div>
+  </header>
+
+  <main>
+    <!-- Connexion -->
+    <section class="view" id="view-landing">
+      <div class="lp" id="lp">
+        <header class="lp-nav" id="lp-nav">
+          <button type="button" class="lp-brand" data-lp="top" aria-label="Atelier BMH"><span class="lp-logo" id="lp-logo"></span><b>Atelier BMH</b></button>
+          <div class="lp-acts">
+            <button type="button" class="lp-btn ghost" data-lp="login"><span class="l">Se connecter</span><span class="s">Connexion</span></button>
+            <button type="button" class="lp-btn primary lp-shimmer" data-lp="signup"><span class="l">Créer un compte</span><span class="s">S’inscrire</span></button>
+          </div>
+        </header>
+
+        <div class="lp-top">
+          <div class="lp-photo" id="lp-photo" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+          <section class="lp-hero">
+            <h1 class="lp-h1" id="lp-h1"><span class="lp-l1"><span class="lp-w">Pilotez</span> <span class="lp-w">vos</span> <span class="lp-w">chantiers</span> <span class="lp-w">Lean,</span></span> <span class="lp-l2"><span class="lp-w lp-mute">avec</span> <span class="lp-rot" id="lp-rot"><span class="lp-rot-i">la VSM</span></span><span class="lp-w lp-mute">.</span></span></h1>
+          </section>
+          <section class="lp-gal" id="lp-outils" aria-label="Exemples de tableaux">
+            <h2 class="lp-gal-title" id="lp-gal-title" aria-live="polite"><span class="lp-gt-ic"></span><span class="lp-gt-t"><b>VSM</b><span>Voir la valeur, chasser l’attente.</span></span></h2>
+            <div class="lp-ring" id="lp-ring"></div>
+          </section>
+        </div>
+
+        <section class="lp-marq" aria-hidden="true">
+          <div class="lp-mrow"><div class="lp-mtrack" id="lp-m1"></div></div>
+          <div class="lp-mrow rev"><div class="lp-mtrack" id="lp-m2"></div></div>
+        </section>
+
+        <section class="lp-sec lp-bg-atelier" id="lp-action">
+          <h2 class="lp-h2" data-rv>Vos tableaux <span>prennent vie.</span></h2>
+          <div class="lp-bento" id="lp-bento">
+            <article class="lp-card c7" data-rv data-anim="kanban"><header class="panel-head"><span class="ph-tile sm" data-ti="kanban"></span><div class="ph-t"><h3>Kanban</h3></div></header><div class="lp-cb"><div class="lp-kb" id="lp-kb"></div></div></article>
+            <article class="lp-card c5" data-rv data-anim="pdca"><header class="panel-head"><span class="ph-tile sm" data-ti="pdca"></span><div class="ph-t"><h3>PDCA</h3></div></header><div class="lp-cb"><div class="lp-pdca" id="lp-pdca"></div></div></article>
+            <article class="lp-card c5" data-rv data-anim="trs"><header class="panel-head"><span class="ph-tile sm" data-ti="trs"></span><div class="ph-t"><h3>TRS</h3></div></header><div class="lp-cb"><div class="lp-trs" id="lp-trs"></div></div></article>
+            <article class="lp-card c7" data-rv data-anim="gantt"><header class="panel-head"><span class="ph-tile sm" data-pic="gantt"></span><div class="ph-t"><h3>Planning</h3></div></header><div class="lp-cb"><div class="lp-gantt" id="lp-gantt"></div></div></article>
+            <article class="lp-card c8" data-rv data-anim="vsm"><header class="panel-head"><span class="ph-tile sm" data-ti="vsm"></span><div class="ph-t"><h3>VSM</h3></div></header><div class="lp-cb"><div class="lp-vsm" id="lp-vsm"></div></div></article>
+            <article class="lp-card c4" data-rv data-anim="pareto"><header class="panel-head"><span class="ph-tile sm" data-pic="pareto"></span><div class="ph-t"><h3>Pareto</h3></div></header><div class="lp-cb"><div class="lp-pareto" id="lp-pareto"></div></div></article>
+            <article class="lp-card c4" data-rv data-anim="collab"><header class="panel-head"><span class="ph-tile sm" data-uic="users"></span><div class="ph-t"><h3>À plusieurs</h3></div></header><div class="lp-cb"><div class="lp-collab" id="lp-collab"></div></div></article>
+            <article class="lp-card c4" data-rv data-anim="pres"><header class="panel-head"><span class="ph-tile sm" data-uic="present"></span><div class="ph-t"><h3>Présentation</h3></div></header><div class="lp-cb"><div class="lp-pres" id="lp-pres"></div></div></article>
+            <article class="lp-card c4" data-rv data-anim="plan"><header class="panel-head"><span class="ph-tile sm" data-ti="plan"></span><div class="ph-t"><h3>Plan 2D / 3D</h3></div></header><div class="lp-cb"><div class="lp-iso" id="lp-iso"></div></div></article>
+          </div>
+        </section>
+
+        <section class="lp-sec lp-scroll lp-bg-quai" id="lp-scroll">
+          <h2 class="lp-h2" data-rv>Un vrai tableau blanc, <span>pensé pour le terrain.</span></h2>
+          <div class="lp-frame-wrap"><div class="lp-frame" id="lp-frame"><div class="lp-frame-bar"><i></i><i></i><i></i></div><div class="lp-frame-body" id="lp-frame-body"></div></div></div>
+        </section>
+
+        <section class="lp-dark" id="lp-vitrine">
+          <div class="lp-dark-in">
+            <h2 class="lp-dh" data-rv>Chaque méthode, <span>son tableau prêt.</span></h2>
+            <div class="lp-fams" id="lp-fams" role="tablist"></div>
+            <div class="lp-vit">
+              <article class="lp-feat" id="lp-feat"></article>
+              <div class="lp-vlist" id="lp-vlist"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="lp-sec lp-bg-steps" id="lp-etapes">
+          <h2 class="lp-h2" data-rv>Trois étapes, <span>pas une de plus.</span></h2>
+          <ol class="lp-steps" id="lp-steps">
+            <li data-rv data-ic="user"><b>1</b><h3>Créez votre compte</h3></li>
+            <li data-rv data-ic="kanban"><b>2</b><h3>Choisissez un outil</h3></li>
+            <li data-rv data-ic="users"><b>3</b><h3>Partagez et présentez</h3></li>
+          </ol>
+        </section>
+
+        <footer class="lp-foot"><div class="lp-foot-cols" id="lp-foot-cols"></div><div class="lp-foot-end"><button type="button" class="lp-btn ghost" data-contact><span data-ui="mail" data-size="16"></span>Nous contacter</button></div></footer>
+      </div>
+    </section>
+    <section class="view" id="view-login"></section>
+    <!-- Paramètres -->
+    <section class="view" id="view-settings"></section>
+    <section class="view" id="view-admin"></section>
+    <section class="view" id="view-feed"></section>
+    <!-- Tableau de bord -->
+    <section class="view" id="view-home">
+      <div class="page-head">
+        <span class="ph-tile" id="al-homeicon"></span>
+        <h1>Tableau de bord</h1>
+        <span class="grow"></span>
+      </div>
+      <div class="carousel at-start" id="al-carousel"><button type="button" class="car-nav prev" data-car="-1" aria-label="Outils précédents" data-ui="chevronLeft" data-size="22"></button><div class="toolgrid" id="al-toolgrid"></div><button type="button" class="car-nav next" data-car="1" aria-label="Outils suivants" data-ui="chevronLeft" data-size="22"></button></div>
+
+      <section class="panel" id="al-projects">
+        <header class="panel-head">
+          <span class="ph-tile sm" id="al-projicon"></span>
+          <div class="ph-t"><h2>Mes projets</h2></div>
+          <span class="grow"></span>
+          <div class="ptools">
+            <label class="psearch"><span data-ui="search" data-size="16"></span><input type="search" id="al-psearch" placeholder="Rechercher un tableau ou un dossier" aria-label="Rechercher"></label>
+            <select id="al-pfilter" aria-label="Filtrer par outil"></select>
+          </div>
+        </header>
+        <div class="plist" id="al-plist"></div>
+      </section>
+    </section>
+
+    <!-- Éditeur -->
+    <section class="view" id="view-editor">
+      <div class="board-card">
+        <header class="board-head">
+          <span class="ph-tile sm" id="bh-icon"></span>
+          <h2 id="bh-name" class="bh-name" translate="no"></h2>
+          <span class="save-state" id="bh-state"></span>
+          <span class="grow"></span>
+          <select id="bh-boards" class="bh-select" translate="no" title="Ouvrir un autre tableau de cet outil" aria-label="Changer de tableau"></select>
+          <button class="hbtn" id="bh-new"><span data-ui="plus" data-size="16"></span><span class="hide-sm">Nouveau</span></button>
+          <span class="bh-people" id="bh-people"></span>
+          <button class="hbtn pubmaj" id="bh-pubmaj" title="Mettre à jour la publication dans l’actualité" hidden></button>
+          <button class="hbtn" id="bh-present" title="Présenter en plein écran"><span data-ui="present" data-size="16"></span><span class="hide-sm">Présenter</span></button>
+          <button class="hbtn" id="bh-share"><span data-ui="users" data-size="16"></span><span class="hide-sm">Partager</span></button>
+          <button class="hbtn primary" id="bh-export"><span data-ui="download" data-size="16"></span><span class="hide-sm">Exporter</span></button>
+        </header>
+        <div class="stage" id="al-stage">
+          <div class="stage-bg" id="al-stagebg" aria-hidden="true"></div>
+          <svg id="al-svg" xmlns="http://www.w3.org/2000/svg" data-tool="select">
+            <defs id="al-defs"></defs>
+            <defs>
+              <pattern id="al-gridpat" patternUnits="userSpaceOnUse" width="20" height="20">
+                <circle id="al-griddot" cx="1" cy="1" r="1.3" fill="#93A1B5"></circle>
+                <path id="al-gridline" d="M20 0H0V20" fill="none" stroke="#64748B" stroke-opacity="0.3" stroke-width="1" display="none"></path>
+              </pattern>
+              <pattern id="al-flgrid" patternUnits="userSpaceOnUse" width="100" height="100">
+                <path id="al-flline" d="M100 0H0V100" fill="none" stroke="#1F2937" stroke-opacity="0.16" stroke-width="1"></path>
+              </pattern>
+            </defs>
+            <rect id="al-gridrect" width="100%" height="100%" fill="url(#al-gridpat)"></rect>
+            <g id="al-vp"><g id="al-content"></g><g id="al-overlay"></g></g>
+          </svg>
+          <div class="tb-wrap" id="al-toolbar" aria-label="Outils de dessin"></div>
+          <div class="flyout" id="al-flyout"></div>
+          <aside class="lib" id="al-lib" aria-label="Bibliothèque de symboles"></aside>
+          <aside class="props" id="al-props" aria-label="Propriétés"></aside>
+          <div class="zoombar" id="al-zoombar">
+            <span class="histbar" id="al-histbar">
+              <button data-a="undo" title="Annuler (Ctrl+Z)" aria-label="Annuler"><span data-ui="undo" data-size="18"></span></button>
+              <button data-a="redo" title="Rétablir (Ctrl+Y)" aria-label="Rétablir"><span data-ui="redo" data-size="18"></span></button>
+            </span>
+            <span class="zsep"></span>
+            <button data-z="bg" id="al-bgbtn" title="Fond du tableau" aria-label="Fond du tableau"><span data-ui="image" data-size="18"></span></button>
+            <button data-z="grid" class="on" title="Grille et magnétisme (G)" aria-label="Grille"><span data-ui="grid" data-size="18"></span></button>
+            <span class="zsep"></span>
+            <button data-z="out" title="Zoom arrière (−)" aria-label="Zoom arrière"><span data-ui="minus" data-size="18"></span></button>
+            <button data-z="reset" class="zl" id="al-zoomlbl" title="Revenir à 100 % (Ctrl+0)">100 %</button>
+            <button data-z="in" title="Zoom avant (+)" aria-label="Zoom avant"><span data-ui="plus" data-size="18"></span></button>
+            <button data-z="fit" title="Tout afficher (Maj+1)" aria-label="Tout afficher"><span data-ui="fit" data-size="18"></span></button>
+          </div>
+          <textarea class="txt-edit" id="al-txt" spellcheck="true" aria-label="Édition du texte"></textarea>
+          <div class="al-tip" id="al-tip" role="tooltip"></div>
+          <input type="file" id="al-imgfile" accept="image/*,.svg" multiple hidden>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="pop" id="al-pop"></div>
+  <div id="al-modal-root"></div>
+  <div id="al-toasts" aria-live="polite"></div>
+
+  <script src="icons.js?v=49" defer></script>
+  <script src="uicons.js?v=49" defer></script>
+  <script src="icones-actu.js?v=49" defer></script>
+  <script src="polices.js?v=49" defer></script>
+  <script src="emojis.js?v=49" defer></script>
+  <script src="icones-web.js?v=49" defer></script>
+  <script src="store.js?v=49" defer></script>
+  <script src="render.js?v=49" defer></script>
+  <script src="tools.js?v=49" defer></script>
+  <script src="formes.js?v=49" defer></script>
+  <script src="smartart.js?v=49" defer></script>
+  <script src="modeles.js?v=49" defer></script>
+  <script src="modeles-ph.js?v=49" defer></script>
+  <script src="modeles-rb.js?v=49" defer></script>
+  <script src="modeles-reels.js?v=49" defer></script>
+  <script src="import3d.js?v=49" defer></script>
+  <script src="coller.js?v=49" defer></script>
+  <script src="editor.js?v=49" defer></script>
+  <script src="cloud.js?v=49" defer></script>
+  <script src="compte.js?v=49" defer></script>
+  <script src="admin.js?v=49" defer></script>
+  <script src="communaute.js?v=49" defer></script>
+  <script src="fonds.js?v=49" defer></script>
+  <script src="accueil.js?v=49" defer></script>
+  <script src="app.js?v=49" defer></script>
+</body>
+</html>
