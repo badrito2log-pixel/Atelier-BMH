@@ -555,6 +555,12 @@ Actualité :
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
 
+COPIER-COLLER DE PLUSIEURS OBJETS (version 50)
+- Plusieurs objets ou icônes copiés puis collés redonnent bien des copies des objets.
+  Avant, sous Windows, le presse-papiers changeait les retours à la ligne du texte copié :
+  le site ne reconnaissait plus sa propre copie et créait un post-it par ligne.
+  Un texte venu d'un autre logiciel donne toujours un post-it par ligne.
+
 VISITE, INDICATEURS, SERVEUR NODE.JS (version 49, serveur Apps Script version 24)
 - Visite : le départ (rond rouge et son champ de vision) se place à la main sur le
   plan 2D. Tirer le rond rouge déplace le départ ; tirer le petit rond blanc au bout de la

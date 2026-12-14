@@ -2514,6 +2514,10 @@
     E.sel = new Set(); E.changed(); E.renderProps(); E.fit();
     AL.toast('Modèle « ' + T.full + ' » ajouté');
   }
+  /* même texte que celui mis au presse-papiers par Copier ? Windows change les retours à la ligne en \r\n
+     (et certains logiciels les espaces) : sans cette mise à plat, plusieurs objets copiés revenaient en post-it */
+  function plat(s) { return String(s || '').replace(/\r\n?/g, '\n').replace(/[\u00A0\u202F]/g, ' ').replace(/[ \t]+\n/g, '\n').trim(); }
+  function notreCopie(txt) { return !!E.clip && plat(txt) === plat(E.clipText); }
   function onPaste(e) {
     E.pasteKey = 0;
     if (!E.board || !document.body.classList.contains('in-editor') || E.editing) return;
@@ -2521,7 +2525,7 @@
     if (document.querySelector('#al-modal-root .modal-wrap')) return;
     const cd = e.clipboardData, txt = cd ? cd.getData('text/plain') : '';
     e.preventDefault();
-    if (E.clip && (!cd || txt === E.clipText)) { paste(); return; }
+    if (E.clip && (!cd || notreCopie(txt))) { paste(); return; }
     if (!E.readonly && cd) {
       /* Miro et tableaux (Excel copie aussi une image du tableau : le tableau passe avant) */
       const html = cd.getData('text/html') || '';
@@ -2531,7 +2535,7 @@
       if (f) { readImage(f.getAsFile(), function (img) { placeImage(img, ici); }); return; }
       const src = imgFromTransfer(cd);
       if (src) { placeRemote(src, ici); return; }
-      if (AL.coller && !(E.clip && txt === E.clipText)) { const r = AL.coller(cd); if (r) { pasteImport(r); return; } }
+      if (AL.coller && !notreCopie(txt)) { const r = AL.coller(cd); if (r) { pasteImport(r); return; } }
     }
     if (E.clip) paste();
   }
