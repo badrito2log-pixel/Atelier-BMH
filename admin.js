@@ -18,6 +18,7 @@
 
   /* ---------- Données : un seul appel, sinon un appel par partie ---------- */
   function tout(force) {
+    if (force) carteD = null;
     if (D && !force) return Promise.resolve(D);
     if (enCours) return enCours;
     enCours = api('tout').catch(function (err) {
@@ -138,7 +139,6 @@
   function kpi(o) {
     return '<' + (o.go ? 'button type="button" data-tab="' + o.go + '"' : 'div') + ' class="ad-kpi ' + (o.k || '') + '"><span class="ad-kic">' + ic(o.i, 44) + '</span><div><span class="ad-kl">' + esc(o.t) + '</span><b class="ad-kv">' + o.v + '</b>' + (o.s ? '<span class="ad-ks">' + o.s + '</span>' : '') + '</div>' + (o.go ? '<i class="ad-go">›</i>' : '') + '</' + (o.go ? 'button' : 'div') + '>';
   }
-  function mini(i, t, v, k) { return '<div class="ad-mini ' + (k || '') + '">' + ic(i, 30) + '<div><b>' + v + '</b><span>' + esc(t) + '</span></div></div>'; }
   const VUES = {};
   VUES.stats = function () {
     const s = D.stats, sem = s.semaines.map(function (v, i) { return i === 7 ? 'Cette semaine' : 'S-' + (7 - i); });
@@ -155,12 +155,10 @@
         kpi({ i: 'cadenas', t: 'Comptes suspendus', v: nb(s.suspendus), k: s.suspendus ? 'ko' : '', go: 'comptes:suspendu' }) +
         kpi({ i: 'kbTaches', t: 'Tableaux en ligne', v: nb(s.tableaux), k: 'gold' }) +
         kpi({ i: 'reseau', t: 'Partages', v: nb(s.partages) }) +
-      '</div><div class="ad-minis">' +
-        mini('validation', 'Comptes actifs', nb(actifs), 'ok') + mini('alerte', 'Non confirmés', nb(s.attente)) +
-        mini('email', 'Messages non traités', nb(s.messages), s.messages ? 'wait' : '') + mini('adminIcone', 'Administrateurs', nb(s.admins || 1), 'info') +
       '</div><div class="ad-charts">' +
         carte('Inscriptions par semaine', 'graphique', courbe(s.semaines, sem)) +
         carte('État des comptes', 'cible', anneau([{ t: 'Actifs', v: actifs, c: '#15803D', i: 'validation' }, { t: 'Suspendus', v: s.suspendus, c: '#DC2626', i: 'cadenas' }, { t: 'Non confirmés', v: s.attente, c: '#6B7280', i: 'email' }], nb(s.utilisateurs))) +
+        carte('Carte des utilisateurs', 'globe', '<div id="ad-carte" class="cm-hote"><div class="cm-sk"></div></div>', 'c12') +
         carte('À traiter', 'kbTaches', todo.length ? '<ul class="ad-todo">' + todo.map(function (t) {
           return '<li>' + ic(t[0], 32) + '<div><b>' + esc(t[1]) + '</b>' + (t[2] ? '<span>' + esc(t[2]) + '</span>' : '') + '</div><button type="button" class="btn sm" data-tab="' + t[3] + '">' + t[4] + '</button></li>';
         }).join('') + '</ul>' : '<p class="ad-ok">' + ic('validation', 44) + '<span>Rien à traiter</span></p>', 'c12') +
@@ -290,6 +288,36 @@
   /* Photos d'origine : lues dans fonds-origine.js (chargé à la demande), sans passer par un dessin de l'image,
      pour que l'enregistrement marche partout, même quand le site est ouvert depuis un dossier de l'ordinateur */
   const SCRIPT_ADMIN = (document.currentScript && document.currentScript.src) || '';
+  /* ---------- Carte des utilisateurs : fond de carte et dessin chargés à la demande ---------- */
+  let carteP = null, carteI = null, carteT = 0, carteD = null;
+  function scriptsCarte() {
+    if (AL.CarteMonde && AL.MONDE) return Promise.resolve();
+    if (carteP) return carteP;
+    const q = (SCRIPT_ADMIN.match(/\?[^#]*$/) || [''])[0], base = SCRIPT_ADMIN.replace(/[^/?#]*(\?[^#]*)?$/, '');
+    const un = function (f) { return new Promise(function (ok, ko) { const sc = document.createElement('script'); sc.src = base + f + q; sc.async = true; sc.onload = ok; sc.onerror = function () { ko(new Error('Carte indisponible')); }; document.head.appendChild(sc); }); };
+    carteP = Promise.all([un('monde.js'), un('carte.js')]).catch(function (e) { carteP = null; throw e; });
+    return carteP;
+  }
+  /* positions : serveur Node.js de Vercel (lui seul voit d'où viennent les connexions) */
+  function donneesCarte() {
+    return AL.cloud.api('carte').catch(function () { return { lieux: [], comptes: (D && D.stats && D.stats.utilisateurs) || 0, localises: 0, enLigne: 0 }; });
+  }
+  function monterCarte(b) {
+    const h = b.querySelector('#ad-carte'); if (!h) return;
+    if (carteI) { carteI.detruire(); carteI = null; }
+    clearInterval(carteT);
+    Promise.all([scriptsCarte(), carteD && Date.now() - carteD.t < 30000 ? carteD.d : donneesCarte()]).then(function (r) {
+      if (!h.isConnected) return;
+      carteD = { t: Date.now(), d: r[1] };
+      carteI = AL.CarteMonde.monter(h, r[1]);
+      /* comptes en ligne : mis à jour chaque minute tant que la carte est affichée */
+      carteT = setInterval(function () {
+        if (!h.isConnected) { clearInterval(carteT); if (carteI) carteI.detruire(); carteI = null; return; }
+        if (document.visibilityState !== 'visible') return;
+        donneesCarte().then(function (d) { carteD = { t: Date.now(), d: d }; if (carteI && h.isConnected) carteI.maj(d); });
+      }, 60000);
+    }, function () { if (h.isConnected) h.innerHTML = '<p class="cm-vide">' + AL.ui('mapPin', 28) + '<span>Carte indisponible pour le moment</span></p>'; });
+  }
   let origP = null;
   function chargeOrigines() {
     if (AL.FONDS_ORIG) return Promise.resolve(AL.FONDS_ORIG);
@@ -337,6 +365,7 @@
     const a = document.activeElement, fid = a && b.contains(a) && a.id ? a.id : '', pos = fid && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null;
     b.innerHTML = VUES[tab]();
     dessiner(b);
+    if (tab === 'stats') monterCarte(b);
     if (fid) { const n = document.getElementById(fid); if (n) { n.focus(); if (pos && n.setSelectionRange) n.setSelectionRange(pos[0], pos[1]); } }
     if (tab === 'fonds') photosFonds();
   }

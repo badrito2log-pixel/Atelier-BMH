@@ -8,7 +8,7 @@
  * Mise en place (une seule fois) : voir LISEZMOI.txt, rubrique « Comptes et partage ».
  */
 
-var VERSION = '24';
+var VERSION = '25';
 /* Administrateurs : adresses séparées par des virgules dans la propriété du script ADMINS ; à défaut, celle-ci */
 var ADMIN_DEFAUT = 'badri.moulidhussein@gmail.com';
 /* Adresse qui reçoit les messages « Nous contacter » (modifiable dans l'administration) */
@@ -1311,6 +1311,7 @@ function pubSuppr_(me, q) {
     var sh = feuille_('Publications'), v = sh.getRange(n, 1, 1, 12).getValues()[0], admin = estAdmin_(me.email);
     if (norm_(v[2]) !== me.email && !admin) return { error: 'Action non autorisée' };
     if (v[7]) { try { DriveApp.getFileById(String(v[7])).setTrashed(true); } catch (err) { /* fichier déjà supprimé */ } }
+    CacheService.getScriptCache().remove('pubtab_' + cle_(id));
     sh.deleteRow(n);
     ['Aimes', 'Commentaires'].forEach(function (o) {
       var col = o === 'Aimes' ? 0 : 1, f = feuille_(o), rows = donnees_(o);
@@ -1378,12 +1379,18 @@ function comSuppr_(me, q) {
   } finally { lock.releaseLock(); }
   return { ok: true, coms: nb };
 }
+/* Tableau d'une publication : gardé 10 minutes en mémoire (sans relire Google Drive à chaque clic) */
 function pubTableau_(me, q) {
-  var n = pubLigne_(String(q.id || ''));
+  var id = String(q.id || ''), c = CacheService.getScriptCache(), ck = 'pubtab_' + cle_(id), mis = c.get(ck);
+  if (mis) { try { return JSON.parse(mis); } catch (err) { /* relu ci-dessous */ } }
+  var n = pubLigne_(id);
   if (!n) return { error: 'Publication introuvable' };
   var v = feuille_('Publications').getRange(n, 1, 1, 12).getValues()[0];
   if (!v[7]) return { error: 'Pas de tableau dans cette publication' };
-  return { data: DriveApp.getFileById(String(v[7])).getBlob().getDataAsString('UTF-8'), outil: String(v[5]), titre: String(v[6]), auteur: String(v[3]) };
+  var out = { data: DriveApp.getFileById(String(v[7])).getBlob().getDataAsString('UTF-8'), outil: String(v[5]), titre: String(v[6]), auteur: String(v[3]) };
+  var t = JSON.stringify(out);
+  if (t.length < 90000) { try { c.put(ck, t, 600); } catch (err) { /* trop lourd pour la mémoire : relu à chaque fois */ } }
+  return out;
 }
 /* Administration : ajouter un tableau de la communauté au site (modèle proposé à tous) ou l'en retirer */
 function pubSite_(me, q) {
@@ -1592,6 +1599,7 @@ function pubModif_(me, q) {
       try { if (typeof JSON.parse(data) !== 'object') throw new Error(); } catch (err) { return { error: 'Tableau illisible' }; }
       if (apercu && !(APERCU_OK.test(apercu) && apercu.length <= 45000)) apercu = '';
       DriveApp.getFileById(String(v[7])).setContent(data);
+      CacheService.getScriptCache().remove('pubtab_' + cle_(id));
       sh.getRange(n, 6, 1, 2).setValues([[outil, txt_(texte_(t.name, 120) || String(v[6]) || 'Tableau')]]);
       if (apercu) sh.getRange(n, 9).setValue(apercu);
     }

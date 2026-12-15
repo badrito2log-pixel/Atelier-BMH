@@ -1,7 +1,8 @@
 /**
  * Atelier BMH — serveur Node.js (Vercel) : comptes et e-mails
  * Inscription, connexion, session, confirmation de l'adresse, mot de passe oublié, renvoi du lien,
- * changement de mot de passe, déconnexion de tous les appareils, messages « Nous contacter ».
+ * changement de mot de passe, déconnexion de tous les appareils, messages « Nous contacter »,
+ * ville approximative des comptes pour la carte de l'administration.
  * Les données restent dans la même feuille Google Sheets que le serveur Google Apps Script :
  * si ce serveur ne répond pas, le site passe tout seul par le serveur Apps Script (même comptes,
  * mêmes sessions, mêmes mots de passe).
@@ -11,7 +12,7 @@
 'use strict';
 const crypto = require('crypto');
 
-const VERSION = '1';
+const VERSION = '2';
 const JOUR = 86400000;
 const DUREE_SESSION = 6 * 60 * 1000;          /* même durée que le serveur Apps Script */
 const CORPS_MAX = 64 * 1024;                  /* requêtes de compte : quelques centaines d'octets */
@@ -283,6 +284,14 @@ async function valeur(k) {
   const e = compteurs.get(k); return e && e.fin >= Date.now() ? e.n : 0;
 }
 async function efface(k) { await redisCmd([['DEL', 'abmh:' + k]]); compteurs.delete(k); }
+/* vrai une seule fois par période : sert à espacer les écritures */
+async function premiere(k, sec) {
+  const r = await redisCmd([['SET', 'abmh:' + k, '1', 'EX', String(sec), 'NX']]);
+  if (r && r[0] && !r[0].error) return r[0].result === 'OK';
+  const now = Date.now(), e = compteurs.get(k);
+  if (e && e.fin > now) return false;
+  compteurs.set(k, { n: 1, fin: now + sec * 1000 }); return true;
+}
 async function quota(k, max, sec) { return (await plus('q:' + k + ':' + Math.floor(Date.now() / (sec * 1000)), sec)) <= max; }
 /* 5 essais ratés par compte bloquent 15 minutes ; pendant une attaque sur de nombreux comptes, un seul suffit */
 async function echec(mail, ip) { await plus('echec:' + cle(mail), 900); await plus('echecs:' + Math.floor(Date.now() / 900000), 900); await plus('echecip:' + ip, 900); }
@@ -298,6 +307,67 @@ async function prevenir(c, mail) {
   const t = Date.now();
   try { await appel(c.gas, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'oublier', email: mail, t: t, sig: signeHex(c, 'oublier|' + mail + '|' + t) }) }, 4000); }
   catch (e) { /* fiche périmée au plus tard 2 minutes après */ }
+}
+
+/* ---------- Ville approximative (carte de l'administration) ----------
+   Vercel déduit la ville de l'adresse IP et la transmet dans les en-têtes de la requête. Seuls le pays, la région,
+   la ville et ses coordonnées arrondies sont gardés, jamais l'adresse IP ; une ligne par compte, remplacée à chaque
+   activité (au plus toutes les 5 minutes). */
+const PRES = 'Présence';
+function geo(req) {
+  const h = req.headers || {}, pays = String(h['x-vercel-ip-country'] || '').trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(pays)) return null;
+  let ville = ''; try { ville = decodeURIComponent(String(h['x-vercel-ip-city'] || '')); } catch (e) { ville = ''; }
+  const lat = Number(h['x-vercel-ip-latitude']), lon = Number(h['x-vercel-ip-longitude']);
+  const ok = h['x-vercel-ip-latitude'] != null && isFinite(lat) && isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat !== 0 || lon !== 0);
+  return { pays: pays, region: String(h['x-vercel-ip-country-region'] || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 6), ville: texte(ville, 80).replace(/^[=+\-@]+/, ''),
+    lat: ok ? Math.round(lat * 100) / 100 : '', lon: ok ? Math.round(lon * 100) / 100 : '' };
+}
+const presLignes = { t: 0, m: new Map() };
+async function presence(c, mail, g) {
+  if (!g || !(await premiere('pos:' + cle(mail), 300))) return;
+  try {
+    let m = await onglets(c);
+    if (m.ids[PRES] == null) {
+      await gs(c, ':batchUpdate', { method: 'POST', body: JSON.stringify({ requests: [{ addSheet: { properties: { title: PRES, gridProperties: { frozenRowCount: 1 } } } }] }) }).catch(function () { /* déjà créé par un autre serveur */ });
+      meta = null; m = await onglets(c);
+      await ecrire(c, [{ onglet: PRES, ligne: 1, col: 1, vals: ['E-mail', 'Pays', 'Région', 'Ville', 'Latitude', 'Longitude', 'Dernière activité'] }]);
+      presLignes.t = 0;
+    }
+    if (Date.now() - presLignes.t > 300000) {
+      presLignes.m.clear();
+      (await lire(c, ["'" + PRES + "'!A2:A"]))[0].forEach(function (r, i) { const e = norm(r && r[0]); if (e && !presLignes.m.has(e)) presLignes.m.set(e, i + 2); });
+      presLignes.t = Date.now();
+    }
+    const vals = [mail, g.pays, g.region, g.ville, g.lat, g.lon, new Date()], n = presLignes.m.get(mail);
+    if (n) await ecrire(c, [{ onglet: PRES, ligne: n, col: 1, vals: vals }]);
+    else { await ecrire(c, [{ onglet: PRES, ajout: true, vals: vals }]); presLignes.t = 0; }
+  } catch (e) { /* la position est facultative : jamais bloquante */ }
+}
+/* Administration : comptes regroupés par ville, sans aucune adresse e-mail ; « en ligne » = actif depuis moins de 10 minutes */
+async function carte(c, me) {
+  if (!(await droits(c, me.mail)).admin) return { error: 'Accès refusé' };
+  const m = await onglets(c), comptes = new Set();
+  (await lire(c, ['Comptes!C2:C']))[0].forEach(function (r) { const e = norm(r && r[0]); if (e) comptes.add(e); });
+  let rows = [];
+  if (m.ids[PRES] != null) { try { rows = (await lire(c, ["'" + PRES + "'!A2:G"]))[0]; } catch (e) { rows = []; } }
+  const der = {}, now = Date.now();
+  rows.forEach(function (r) {
+    const e = norm(r && r[0]); if (!comptes.has(e) || !/^[A-Z]{2}$/.test(String(r[1] || ''))) return;
+    const t = deSerie(r[6], m.tz);
+    if (!der[e] || t > der[e].t) der[e] = { p: String(r[1]), reg: String(r[2] || ''), v: String(r[3] || ''), lat: r[4], lon: r[5], t: t };
+  });
+  const lieux = {}; let loc = 0, enLigne = 0;
+  Object.keys(der).forEach(function (e) {
+    const x = der[e], on = now - x.t < 10 * 60000, k = x.p + '|' + x.v.toLowerCase();
+    const L = lieux[k] || (lieux[k] = { pays: x.p, ville: x.v, region: x.reg, la: 0, lo: 0, nc: 0, comptes: 0, enLigne: 0, vu: 0 });
+    if (typeof x.lat === 'number' && typeof x.lon === 'number' && (x.lat || x.lon)) { L.la += x.lat; L.lo += x.lon; L.nc++; }
+    L.comptes++; loc++; if (on) { L.enLigne++; enLigne++; } if (x.t > L.vu) L.vu = x.t;
+  });
+  return { lieux: Object.keys(lieux).map(function (k) {
+    const L = lieux[k];
+    return { pays: L.pays, ville: L.ville, region: L.region, lat: L.nc ? Math.round(L.la / L.nc * 100) / 100 : null, lon: L.nc ? Math.round(L.lo / L.nc * 100) / 100 : null, comptes: L.comptes, enLigne: L.enLigne, vu: L.vu };
+  }), comptes: comptes.size, localises: loc, enLigne: enLigne, maj: now };
 }
 
 /* ---------- E-mails par Brevo ---------- */
@@ -406,7 +476,7 @@ async function confirmee(c, r, ip) {
   const a = await compte(c, mail);
   return { confirmed: !!a && a.v[10] !== 'en attente' };
 }
-async function connexion(c, r, ip) {
+async function connexion(c, r, ip, g) {
   const mail = norm(r.email), mdp = String(r.password || '');
   if (!mailValide(mail) || !mdp || mdp.length > 200) return { error: 'E-mail ou mot de passe incorrect' };
   if (await bloque(mail, ip)) { await ecrire(c, [journal(mail, 'Connexion', 'compte bloqué 15 minutes', false)]); return { error: 'Trop de tentatives. Réessayez dans 15 minutes.' }; }
@@ -419,6 +489,7 @@ async function connexion(c, r, ip) {
   const ops = [{ onglet: 'Comptes', ligne: a.n, col: 5, vals: [new Date()] }, journal(mail, 'Connexion', '', true)];
   if (String(v[6]).indexOf('v2$') !== 0) ops.unshift({ onglet: 'Comptes', ligne: a.n, col: 7, vals: [empreinte2(c, mdp, v[5])] }); /* ancienne empreinte mise à niveau */
   await ecrire(c, ops);
+  await presence(c, mail, g);
   return { token: jetonSession(c, mail, v[5], Number(v[9]) || 0), user: { name: String(v[1]), email: mail, poste: String(v[7] || ''), photo: String(v[8] || ''), uid: uid(c, mail) },
     abo: await droits(c, mail), notif: await nonLues(c, mail) };
 }
@@ -429,7 +500,8 @@ async function moi(c, token) {
   if (String(a.v[5]).slice(0, 8) !== t.sel8 || String(Number(a.v[9]) || 0) !== t.ep) return null;
   return { mail: t.mail, name: String(a.v[1]), sel: String(a.v[5]), ep: Number(a.v[9]) || 0, a: a };
 }
-async function session(c, me) {
+async function session(c, me, g) {
+  await presence(c, me.mail, g);
   return { user: await profil(c, me.mail, me.a.v), token: jetonSession(c, me.mail, me.sel, me.ep), abo: await droits(c, me.mail), notif: await nonLues(c, me.mail) };
 }
 async function motDePasse(c, me, r, ip) {
@@ -535,7 +607,7 @@ async function pageReinit(c, jeton) {
 }
 
 /* ---------- Point d'entrée Vercel ---------- */
-const ACTIONS = { signup: 1, login: 1, me: 1, confirmed: 1, resend: 1, forgot: 1, reinit: 1, contact: 1, password: 1, logoutAll: 1 };
+const ACTIONS = { signup: 1, login: 1, me: 1, confirmed: 1, resend: 1, forgot: 1, reinit: 1, contact: 1, password: 1, logoutAll: 1, carte: 1 };
 function ipDe(req) {
   const ip = String(req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0] || (req.socket && req.socket.remoteAddress) || '').trim();
   return cle(ip || 'inconnue').slice(0, 22);
@@ -598,7 +670,7 @@ module.exports = async function (req, res) {
     if (!(await quota('ip_' + ip, 600, 600))) return json(res, 200, { error: 'Trop de requêtes, réessayez dans quelques minutes' });
     let out;
     if (a === 'signup') out = await inscription(c, r, ip);
-    else if (a === 'login') out = await connexion(c, r, ip);
+    else if (a === 'login') out = await connexion(c, r, ip, geo(req));
     else if (a === 'forgot') out = await oubli(c, r, ip);
     else if (a === 'resend') out = await renvoi(c, r, ip);
     else if (a === 'confirmed') out = await confirmee(c, r, ip);
@@ -608,7 +680,8 @@ module.exports = async function (req, res) {
       const me = await moi(c, r.token);
       if (!me) return json(res, 200, { error: 'Session expirée', auth: false });
       if (!(await quota('req_' + cle(me.mail), 1500, 600))) return json(res, 200, { error: 'Trop de requêtes, réessayez dans quelques minutes' });
-      if (a === 'me') out = await session(c, me);
+      if (a === 'me') out = await session(c, me, geo(req));
+      else if (a === 'carte') out = await carte(c, me);
       else if (a === 'password') out = await motDePasse(c, me, r, ip);
       else out = await deconnexion(c, me);
     }

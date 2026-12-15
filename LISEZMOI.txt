@@ -414,6 +414,8 @@ js/fonds.js         arrière-plans choisis par l'administrateur
 serveur-google-apps-script.gs   serveur à coller dans Google Apps Script (à ne pas mettre en ligne)
 api/compte.js       serveur Node.js de Vercel : comptes et e-mails (dossier api imposé par Vercel)
 js/reinit.js        page « Nouveau mot de passe » ouverte depuis l'e-mail
+js/carte.js         carte des utilisateurs (administration), chargée à la demande
+js/monde.js         fond de carte du monde (pays), chargé à la demande
 vercel.json         en-têtes de sécurité pour Vercel
 .vercelignore       fichiers que Vercel ne met pas en ligne (*.gs, *.txt)
 _headers, .htaccess en-têtes de sécurité pour d'autres hébergeurs (Netlify / Cloudflare Pages, Apache)
@@ -554,6 +556,40 @@ Actualité :
 - Sous le nom de l'auteur : son titre et son entreprise.
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
+
+VISITE, ACTUALITÉ, CARTE DES UTILISATEURS (version 51, serveur Apps Script version 25)
+- Visite : la visite part toujours du rond rouge, même si un objet est sélectionné, et le
+  rond ne bouge plus tout seul (il n'affiche plus l'endroit où la dernière visite s'est
+  arrêtée). Sans rond placé, la première visite fixe le rond à son point de départ.
+  Rond posé contre un meuble : la visite part de la place libre la plus proche (quelques
+  centimètres, au lieu d'un demi-mètre auparavant).
+- Actualité : les boutons n'attendent plus derrière le chargement des aperçus. « Voir »,
+  « Utiliser » et « Ajouter à mon menu » passent en priorité ; les commentaires et le
+  profil d'un membre sont demandés dès que la souris passe dessus ; une liste déjà vue
+  (Tout, Abonnements, Mes publications…) revient tout de suite, puis se met à jour ;
+  deux filtres cliqués coup sur coup ne mélangent plus leurs résultats. Le serveur Apps
+  Script version 25 garde aussi les tableaux publiés 10 minutes en mémoire.
+- Administration > Indicateurs : la ligne « Comptes actifs, Non confirmés, Messages non
+  traités, Administrateurs » est retirée (déjà dans « État des comptes » et « À traiter »).
+- Administration > Indicateurs > Carte des utilisateurs : carte du monde avec une bulle
+  par ville (nombre de comptes), les pays en couleur selon leur nombre de comptes, les
+  comptes en ligne (actifs depuis moins de 10 minutes) en vert. Bouton « En ligne » pour
+  ne voir qu'eux. Zoom à la molette, au double-clic, au pincement ou par les boutons,
+  déplacement en faisant glisser ; les villes proches se réunissent en un rond qui se
+  sépare en s'approchant ; clic sur une ville de la liste : la carte s'y rend. Mise à
+  jour chaque minute tant que la carte est affichée.
+  D'où viennent les positions : à chaque connexion et au plus toutes les 5 minutes
+  d'activité, le serveur Node.js de Vercel note la ville que Vercel déduit de l'adresse
+  IP (pays, région, ville, coordonnées arrondies), dans l'onglet « Présence » de la
+  feuille (créé tout seul), une ligne par compte. L'adresse IP n'est jamais gardée. La
+  carte ne montre que des nombres par ville, jamais qui est où. Il faut donc que le
+  serveur Node.js soit en service (voir plus bas) : sans lui, la carte reste vide.
+  Les villes déduites des adresses IP sont approximatives (fournisseur d'accès, VPN).
+  Fond de carte : Natural Earth (domaine public), via world-atlas (licence ISC, notice
+  dans monde.js). Hargeisa et les villes du Somaliland sont rangées au Somaliland d'après
+  son tracé sur la carte.
+- Serveur Apps Script version 25 : remplacer tout le script, puis Déployer > Gérer les
+  déploiements > Nouvelle version (comme pour la version 24, qu'elle remplace).
 
 COPIER-COLLER DE PLUSIEURS OBJETS (version 50)
 - Plusieurs objets ou icônes copiés puis collés redonnent bien des copies des objets.

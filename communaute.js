@@ -78,20 +78,26 @@
   /* ---------- Tableau publié dessiné net (vectoriel), chargé quand il arrive à l'écran ---------- */
   const FILE = [];
   let enCours = 0;
-  function vecteur(id) {
-    if (VEC[id]) return VEC[id].p || Promise.resolve(VEC[id]);
+  /* urgent : clic sur Voir, Utiliser ou Ajouter, ou souris dessus ; la demande passe devant les aperçus en attente */
+  function vecteur(id, urgent) {
+    const v0 = VEC[id];
+    if (v0) {
+      if (urgent && v0.j) { const i = FILE.indexOf(v0.j); if (i >= 0) { FILE.splice(i, 1); FILE.unshift(v0.j); suivant(true); } }
+      return v0.p || Promise.resolve(v0);
+    }
     const v = VEC[id] = {};
-    v.p = new Promise(function (ok, ko) { FILE.push({ id: id, ok: ok, ko: ko }); suivant(); }).then(function (r) { delete v.p; return v; }, function (e) { delete VEC[id]; throw e; });
+    v.p = new Promise(function (ok, ko) { v.j = { id: id, ok: ok, ko: ko }; if (urgent) FILE.unshift(v.j); else FILE.push(v.j); suivant(urgent); })
+      .then(function () { delete v.p; delete v.j; return v; }, function (e) { delete VEC[id]; throw e; });
     return v.p;
   }
-  function suivant() {
-    if (enCours >= 2 || !FILE.length) return;
+  function suivant(urgent) {
+    if ((!urgent && enCours >= 2) || !FILE.length) return;
     const j = FILE.shift(); enCours++;
     api('pubTableau', { id: j.id }).then(function (r) {
       enCours--; suivant();
       const d = lire(r.data), b = { id: 'vue-' + j.id, tool: AL.TOOLS[r.outil] ? r.outil : 'libre', name: r.titre, elements: d.elements, pst: d.pst, levels: d.levels, updatedAt: 0 };
       let src = ''; try { src = AL.thumbSrc(b); } catch (e) { src = ''; }
-      const v = VEC[j.id]; v.b = b; v.outil = b.tool; v.titre = r.titre; v.data = d;
+      const v = VEC[j.id]; v.b = b; v.outil = b.tool; v.titre = r.titre; v.auteur = r.auteur; v.data = d;
       if (src) v.url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' }));
       j.ok(v);
     }, function (e) { enCours--; suivant(); j.ko(e); });
@@ -146,10 +152,11 @@
   function ajouter(p, btn) {
     if (models().some(function (m) { return m.pub === p.id; })) { AL.toast('Déjà dans votre menu'); return; }
     if (btn) btn.classList.add('busy');
-    api('pubTableau', { id: p.id }).then(function (r) {
+    vecteur(p.id, true).then(function (r) {
       if (btn) btn.classList.remove('busy');
-      const d = lire(r.data);
-      models().unshift({ id: 'm' + S.uid(), pub: p.id, tool: AL.TOOLS[r.outil] ? r.outil : 'libre', name: String(r.titre || 'Tableau').slice(0, 120), auteur: String(r.auteur || '').slice(0, 80),
+      if (models().some(function (m) { return m.pub === p.id; })) return;
+      const d = JSON.parse(JSON.stringify(r.data || {}));
+      models().unshift({ id: 'm' + S.uid(), pub: p.id, tool: AL.TOOLS[r.outil] ? r.outil : 'libre', name: String(r.titre || 'Tableau').slice(0, 120), auteur: String(r.auteur || p.auteur || '').slice(0, 80),
         apercu: IMG_OK.test(p.apercu || '') ? p.apercu : '', els: d.elements, pst: d.pst, at: Date.now() });
       if (models().length > 80) models().length = 80;
       S.flush(); changed();
@@ -318,16 +325,29 @@
       .map(function (b) { return '<option value="' + esc(b.id) + '" translate="no">' + esc(b.name) + '</option>'; }).join('');
   }
 
+  /* listes déjà reçues (2 minutes) : réaffichées aussitôt au retour sur un filtre, puis mises à jour */
+  const LISTES = {};
+  function cleListe() { return [F.mode, F.uid, F.seul, F.filtre, F.theme, F.q].join('|'); }
   function charger(plus) {
-    if (F.busy) return Promise.resolve();
-    F.busy = true;
+    if (plus && F.busy) return Promise.resolve();
+    const req = F.req = (F.req || 0) + 1; F.busy = true;
     const n = rechercheActive() ? 30 : 12;
     const o = F.seul ? { id: F.seul } : plus && F.pubs.length ? { avant: F.pubs[F.pubs.length - 1].date, n: n } : { n: n };
     if (F.mode === 'membre') { o.uid = F.uid; o.n = 30; }
     else if (F.filtre === 'miennes' && F.moi) o.uid = F.moi;
     else if (F.filtre === 'suivis') o.suivis = true;
-    const mode = F.mode;
+    const mode = F.mode, cle = cleListe();
+    if (!plus && F.mode === 'fil' && !F.seul) {
+      const c = LISTES[cle], tout = LISTES[[F.mode, F.uid, '', 'tout', '', ''].join('|')];
+      if (c && Date.now() - c.t < 120000) { F.pubs = c.pubs.slice(); F.fin = c.fin; F.charge = true; dessineListe(); }
+      else if (tout && !F.theme && !F.q && (F.filtre === 'miennes' || F.filtre === 'suivis')) {
+        /* en attendant le serveur : les publications déjà reçues qui correspondent */
+        const l = tout.pubs.filter(function (p) { return F.filtre === 'miennes' ? F.moi && p.uid === F.moi : !!F.suivis[p.uid]; });
+        if (l.length) { F.pubs = l; F.fin = true; F.charge = true; dessineListe(); }
+      }
+    }
     return api('pubs', o).then(function (r) {
+      if (req !== F.req) return;
       F.busy = false; if (mode !== F.mode) return;
       F.charge = true; F.admin = !!r.admin; if (r.moi) F.moi = r.moi;
       membres(r.membres);
@@ -335,17 +355,37 @@
       if (Array.isArray(r.suivis)) { F.suivis = {}; r.suivis.forEach(function (u) { if (UID_OK.test(u)) F.suivis[u] = true; }); }
       F.pubs = plus ? F.pubs.concat(r.pubs || []) : (r.pubs || []);
       F.fin = !!r.fin;
+      if (!plus) LISTES[cle] = { t: Date.now(), pubs: F.pubs.slice(), fin: F.fin };
       if (F.seul && F.pubs[0]) { F.ouverts[F.seul] = true; ouvrirComs(F.seul); }
       if (F.mode === 'membre') dessineMembre(); else { dessineListe(); dessineGauche(); if (!plus && rechercheActive()) setTimeout(completer, 0); }
     }, function (err) {
+      if (req !== F.req) return;
       F.busy = false; F.charge = true;
       /* Service pas encore mis à jour : fil vide, sans message d'erreur */
       if (err.code === 'Action inconnue') { F.fin = true; if (!plus) F.pubs = []; dessineListe(); return; }
       dessineListe(); AL.toast(err.message, 'error');
     });
   }
-  function ouvrirComs(id) {
-    return api('commentaires', { id: id }).then(function (r) { membres(r.membres); F.coms[id] = r.coms || []; if (r.admin) F.admin = true; majPost(id); }, function (err) { AL.toast(err.message, 'error'); });
+  const COMS = {};
+  function ouvrirComs(id, discret) {
+    if (COMS[id]) return COMS[id];
+    return (COMS[id] = api('commentaires', { id: id }).then(function (r) { delete COMS[id]; membres(r.membres); F.coms[id] = r.coms || []; if (r.admin) F.admin = true; if (F.ouverts[id]) majPost(id); },
+      function (err) { delete COMS[id]; if (!discret) AL.toast(err.message, 'error'); }));
+  }
+  /* souris sur un bouton : sa réponse est demandée avant même le clic */
+  const MEMB = {};
+  function avance(e) {
+    const t = e.target.closest && e.target.closest('[data-fa], a[href^="#/membre/"]'); if (!t || e.pointerType === 'touch') return;
+    const h = t.getAttribute('href');
+    if (h) {
+      const uid = h.slice(9);
+      if (UID_OK.test(uid) && F.mode === 'fil' && (!MEMB[uid] || Date.now() - MEMB[uid].t > 60000)) { const pr = api('membre', { uid: uid }); pr.catch(function () { /* redemandé au clic */ }); MEMB[uid] = { t: Date.now(), p: pr }; }
+      return;
+    }
+    const k = t.dataset.fa, art = t.closest('[data-id]'), id = art && art.dataset.id, p = id && trouve(id);
+    if (!p) return;
+    if ((k === 'voir' || k === 'copie' || k === 'ajouter') && p.tableau) vecteur(id, true).catch(function () { /* nouvel essai au clic */ });
+    else if (k === 'coms' && p.coms && !F.coms[id]) ouvrirComs(id, true);
   }
   /* Nouvelles publications : vérifiées toutes les 45 secondes tant que l'actualité est à l'écran */
   function veiller() {
@@ -408,7 +448,7 @@
       if (e.target.closest('[data-add]')) { ajouter(p, e.target.closest('[data-add]')); w.close(); }
       else if (e.target.closest('[data-copie]')) { w.close(); utiliser(p); }
     });
-    vecteur(p.id).then(function (v) {
+    vecteur(p.id, true).then(function (v) {
       const box = w.body.querySelector('.fd-vz');
       if (!v.url) { box.innerHTML = IMG_OK.test(p.apercu || '') ? '<img src="' + esc(p.apercu) + '" alt="">' : ''; return; }
       box.innerHTML = '<img src="' + v.url + '" alt="" draggable="false">';
@@ -439,7 +479,7 @@
   /* Copie du tableau publié dans mes tableaux */
   function utiliser(p) {
     AL.toast('Ouverture du tableau…');
-    vecteur(p.id).then(function (v) { creer(v.outil, v.titre || p.titre, { elements: AL.safeEls(JSON.parse(JSON.stringify(v.data.elements))), pst: v.data.pst, levels: v.data.levels }); }, function (err) { AL.toast(err.message, 'error'); });
+    vecteur(p.id, true).then(function (v) { creer(v.outil, v.titre || p.titre, { elements: AL.safeEls(JSON.parse(JSON.stringify(v.data.elements))), pst: v.data.pst, levels: v.data.levels }); }, function (err) { AL.toast(err.message, 'error'); });
   }
   function aimeurs(p) {
     const w = fenetre('fd-likes', AL.fa('heart', 16) + '<span>' + p.aimes + ' j’aime</span>', '<div class="fd-wait big"><span class="spin"></span></div>');
@@ -890,6 +930,7 @@
       tq = setTimeout(function () { const v = e.target.value.trim().slice(0, 120); if (v === F.q) return; F.q = v; relancerRecherche(); }, 220);
     });
     root.addEventListener('pointermove', loupe);
+    root.addEventListener('pointerover', avance);
     root.addEventListener('pointerleave', function () { document.querySelectorAll('.fd-loupe.on').forEach(function (l) { l.classList.remove('on'); }); });
   }
 
@@ -931,11 +972,14 @@
       brancher(root);
       F.root = root; F.mode = 'membre'; F.uid = uid; F.seul = ''; F.membre = null; F.chiffres = null; F.pubs = []; F.charge = false; F.fin = true; F.onglet = 'tableaux';
       cadreMembre(root);
-      api('membre', { uid: uid }).then(function (r) {
+      const pm = MEMB[uid] && Date.now() - MEMB[uid].t < 60000 ? MEMB[uid].p : api('membre', { uid: uid });
+      delete MEMB[uid];
+      charger(false);
+      pm.then(function (r) {
         if (F.mode !== 'membre' || F.uid !== uid) return;
         F.membre = r.membre; F.chiffres = r.chiffres; if (r.membre.suivi) F.suivis[r.membre.uid] = true; else delete F.suivis[r.membre.uid];
         if (r.membre.moi) F.profil = Object.assign({}, r.membre, { abonnes: r.chiffres && r.chiffres.abonnes, abonnements: r.chiffres && r.chiffres.abonnements });
-        dessineMembre(); charger(false);
+        dessineMembre();
       }, function (err) {
         if (F.mode !== 'membre') return;
         $('#mb-hero', root).innerHTML = '<div class="fd-empty">' + AL.fa('user', 40) + '<p>' + esc(err.code === 'Action inconnue' ? 'Profil indisponible pour le moment' : err.message) + '</p></div>';

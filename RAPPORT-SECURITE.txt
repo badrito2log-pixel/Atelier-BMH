@@ -1,6 +1,6 @@
 ATELIER BMH LEAN — RAPPORT DE SÉCURITÉ
 Auteur : MOULID HUSSEIN Badri — SNCF Réseau / EIV Bourgogne / Méthodes industrielles
-Date : 14/12/2026 — Site version 50, serveur Apps Script version 24, serveur Node.js version 1
+Date : 15/12/2026 — Site version 51, serveur Apps Script version 25, serveur Node.js version 2
 =====================================================================================
 
 1. ARCHITECTURE CONTRÔLÉE
@@ -206,6 +206,24 @@ Ajouts version 7 :
   - Icônes trouvées en ligne : seul le tracé est repris, refusé s'il contient
     script, lien, image externe ou style ; affichées comme images (inertes).
   - Jeton de session émis avec une durée plus longue que 6 minutes : refusé.
+
+Ajouts version 51 (serveur Apps Script version 25, serveur Node.js version 2) :
+- Carte des utilisateurs : seule donnée nouvelle, la ville approximative de chaque compte,
+  déduite par Vercel de l'adresse IP (en-têtes x-vercel-ip-*) ; gardés : pays, région,
+  ville, coordonnées arrondies à 0,01°, date de dernière activité ; l'adresse IP n'est
+  jamais écrite. Une ligne par compte (onglet « Présence »), remplacée au plus toutes les
+  5 minutes. En-têtes contrôlés (code pays, nombres, longueur, texte nettoyé) : une valeur
+  fausse est ignorée et la connexion se fait normalement.
+- Données de la carte réservées aux administrateurs (même contrôle que l'administration),
+  regroupées par ville : aucune adresse e-mail ni aucun nom dans la réponse ; comptes
+  supprimés de la feuille non comptés.
+- À prévoir de votre côté : mentionner dans les informations aux utilisateurs que la
+  ville de connexion (déduite de l'adresse IP) est notée pour des statistiques.
+- Fond de carte et dessin de la carte dans des fichiers à part, chargés seulement par la
+  page d'administration ; aucun service extérieur appelé (pas de tuiles de carte).
+- Actualité : demandes anticipées au survol (commentaires, profil, tableau publié) avec
+  les mêmes contrôles que les demandes au clic ; serveur Apps Script : tableau publié
+  gardé 10 minutes en mémoire, effacé dès qu'il est modifié ou supprimé.
 
 Ajouts version 50 (sans changement serveur) :
 - Coller : le texte du presse-papiers est seulement comparé à la dernière copie faite dans

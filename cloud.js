@@ -59,7 +59,7 @@
   function plain(m) { m = String(m || ''); return !m || m.length > 160 || TECH.test(m) ? INDISPO : m; }
   /* ---------- Serveur Node.js (Vercel) : comptes et e-mails ---------- */
   const NODE = '/api/compte', HS = 'atelier-lean-relais';
-  const NODE_ACTIONS = { signup: 1, login: 1, me: 1, confirmed: 1, resend: 1, forgot: 1, contact: 1, password: 1, logoutAll: 1 };
+  const NODE_ACTIONS = { signup: 1, login: 1, me: 1, confirmed: 1, resend: 1, forgot: 1, contact: 1, password: 1, logoutAll: 1, carte: 1 };
   let nodeHS = 0;
   try { nodeHS = Number(sessionStorage.getItem(HS)) || 0; } catch (e) { nodeHS = 0; }
   /* serveur Node.js sans réponse : le serveur Apps Script reprend la main pendant 3 minutes */

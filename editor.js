@@ -758,8 +758,9 @@
         if (!AL.view3D) break;
         if (E.visitPick) { visitPickEnd(false); if (arg === 'walk') break; }
         if (arg === 'walk') {
-          const st = visitFromSel(); if (st) { AL.view3D('walk', st); break; }
+          /* le départ placé sur le plan passe avant tout : la visite part toujours de là */
           const vs = E.visitStart(); if (vs) { AL.view3D('walk', vs); break; }
+          const st = visitFromSel(); if (st) { AL.view3D('walk', st); break; }
           if (!(AL.V3 && AL.V3.on)) { visitPickStart(); break; }
         }
         AL.view3D(arg); break;
@@ -2728,13 +2729,11 @@
     const v = E.readonly ? E.visitLocal : E.board && E.board.visite;
     return v && isFinite(v.x) && isFinite(v.y) && isFinite(v.yaw) ? v : null;
   }
-  function visitShown() {
-    if (visitDrag) return visitDrag;
-    const v = visitStored(); if (v) return v;
-    const w = AL.V3 && AL.V3.lastWalk ? AL.V3.lastWalk() : null;
-    return w && E.board && w.board === E.board.id ? { x: w.x * 100, y: w.z * 100, yaw: w.yaw } : null;
-  }
+  /* le rond rouge montre toujours le départ, jamais l'endroit où la dernière visite s'est arrêtée */
+  function visitShown() { return visitDrag || visitStored(); }
   E.visitStart = function () { const v = visitStored(); return v ? { x: v.x / 100, z: v.y / 100, yaw: v.yaw } : null; };
+  /* première visite lancée sans départ placé (depuis une pièce ou la vue 3D) : son départ devient le rond rouge */
+  E.visitAdopt = function (w) { if (!visitStored() && w && isFinite(w.x) && isFinite(w.z) && isFinite(w.yaw)) { visitSave({ x: w.x * 100, y: w.z * 100, yaw: w.yaw }); renderOverlay(); } };
   function visitSave(v) {
     const o = { x: Math.round(v.x), y: Math.round(v.y), yaw: Math.round(v.yaw * 1000) / 1000 };
     if (E.readonly) { E.visitLocal = o; return; }

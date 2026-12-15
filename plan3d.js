@@ -1027,9 +1027,13 @@
     else if (!hits(wk.x, nz)) wk.z = nz;
     dirty = true;
   }
+  /* place libre la plus proche (départ posé contre un meuble : décalé de quelques centimètres seulement) */
   function freeSpot(x, z) {
     if (!hits(x, z)) return [x, z];
-    for (let r = 0.5; r < 30; r += 0.5) for (let a = 0; a < 6.28; a += 0.4) { const nx = x + Math.cos(a) * r, nz = z + Math.sin(a) * r; if (!hits(nx, nz)) return [nx, nz]; }
+    for (let r = 0.05; r < 30; r += r < 2 ? 0.05 : 0.5) {
+      const n = Math.max(16, Math.min(96, Math.round(r * 40)));
+      for (let i = 0; i < n; i++) { const a = i / n * 2 * Math.PI, nx = x + Math.cos(a) * r, nz = z + Math.sin(a) * r; if (!hits(nx, nz)) return [nx, nz]; }
+    }
     return [x, z];
   }
   /* Départ de la visite : juste après une porte, face à l'intérieur */
@@ -1542,7 +1546,7 @@
       }
       wk.x = x; wk.z = z; wk.yaw = yaw; wk.pitch = -0.04; wk.set = true; wk.board = boardId; wk.goal = null;
     }
-    if (V.mode === 'walk') startWalk(); else { wk.goal = null; if (aim) aim.visible = false; }
+    if (V.mode === 'walk') { startWalk(); if (E.visitAdopt) E.visitAdopt(wk); } else { wk.goal = null; if (aim) aim.visible = false; }
     resize(); updOpts(); E.markVmode(V.mode); E.renderProps();
     dirty = true; last = 0;
     if (!raf) raf = requestAnimationFrame(loop);
