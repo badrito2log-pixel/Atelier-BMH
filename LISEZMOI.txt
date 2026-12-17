@@ -557,6 +557,37 @@ Actualité :
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
 
+CARTE, PAYS À L'INSCRIPTION, ROUTES, VOIES FERRÉES, PARKINGS, PROTECTIONS DES RACKS
+(version 52, serveur Apps Script version 26, serveur Node.js version 3)
+- Carte des utilisateurs : la colonne de droite (En ligne maintenant, Comptes localisés,
+  Pays, Principales villes) est retirée, la carte prend toute la largeur. Le bouton
+  « En ligne » n'a plus de point vert qui clignote. Somalie : une banane à la place du
+  drapeau (la bibliothèque de drapeaux n'en a pas).
+- Inscription : liste « Pays » obligatoire (noms en français, ordre alphabétique,
+  Somaliland compris). Le pays est enregistré dans la colonne « Pays » (colonne O) de
+  l'onglet Comptes, par le serveur Node.js comme par le serveur Apps Script.
+  Sur la carte, le pays choisi passe en premier : la ville vue par l'hébergeur n'est
+  gardée que si elle est dans ce pays ; sinon, le compte est compté au centre de son pays.
+  Les comptes créés avant la version 52 n'ont pas de pays : ils n'apparaissent que si le
+  serveur Node.js a noté leur ville.
+  La carte fonctionne aussi quand le serveur Apps Script prend le relais.
+- Plan 2D / 3D > Secteurs au sol : « Route », « Parking véhicules » et « Voie ferrée »
+  (déplacée depuis Transport et quais). Comme les racks, ils se recalculent à chaque
+  changement de taille :
+  route : une voie tous les 3,50 m environ en largeur, lignes de rive, lignes
+  discontinues, bordures (en relief en 3D) ;
+  parking : une place tous les 2,50 m environ en longueur, rangées de 5 m et allées
+  ajoutées en largeur, butées de roue ;
+  voie ferrée : traverses tous les 60 cm, une voie de plus tous les 4,50 m en largeur,
+  à l'horizontale comme à la verticale.
+  Ils se placent sous les autres objets (véhicules, racks), comme les allées.
+- Racks à palettes : protège-montants jaunes au pied de chaque montant (côtés allées) et
+  protection d'extrémité jaune et noire à chaque bout, posés d'office et recalculés quand
+  le rack est agrandi, en 2D comme en 3D. Les protections ajoutées à la main sur des plans
+  existants sont à supprimer pour ne pas les avoir en double.
+- Serveur Apps Script version 26 : remplacer tout le script, puis Déployer > Gérer les
+  déploiements > Nouvelle version. Il ajoute seul l'en-tête « Pays » de l'onglet Comptes.
+
 VISITE, ACTUALITÉ, CARTE DES UTILISATEURS (version 51, serveur Apps Script version 25)
 - Visite : la visite part toujours du rond rouge, même si un objet est sélectionné, et le
   rond ne bouge plus tout seul (il n'affiche plus l'endroit où la dernière visite s'est

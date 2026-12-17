@@ -8,7 +8,7 @@
  * Mise en place (une seule fois) : voir LISEZMOI.txt, rubrique « Comptes et partage ».
  */
 
-var VERSION = '25';
+var VERSION = '26';
 /* Administrateurs : adresses séparées par des virgules dans la propriété du script ADMINS ; à défaut, celle-ci */
 var ADMIN_DEFAUT = 'badri.moulidhussein@gmail.com';
 /* Adresse qui reçoit les messages « Nous contacter » (modifiable dans l'administration) */
@@ -26,7 +26,7 @@ var DOSSIER_FONDS = 'Atelier BMH – Arrière-plans';
 /* Requête la plus lourde acceptée (tableau de 5 Mo + marge) */
 var REQUETE_MAX = 6 * 1024 * 1024;
 var ONGLETS = {
-  Comptes: ['Identifiant', 'Nom', 'E-mail', 'Créé le', 'Dernière connexion', 'Sel', 'Empreinte du mot de passe', 'Poste / service', 'Photo', 'Sessions', 'Statut', 'Confirmation', 'Profil', 'Couverture'],
+  Comptes: ['Identifiant', 'Nom', 'E-mail', 'Créé le', 'Dernière connexion', 'Sel', 'Empreinte du mot de passe', 'Poste / service', 'Photo', 'Sessions', 'Statut', 'Confirmation', 'Profil', 'Couverture', 'Pays'],
   Tableaux: ['Identifiant', 'Nom', 'Outil', 'Propriétaire', 'Créé le', 'Modifié le', 'Modifié par', 'Version', 'Fichier'],
   Partages: ['Tableau', 'Nom du tableau', 'E-mail', 'Rôle', 'Partagé par', 'Date'],
   Journal: ['Date', 'E-mail', 'Action', 'Détail', 'Résultat'],
@@ -128,6 +128,7 @@ function doPost(e) {
       case 'nb': return json_({ notif: nonLues_(me.email) });
       case 'notifsLues': return json_(notifsLues_(me));
       case 'admin': return json_(adm_(me, req));
+      case 'carte': return json_(carte_(me));
       case 'logoutAll': return json_(deconnexion_(me));
       case 'profile': return json_({ user: profil_(me) });
       case 'saveProfile': return json_(majProfil_(me, req));
@@ -167,7 +168,7 @@ function doPost(e) {
 
 /* ---------- Comptes ---------- */
 function signup_(r) {
-  var nom = texte_(r.name, 80), mail = norm_(r.email), mdp = String(r.password || '');
+  var nom = texte_(r.name, 80), mail = norm_(r.email), mdp = String(r.password || ''), pays = paysOk_(r.pays);
   if (!nom) return { error: 'Indiquez votre nom' };
   if (!mailValide_(mail)) return { error: 'Adresse e-mail invalide' };
   var regle = regle_(mdp); if (regle) return { error: regle };
@@ -180,7 +181,7 @@ function signup_(r) {
     if (n) empreinte2_(mdp, Utilities.getUuid()); /* même durée de traitement qu'une vraie inscription */
     else {
       var sel = Utilities.getUuid(), now = new Date();
-      feuille_('Comptes').appendRow([Utilities.getUuid(), txt_(nom), mail, now, '', sel, empreinte2_(mdp, sel), '', '', 0, 'en attente', cle_(jeton) + '|' + (Date.now() + 48 * 3600 * 1000)]);
+      feuille_('Comptes').appendRow([Utilities.getUuid(), txt_(nom), mail, now, '', sel, empreinte2_(mdp, sel), '', '', 0, 'en attente', cle_(jeton) + '|' + (Date.now() + 48 * 3600 * 1000), '', '', pays]);
     }
   } finally { lock.releaseLock(); }
   /* Adresse déjà inscrite : réponse identique ; le propriétaire de l'adresse est prévenu par e-mail (au plus 2 fois par heure) */
@@ -943,13 +944,46 @@ function dossier_() {
    ===================================================================== */
 
 /* Onglets ajoutés en version 14, mis en place une seule fois */
+/* ---------- Carte des utilisateurs (administration) ----------
+   Pays choisi à l'inscription (colonne « Pays » de l'onglet Comptes) et, si le serveur Node.js de Vercel est en service,
+   ville approximative de l'onglet « Présence ». Réponse regroupée par ville ou par pays, sans aucune adresse e-mail. */
+var PAYS_OK = ' AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CU CV CW CY CYN CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GG GH GL GM GN GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SH SI SK SL SM SN SO SOL SR SS ST SV SX SY SZ TC TD TF TG TH TJ TL TM TN TO TR TT TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS XK YE ZA ZM ZW ';
+function paysOk_(v) { v = String(v || '').trim().toUpperCase(); return /^[A-Z]{2,3}$/.test(v) && PAYS_OK.indexOf(' ' + v + ' ') >= 0 ? v : ''; }
+function carte_(me) {
+  if (!estAdmin_(me.email)) { journal_(me.email, 'Administration', 'accès refusé', false); return { error: 'Accès refusé' }; }
+  var comptes = {}, declare = {}, der = {}, now = Date.now();
+  colonnes_('Comptes', 3, 13).forEach(function (r) { var e = norm_(r[0]); if (!e) return; comptes[e] = 1; var p = paysOk_(r[12]); if (p) declare[e] = p; });
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Présence'), rows = sh && sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues() : [];
+  rows.forEach(function (r) {
+    var e = norm_(r[0]); if (!comptes[e] || !/^[A-Z]{2}$/.test(String(r[1] || ''))) return;
+    var t = date_(r[6]);
+    if (!der[e] || t > der[e].t) der[e] = { p: String(r[1]), reg: String(r[2] || ''), v: String(r[3] || ''), lat: r[4], lon: r[5], t: t };
+  });
+  var lieux = {}, loc = 0, enLigne = 0;
+  Object.keys(comptes).forEach(function (e) {
+    var x = der[e], d = declare[e];
+    if (!x && !d) return;
+    var ville = !!x && (!d || d === x.p || (d === 'SOL' && x.p === 'SO'));
+    var on = !!x && now - x.t < 10 * 60000, k = ville ? (d || x.p) + '|' + x.v.toLowerCase() : d + '|';
+    var L = lieux[k] || (lieux[k] = { pays: ville ? (d || x.p) : d, ville: ville ? x.v : '', region: ville ? x.reg : '', la: 0, lo: 0, nc: 0, comptes: 0, enLigne: 0, vu: 0 });
+    if (ville && typeof x.lat === 'number' && typeof x.lon === 'number' && (x.lat || x.lon)) { L.la += x.lat; L.lo += x.lon; L.nc++; }
+    L.comptes++; loc++; if (on) { L.enLigne++; enLigne++; } if (x && x.t > L.vu) L.vu = x.t;
+  });
+  return { lieux: Object.keys(lieux).map(function (k) {
+    var L = lieux[k];
+    return { pays: L.pays, ville: L.ville, region: L.region, lat: L.nc ? Math.round(L.la / L.nc * 100) / 100 : null, lon: L.nc ? Math.round(L.lo / L.nc * 100) / 100 : null, comptes: L.comptes, enLigne: L.enLigne, vu: L.vu };
+  }), comptes: Object.keys(comptes).length, localises: loc, enLigne: enLigne, maj: now };
+}
+
 function maj14_() {
   var c = CacheService.getScriptCache();
-  if (c.get('maj24')) return;
+  if (c.get('maj26')) return;
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   ['Messages', 'Notifications', 'Publications', 'Aimes', 'Commentaires'].forEach(function (n) { onglet_(ss, n, false); });
+  var cp = ss.getSheetByName('Comptes');
+  if (cp && String(cp.getRange(1, 15).getValue()) !== 'Pays') cp.getRange(1, 15).setValue('Pays').setFontWeight('bold').setFontStyle('normal').setBackground('#360617').setFontColor('#FFFFFF');
   reglagesFeuille_();
-  c.put('maj24', '1', 21600);
+  c.put('maj26', '1', 21600);
 }
 
 /* =====================================================================

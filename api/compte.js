@@ -12,7 +12,7 @@
 'use strict';
 const crypto = require('crypto');
 
-const VERSION = '2';
+const VERSION = '3';
 const JOUR = 86400000;
 const DUREE_SESSION = 6 * 60 * 1000;          /* même durée que le serveur Apps Script */
 const CORPS_MAX = 64 * 1024;                  /* requêtes de compte : quelques centaines d'octets */
@@ -204,17 +204,17 @@ function journal(mail, action, detail, ok) { return { onglet: 'Journal', ajout: 
 
 /* Ligne d'un compte : numéro gardé en mémoire, revérifié à chaque lecture */
 const lignes = new Map();
-function complet(v) { v = (v || []).slice(0, 14); while (v.length < 14) v.push(''); return v; }
+function complet(v) { v = (v || []).slice(0, 15); while (v.length < 15) v.push(''); return v; }
 async function compte(c, mail) {
   let n = lignes.get(mail);
-  if (n) { const r = (await lire(c, ['Comptes!A' + n + ':N' + n]))[0][0]; if (r && norm(r[2]) === mail) return { n: n, v: complet(r) }; }
+  if (n) { const r = (await lire(c, ['Comptes!A' + n + ':O' + n]))[0][0]; if (r && norm(r[2]) === mail) return { n: n, v: complet(r) }; }
   const col = (await lire(c, ['Comptes!C2:C']))[0];
   n = 0;
   for (let i = 0; i < col.length; i++) if (norm(col[i][0]) === mail) { n = i + 2; break; }
   if (!n) { lignes.delete(mail); return null; }
   if (lignes.size > 5000) lignes.clear();
   lignes.set(mail, n);
-  const r = (await lire(c, ['Comptes!A' + n + ':N' + n]))[0][0];
+  const r = (await lire(c, ['Comptes!A' + n + ':O' + n]))[0][0];
   return r && norm(r[2]) === mail ? { n: n, v: complet(r) } : null;
 }
 /* lectures partagées gardées une minute : abonnements, notifications, réglages */
@@ -314,6 +314,14 @@ async function prevenir(c, mail) {
    la ville et ses coordonnées arrondies sont gardés, jamais l'adresse IP ; une ligne par compte, remplacée à chaque
    activité (au plus toutes les 5 minutes). */
 const PRES = 'Présence';
+/* pays choisi à l'inscription (colonne O de l'onglet Comptes) : mêmes codes que la carte */
+const PAYS_OK = ' AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CU CV CW CY CYN CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GG GH GL GM GN GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SH SI SK SL SM SN SO SOL SR SS ST SV SX SY SZ TC TD TF TG TH TJ TL TM TN TO TR TT TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS XK YE ZA ZM ZW ';
+function paysOk(v) { v = String(v || '').trim().toUpperCase(); return /^[A-Z]{2,3}$/.test(v) && PAYS_OK.indexOf(' ' + v + ' ') >= 0 ? v : ''; }
+let entetePays = false;
+async function colonnePays(c) {
+  if (entetePays) return;
+  try { const h = (await lire(c, ['Comptes!O1']))[0]; if (!(h[0] && h[0][0])) await ecrire(c, [{ onglet: 'Comptes', ligne: 1, col: 15, vals: ['Pays'] }]); entetePays = true; } catch (e) { /* en-tête facultatif */ }
+}
 function geo(req) {
   const h = req.headers || {}, pays = String(h['x-vercel-ip-country'] || '').trim().toUpperCase();
   if (!/^[A-Z]{2}$/.test(pays)) return null;
@@ -347,22 +355,31 @@ async function presence(c, mail, g) {
 /* Administration : comptes regroupés par ville, sans aucune adresse e-mail ; « en ligne » = actif depuis moins de 10 minutes */
 async function carte(c, me) {
   if (!(await droits(c, me.mail)).admin) return { error: 'Accès refusé' };
-  const m = await onglets(c), comptes = new Set();
-  (await lire(c, ['Comptes!C2:C']))[0].forEach(function (r) { const e = norm(r && r[0]); if (e) comptes.add(e); });
+  const m = await onglets(c), comptes = new Set(), declare = {};
+  const cols = await lire(c, ['Comptes!C2:C', 'Comptes!O2:O']);
+  cols[0].forEach(function (r, i) { const e = norm(r && r[0]); if (!e) return; comptes.add(e); const p = paysOk(cols[1][i] && cols[1][i][0]); if (p) declare[e] = p; });
   let rows = [];
   if (m.ids[PRES] != null) { try { rows = (await lire(c, ["'" + PRES + "'!A2:G"]))[0]; } catch (e) { rows = []; } }
-  const der = {}, now = Date.now();
+  return regrouper(comptes, declare, rows.map(function (r) { return [r[0], r[1], r[2], r[3], r[4], r[5], deSerie(r[6], m.tz)]; }), Date.now());
+}
+/* Pays choisi à l'inscription prioritaire ; la ville vue par l'hébergeur n'est gardée que si elle est dans ce pays
+   (le Somaliland, pays choisi, correspond au code SO donné par l'hébergeur). « En ligne » = actif depuis moins de 10 minutes. */
+function regrouper(comptes, declare, rows, now) {
+  const der = {};
   rows.forEach(function (r) {
     const e = norm(r && r[0]); if (!comptes.has(e) || !/^[A-Z]{2}$/.test(String(r[1] || ''))) return;
-    const t = deSerie(r[6], m.tz);
+    const t = Number(r[6]) || 0;
     if (!der[e] || t > der[e].t) der[e] = { p: String(r[1]), reg: String(r[2] || ''), v: String(r[3] || ''), lat: r[4], lon: r[5], t: t };
   });
   const lieux = {}; let loc = 0, enLigne = 0;
-  Object.keys(der).forEach(function (e) {
-    const x = der[e], on = now - x.t < 10 * 60000, k = x.p + '|' + x.v.toLowerCase();
-    const L = lieux[k] || (lieux[k] = { pays: x.p, ville: x.v, region: x.reg, la: 0, lo: 0, nc: 0, comptes: 0, enLigne: 0, vu: 0 });
-    if (typeof x.lat === 'number' && typeof x.lon === 'number' && (x.lat || x.lon)) { L.la += x.lat; L.lo += x.lon; L.nc++; }
-    L.comptes++; loc++; if (on) { L.enLigne++; enLigne++; } if (x.t > L.vu) L.vu = x.t;
+  comptes.forEach(function (e) {
+    const x = der[e], d = declare[e];
+    if (!x && !d) return;
+    const ville = x && (!d || d === x.p || (d === 'SOL' && x.p === 'SO'));
+    const on = !!x && now - x.t < 10 * 60000, k = ville ? (d || x.p) + '|' + x.v.toLowerCase() : d + '|';
+    const L = lieux[k] || (lieux[k] = { pays: ville ? (d || x.p) : d, ville: ville ? x.v : '', region: ville ? x.reg : '', la: 0, lo: 0, nc: 0, comptes: 0, enLigne: 0, vu: 0 });
+    if (ville && typeof x.lat === 'number' && typeof x.lon === 'number' && (x.lat || x.lon)) { L.la += x.lat; L.lo += x.lon; L.nc++; }
+    L.comptes++; loc++; if (on) { L.enLigne++; enLigne++; } if (x && x.t > L.vu) L.vu = x.t;
   });
   return { lieux: Object.keys(lieux).map(function (k) {
     const L = lieux[k];
@@ -443,8 +460,9 @@ async function inscription(c, r, ip) {
     await ecrire(c, [journal(mail, 'Inscription', 'adresse déjà inscrite', false)]);
     return { pending: true, email: mail, ticket: ticket(c, mail) };
   }
-  const sel = crypto.randomUUID(), jeton = aleatoire();
-  await ecrire(c, [{ onglet: 'Comptes', ajout: true, vals: [crypto.randomUUID(), nom, mail, new Date(), '', sel, empreinte2(c, mdp, sel), '', '', 0, 'en attente', cle(jeton) + '|' + (Date.now() + 48 * 3600 * 1000)] },
+  const sel = crypto.randomUUID(), jeton = aleatoire(), pays = paysOk(r.pays);
+  if (pays) await colonnePays(c);
+  await ecrire(c, [{ onglet: 'Comptes', ajout: true, vals: [crypto.randomUUID(), nom, mail, new Date(), '', sel, empreinte2(c, mdp, sel), '', '', 0, 'en attente', cle(jeton) + '|' + (Date.now() + 48 * 3600 * 1000), '', '', pays] },
     journal(mail, 'Inscription', 'en attente de confirmation', true)]);
   lignes.delete(mail);
   await mailConfirmation(c, mail, nom, jeton);

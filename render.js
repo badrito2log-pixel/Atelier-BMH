@@ -428,7 +428,7 @@
     vitree: ['#DBEAFE', '#1D4ED8'], sol: ['#F3F4F6', '#9CA3AF'], porte2: ['#FFFFFF', '#374151'], coulissante: ['#FFFFFF', '#374151'], ouverture: ['#FFFFFF', '#374151'],
     pieton: ['#DCFCE7', '#15803D'], danger: ['#FEF3C7', '#B45309'], rayonnage: ['#E5E7EB', '#475569'], bac: ['#FDE68A', '#B45309'], casier: ['#CBD5E1', '#334155'],
     gerbeur: ['#F28C1A', '#1F2937'], presse: ['#94A3B8', '#1E293B'], tour: ['#CBD5E1', '#334155'], chaise: ['#475569', '#1F2937'], ria: ['#DC2626', '#7F1D1D'],
-    douche: ['#22C55E', '#14532D'], barriere: ['#F5B30F', '#1F2937'], poubelle: ['#16A34A', '#14532D']
+    douche: ['#22C55E', '#14532D'], barriere: ['#F5B30F', '#1F2937'], poubelle: ['#16A34A', '#14532D'], route: ['#5C5F63', '#FFFFFF'], parking: ['#5C5F63', '#FFFFFF']
   };
   /* Surface d'un polygone (sol d'une pièce), en m² */
   function polyArea(el) {
@@ -441,7 +441,7 @@
   /* Style « architecte » : murs pleins, menuiseries et mobilier au trait, noms et surfaces au centre des pièces */
   const INK = '#1F2937';
   const ARCHI_SOL = { parquet: '#F7F0E6', carrelage: '#EEF2F5', beton: '#F3F4F6', resine: '#F1F5F9', herbe: '#E7F1DE', paves: '#EFEBE6', gravier: '#F1EFEA', enrobe: '#E8E9EB' };
-  const ARCHI_KEEP = { zone: 1, allee: 1, pieton: 1, danger: 1, quai: 1, sol: 1 };
+  const ARCHI_KEEP = { zone: 1, allee: 1, pieton: 1, danger: 1, quai: 1, sol: 1, route: 1, parking: 1 };
   /* Point d'étiquette d'une pièce : centre de gravité, ou point intérieur le plus dégagé (pièce en L, en U…) */
   function inPoly(P, x, y) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; } return c; }
   function edgeDist(P, x, y) {
@@ -544,6 +544,16 @@
         o += hor ? ln(x, y, x + w, y, s, 4, da) + ln(x, y + h, x + w, y + h, s, 4, da) : ln(x, y, x, y + h, s, 4, da) + ln(x + w, y, x + w, y + h, s, 4, da);
         o += lab((nm || 'Allée') + (dimOn ? ' · ' + m2(S / 100) + ' m' : ''), cx, cy, Math.min(fs, 30), '#7A5A00', true);
         return o;
+      }
+      case 'route': case 'parking': {
+        /* enrobé et marquages : voies, places et butées suivent la taille de l'objet */
+        const COL = { m: '#FFFFFF', b: '#C9CDD2', s: '#D6D3D1' };
+        o += rect(x, y, w, h, 0, ' fill="' + f + '"');
+        AL.voirieParts(t, L, S).forEach(function (q) {
+          const a = q.k === 's' ? ' stroke="#9CA3AF" stroke-width="1.5"' : '';
+          o += hor ? rect(x + q.u, y + q.v, q.du, q.dv, q.k === 's' ? 3 : 0, ' fill="' + COL[q.k] + '"' + a) : rect(x + q.v, y + q.u, q.dv, q.du, q.k === 's' ? 3 : 0, ' fill="' + COL[q.k] + '"' + a);
+        });
+        return nm ? o + '<g stroke="#1F2937" stroke-width="' + r1(Math.max(2, fs * 0.22)) + '" stroke-linejoin="round" paint-order="stroke">' + lab(nm, cx, cy, Math.min(fs, 34), '#FFFFFF', true) + '</g>' : o;
       }
       case 'porte': case 'porte2': case 'coulissante': case 'ouverture': {
         if (t !== 'porte' || h <= w * 0.6) {

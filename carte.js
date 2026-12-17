@@ -1,6 +1,6 @@
 /* Atelier BMH — carte des utilisateurs (administration)
-   Villes d'où les comptes se connectent (position approximative fournie par l'hébergeur d'après l'adresse IP,
-   jamais l'adresse elle-même) et comptes connectés en ce moment. Fond de carte : monde.js (projection Equal Earth).
+   Pays choisi à l'inscription, villes d'où les comptes se connectent (position approximative fournie par l'hébergeur
+   d'après l'adresse IP, jamais l'adresse elle-même) et comptes connectés en ce moment. Fond de carte : monde.js (projection Equal Earth).
    Zoom à la molette, au pincement, au double-clic ou par les boutons ; déplacement en faisant glisser.
    Auteur : MOULID HUSSEIN Badri — SNCF Réseau / EIV Bourgogne / Méthodes industrielles */
 (function (AL) {
@@ -24,6 +24,8 @@
   }
   function teinte(n) { let c = '#E8E2DB'; TEINTES.forEach(function (t) { if (n >= t[0]) c = t[1]; }); return c; }
   function drapeau(code, s) {
+    /* Somalie : pas de drapeau dans la bibliothèque, une banane à la place */
+    if (code === 'SO') return '<span class="cm-fl cm-banane" style="width:' + s + 'px;height:' + Math.round(s * 0.75) + 'px;font-size:' + Math.round(s * 0.72) + 'px" aria-hidden="true">🍌</span>';
     const i = AL.ICONS && AL.ICONS['flag' + code];
     if (!i) return '<span class="cm-fl vide" style="width:' + s + 'px;height:' + Math.round(s * 0.75) + 'px"></span>';
     return '<svg class="cm-fl" viewBox="4 11 56 42" width="' + s + '" height="' + Math.round(s * 0.75) + '" aria-hidden="true">' + i.svg + '</svg>';
@@ -48,13 +50,12 @@
           '<filter id="cmOmbre" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#360617" flood-opacity=".28"/></filter></defs>' +
           '<g class="cm-z"><path class="cm-mer" d="' + M.sphere + '" fill="url(#cmMer)"/><path class="cm-grat" d="' + M.grat + '"/><g class="cm-pays"></g></g>' +
           '<g class="cm-pts"></g><g class="cm-lbl"></g></svg>' +
-        '<div class="cm-mode" role="group" aria-label="Affichage"><button type="button" data-m="tous" class="on">Tous les comptes</button><button type="button" data-m="ligne"><i class="cm-pulse"></i><span>En ligne</span><b>0</b></button></div>' +
+        '<div class="cm-mode" role="group" aria-label="Affichage"><button type="button" data-m="tous" class="on">Tous les comptes</button><button type="button" data-m="ligne"><span>En ligne</span><b>0</b></button></div>' +
         '<div class="cm-zm"><button type="button" data-z="1" aria-label="Zoom avant" title="Zoom avant">' + AL.ui('plus', 16) + '</button><button type="button" data-z="-1" aria-label="Zoom arrière" title="Zoom arrière">' + AL.ui('minus', 16) + '</button><button type="button" data-z="0" aria-label="Recentrer" title="Recentrer">' + AL.ui('fit', 16) + '</button></div>' +
         '<div class="cm-leg"></div><div class="cm-tip" hidden></div>' +
-      '</div>' +
-      '<aside class="cm-side"><div class="cm-chf"></div><h4>Principales villes</h4><ol class="cm-top"></ol></aside></div>';
+      '</div></div>';
     const map = hote.querySelector('.cm-map'), svg = map.querySelector('svg'), gz = svg.querySelector('.cm-z'), gp = svg.querySelector('.cm-pays'), gpt = svg.querySelector('.cm-pts'), glb = svg.querySelector('.cm-lbl');
-    const tip = map.querySelector('.cm-tip'), leg = map.querySelector('.cm-leg'), side = hote.querySelector('.cm-side');
+    const tip = map.querySelector('.cm-tip'), leg = map.querySelector('.cm-leg');
     /* pays : tracés une fois, couleur selon le nombre de comptes */
     const frag = document.createDocumentFragment();
     M.pays.forEach(function (p, i) { frag.appendChild(el('path', { d: p.d, 'data-i': i, class: 'cm-p' })); });
@@ -80,7 +81,8 @@
       const L = (Array.isArray(d.lieux) ? d.lieux : []).map(function (q) {
         const o = { ville: String(q.ville || ''), code: String(q.pays || ''), n: Number(q.comptes) || 0, l: Number(q.enLigne) || 0, vu: Number(q.vu) || 0, x: 0, y: 0, pi: -1 };
         if (typeof q.lat === 'number' && typeof q.lon === 'number' && isFinite(q.lat) && isFinite(q.lon)) { const p = projette(M, q.lon, q.lat); o.x = p[0]; o.y = p[1]; o.pi = paysDe(o.x, o.y); }
-        if (o.pi < 0) { const i = M.pays.findIndex(function (p) { return p.c === o.code; }); if (i >= 0) { o.pi = i; if (!o.x && !o.y) { const b = M.pays[i].b; o.x = (b[0] + b[2]) / 2; o.y = (b[1] + b[3]) / 2; } } }
+        /* sans ville : rond au centre du pays (plus grand morceau du pays, pas le milieu de ses îles lointaines) */
+        if (o.pi < 0) { const i = M.pays.findIndex(function (p) { return p.c === o.code; }); if (i >= 0) { o.pi = i; if (!o.x && !o.y) { const P = M.pays[i], b = P.b; o.x = P.p ? P.p[0] : (b[0] + b[2]) / 2; o.y = P.p ? P.p[1] : (b[1] + b[3]) / 2; } } }
         o.pays = o.pi >= 0 ? M.pays[o.pi].n : nomPays(o.code);
         o.drap = o.pi >= 0 && M.pays[o.pi].c ? M.pays[o.pi].c : o.code;
         return o;
@@ -91,7 +93,7 @@
       L.forEach(function (o) { if (o.pi < 0) return; const p = S.pays[o.pi] || (S.pays[o.pi] = { n: 0, l: 0 }); p.n += o.n; p.l += o.l; });
       map.querySelector('[data-m="ligne"] b').textContent = nb(S.ligne);
       svg.setAttribute('aria-label', 'Carte : ' + nb(S.loc) + ' compte' + (S.loc > 1 ? 's' : '') + ' localisé' + (S.loc > 1 ? 's' : '') + ' dans ' + nb(Object.keys(S.pays).length) + ' pays, ' + nb(S.ligne) + ' en ligne');
-      colorier(); dessinerCote(); legende(); points();
+      colorier(); legende(); points();
     }
     function vus() { return S.mode === 'ligne' ? S.lieux.filter(function (o) { return o.l > 0; }) : S.lieux; }
     function val(o) { return S.mode === 'ligne' ? o.l : o.n; }
@@ -207,20 +209,6 @@
         glb.appendChild(lf);
       }
     }
-    /* ---------- colonne de droite ---------- */
-    function dessinerCote() {
-      const npays = Object.keys(S.pays).length;
-      side.querySelector('.cm-chf').innerHTML =
-        '<div class="cm-c vert"><span><i class="cm-pulse"></i>En ligne maintenant</span><b>' + nb(S.ligne) + '</b></div>' +
-        '<div class="cm-c"><span>Comptes localisés</span><b>' + nb(S.loc) + '<small> sur ' + nb(S.total) + '</small></b></div>' +
-        '<div class="cm-c"><span>Pays</span><b>' + nb(npays) + '</b></div>';
-      const l = vus().slice(0, 8), max = l.reduce(function (m, o) { return Math.max(m, val(o)); }, 1), ol = side.querySelector('.cm-top');
-      ol.innerHTML = l.length ? l.map(function (o) {
-        const i = S.lieux.indexOf(o);
-        return '<li><button type="button" data-v="' + i + '" class="' + (i === S.sel ? 'sel' : '') + '">' + drapeau(o.drap, 22) + '<span class="cm-tv"><b translate="no">' + esc(o.ville || o.pays) + '</b><small>' + esc(o.ville ? o.pays : '') + (o.l ? (o.ville ? ' · ' : '') + '<em>' + nb(o.l) + ' en ligne</em>' : '') + '</small></span>' +
-          '<span class="cm-tn">' + nb(val(o)) + '</span><i class="cm-bar" style="--p:' + Math.round(val(o) / max * 100) + '%"></i></button></li>';
-      }).join('') : '<li class="cm-vide">' + AL.ui('mapPin', 28) + '<span>' + (S.mode === 'ligne' ? 'Personne en ligne en ce moment' : 'Aucune position pour l’instant') + '</span></li>';
-    }
     /* ---------- bulle d'information ---------- */
     function montrer(html, X, Y) {
       const r = svg.getBoundingClientRect(), mr = map.getBoundingClientRect(), u = upx(), ox = (r.width * u - M.w) / 2, oy = (r.height * u - M.h) / 2;
@@ -306,31 +294,27 @@
     map.querySelector('.cm-zm').addEventListener('click', function (e) {
       const b = e.target.closest('[data-z]'); if (!b) return;
       const z = +b.dataset.z; cacher();
-      if (!z) { S.sel = -1; cadrer(boiteDe(principale(vus())), 550); dessinerCote(); } else zoomEn(z > 0 ? 1.8 : 1 / 1.8, M.w / 2, M.h / 2, 320);
+      if (!z) { S.sel = -1; cadrer(boiteDe(principale(vus())), 550); points(); } else zoomEn(z > 0 ? 1.8 : 1 / 1.8, M.w / 2, M.h / 2, 320);
     });
     map.querySelector('.cm-mode').addEventListener('click', function (e) {
       const b = e.target.closest('[data-m]'); if (!b || b.dataset.m === S.mode) return;
       S.mode = b.dataset.m; S.sel = -1; cacher();
       map.querySelectorAll('.cm-mode [data-m]').forEach(function (x) { x.classList.toggle('on', x === b); });
       map.classList.toggle('ligne', S.mode === 'ligne');
-      colorier(); legende(); dessinerCote(); points();
+      colorier(); legende(); points();
     });
     function choisir(i, depuisCarte) {
       const o = S.lieux[i]; if (!o) return;
-      S.sel = i; dessinerCote();
+      S.sel = i;
       const k = Math.max(S.k, Math.min(9, depuisCarte ? S.k * 1.8 : 7));
       vers({ k: k, tx: M.w / 2 - o.x * k, ty: M.h / 2 - o.y * k }, 650);
       setTimeout(function () { if (S.sel === i && hote.isConnected) montrer(bulleLieu(o), S.tx + o.x * S.k, S.ty + o.y * S.k - rayon(val(o), 1) * upx()); }, 680);
     }
-    side.addEventListener('click', function (e) { const b = e.target.closest('[data-v]'); if (b) choisir(+b.dataset.v, false); });
     let lr = 0;
     const ro = window.ResizeObserver ? new ResizeObserver(function () { cancelAnimationFrame(lr); lr = requestAnimationFrame(points); }) : null;
     if (ro) ro.observe(map);
-    /* drapeaux : chargés à part (gros fichier) ; liste redessinée quand ils arrivent */
-    if (AL.needFlags && !(AL.ICONS && AL.ICONS.flagFR)) {
-      AL.needFlags();
-      let n = 0; const t = setInterval(function () { n++; if ((AL.ICONS && AL.ICONS.flagFR) || n > 20 || !hote.isConnected) { clearInterval(t); if (hote.isConnected) dessinerCote(); } }, 600);
-    }
+    /* drapeaux des bulles d'information : chargés à part (gros fichier) */
+    if (AL.needFlags && !(AL.ICONS && AL.ICONS.flagFR)) AL.needFlags();
     charger(donnees);
     cadrer(boiteDe(principale(S.lieux)), 0, 5.5);
     return {

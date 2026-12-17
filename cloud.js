@@ -59,6 +59,16 @@
   function plain(m) { m = String(m || ''); return !m || m.length > 160 || TECH.test(m) ? INDISPO : m; }
   /* ---------- Serveur Node.js (Vercel) : comptes et e-mails ---------- */
   const NODE = '/api/compte', HS = 'atelier-lean-relais';
+  /* Pays proposés à l'inscription (mêmes codes que la carte de l'administration), noms en français, par ordre alphabétique */
+  const PAYS = 'AD AE AF AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CU CV CW CY CYN CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GG GH GL GM GN GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RO RS RU RW SA SB SC SD SE SG SH SI SK SL SM SN SO SOL SR SS ST SV SX SY SZ TC TD TF TG TH TJ TL TM TN TO TR TT TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS XK YE ZA ZM ZW'.split(' '), PAYS_NOMS = { SOL: 'Somaliland', CYN: 'Chypre du Nord', XK: 'Kosovo' };
+  let paysTries = null;
+  function listePays() {
+    if (paysTries) return paysTries;
+    let dn = null; try { dn = new Intl.DisplayNames(['fr'], { type: 'region' }); } catch (e) { dn = null; }
+    paysTries = PAYS.map(function (c) { let n = PAYS_NOMS[c] || ''; if (!n) { try { n = dn ? dn.of(c) : c; } catch (e) { n = c; } } return [c, n || c]; })
+      .sort(function (a, b) { return a[1].localeCompare(b[1], 'fr', { sensitivity: 'base' }); });
+    return paysTries;
+  }
   const NODE_ACTIONS = { signup: 1, login: 1, me: 1, confirmed: 1, resend: 1, forgot: 1, contact: 1, password: 1, logoutAll: 1, carte: 1 };
   let nodeHS = 0;
   try { nodeHS = Number(sessionStorage.getItem(HS)) || 0; } catch (e) { nodeHS = 0; }
@@ -219,11 +229,13 @@
           '<button type="button" class="login-link" data-lg="login">' + AL.ui('chevronLeft', 15) + 'Retour à la connexion</button></form>';
       }
       const up = mode === 'signup', rem = remembered(), mail = pre.email != null ? pre.email : (up ? '' : rem);
+      const pays = up ? '<label class="fld"><span>Pays</span><select name="pays" autocomplete="country" required><option value="">Choisissez votre pays</option>' +
+        listePays().map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === pre.pays ? ' selected' : '') + '>' + R.esc(p[1]) + '</option>'; }).join('') + '</select></label>' : '';
       return '<form class="login-card" data-mode="' + mode + '" novalidate>' +
         '<div class="seg login-seg"><button type="button" data-lg="login"' + (up ? '' : ' class="on"') + '>Se connecter</button><button type="button" data-lg="signup"' + (up ? ' class="on"' : '') + '>Créer un compte</button></div>' +
         note(msg) + (pre.unconfirmed ? '<button type="button" class="btn full" data-lg="resend">' + AL.ui('send', 15) + '<span>Renvoyer l’e-mail de confirmation</span></button>' : '') +
         (up ? '<label class="fld"><span>Nom et prénom</span><input name="name" autocomplete="name" value="' + R.esc(pre.name || '') + '" required></label>' : '') +
-        '<label class="fld"><span>E-mail</span><input name="email" type="email" autocomplete="' + (up ? 'email' : 'username') + '" value="' + R.esc(mail) + '" required></label>' +
+        '<label class="fld"><span>E-mail</span><input name="email" type="email" autocomplete="' + (up ? 'email' : 'username') + '" value="' + R.esc(mail) + '" required></label>' + pays +
         '<label class="fld"><span>Mot de passe</span><span class="pw"><input name="password" type="password" autocomplete="' + (up ? 'new-password' : 'current-password') + '" required maxlength="128"><button type="button" class="pw-eye" data-lg="eye" aria-label="Afficher le mot de passe">' + AL.ui('eye', 17) + '</button></span></label>' +
         (up ? rulesHTML('') : '<div class="login-row"><label class="chk"><input type="checkbox" name="remember"' + ((pre.remember != null ? pre.remember : !!rem) ? ' checked' : '') + '><span>Se souvenir de moi</span></label>' +
           '<button type="button" class="login-link" data-lg="forgot">Mot de passe oublié ?</button></div>') +
@@ -268,7 +280,7 @@
       if (k === 'resend') { resend(mode === 'wait' ? wait.email : vals().email, b); return; }
       const d = mode === 'wait' ? { email: wait.email } : vals();
       if (mode === 'wait') wait = null;
-      show(k, '', { email: d.email, name: d.name, remember: d.remember });
+      show(k, '', { email: d.email, name: d.name, pays: d.pays, remember: d.remember });
     };
     root.oninput = function (e) { if (e.target.name === 'password' && mode === 'signup') updRules(slot, e.target.value); };
     root.onsubmit = function (e) {
@@ -277,6 +289,7 @@
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email || '')) { show(mode, 'Adresse e-mail invalide', d); return; }
       if (mode !== 'forgot' && !d.password) { show(mode, 'Indiquez votre mot de passe', d); return; }
       if (mode === 'signup' && !d.name) { show(mode, 'Indiquez votre nom', d); return; }
+      if (mode === 'signup' && !d.pays) { show(mode, 'Choisissez votre pays', d); return; }
       if (mode === 'signup' && !C.pwOk(d.password)) { show(mode, 'Le mot de passe ne respecte pas les règles', d); return; }
       btn.disabled = true; btn.classList.add('busy');
       if (mode === 'forgot') {
@@ -284,10 +297,10 @@
         return;
       }
       if (mode === 'signup') {
-        api('signup', { name: d.name, email: d.email, password: d.password }).then(function (res) {
+        api('signup', { name: d.name, email: d.email, password: d.password, pays: d.pays }).then(function (res) {
           if (res.pending && res.ticket) startWait(res.email || d.email.toLowerCase(), res.ticket);
-          else show('signup', 'Inscription impossible pour le moment, réessayez plus tard', { email: d.email, name: d.name });
-        }, function (err) { const r = err.res || {}; show('signup', err.message, { email: d.email, name: d.name, unconfirmed: !!r.pending }); });
+          else show('signup', 'Inscription impossible pour le moment, réessayez plus tard', { email: d.email, name: d.name, pays: d.pays });
+        }, function (err) { const r = err.res || {}; show('signup', err.message, { email: d.email, name: d.name, pays: d.pays, unconfirmed: !!r.pending }); });
         return;
       }
       api('login', { email: d.email, password: d.password }).then(function (res) {

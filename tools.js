@@ -1101,6 +1101,7 @@
     portefenetre: { t: 'Porte-fenêtre', c: 'ouv', w: 140, h: 20, z: 215 }, baie: { t: 'Baie vitrée coulissante', c: 'ouv', w: 240, h: 20, z: 215 }, garage: { t: 'Porte de garage', c: 'ouv', w: 250, h: 20, z: 210, n: 'Garage' }, porterapide: { t: 'Porte rapide souple', c: 'ouv', w: 300, h: 30, z: 400 },
     zone: { t: 'Zone', c: 'sec', w: 600, h: 400, z: 0, n: 'Zone' }, allee: { t: 'Allée de circulation', c: 'sec', w: 1000, h: 320, z: 0, n: 'Allée' }, pieton: { t: 'Passage piétons', c: 'sec', w: 400, h: 120, z: 0 },
     danger: { t: 'Zone de danger', c: 'sec', w: 300, h: 300, z: 0, n: 'Danger' }, quai: { t: 'Quai de chargement', c: 'sec', w: 300, h: 250, z: 0, n: 'Quai' },
+    route: { t: 'Route', c: 'sec', w: 2000, h: 700, z: 0 }, parking: { t: 'Parking véhicules', c: 'sec', w: 1500, h: 1600, z: 0 },
     rack: { t: 'Rack à palettes (palettier)', c: 'sto', w: 270, h: 110, z: 600, n: 'Rack' }, rayonnage: { t: 'Rayonnage', c: 'sto', w: 200, h: 60, z: 200 }, palette: { t: 'Palette', c: 'sto', w: 120, h: 80, z: 150 },
     bac: { t: 'Bac de rétention', c: 'sto', w: 130, h: 85, z: 45 }, armoire: { t: 'Armoire', c: 'sto', w: 120, h: 60, z: 200 }, casier: { t: 'Vestiaires', c: 'sto', w: 120, h: 50, z: 180 },
     chariot: { t: 'Chariot élévateur', c: 'man', w: 340, h: 130, z: 220 }, chariotlat: { t: 'Chariot à prise latérale', c: 'man', w: 445, h: 146, z: 250 }, gerbeur: { t: 'Gerbeur', c: 'man', w: 210, h: 110, z: 220 }, transpalette: { t: 'Transpalette', c: 'man', w: 155, h: 56, z: 120 },
@@ -1116,7 +1117,42 @@
   AL.PLAN_TYPES = PLAN_TYPES; AL.PLAN_CATS = PLAN_CATS;
   AL.PLAN_WALL = { mur: 1, cloison: 1, vitree: 1 };
   AL.PLAN_OPEN = { porte: 1, porte2: 1, coulissante: 1, portail: 1, fenetre: 1, ouverture: 1, portefenetre: 1, baie: 1, garage: 1, porterapide: 1 };
-  AL.PLAN_FLOOR = { zone: 1, allee: 1, pieton: 1, danger: 1, quai: 1, sol: 1 };
+  AL.PLAN_FLOOR = { zone: 1, allee: 1, pieton: 1, danger: 1, quai: 1, sol: 1, route: 1, parking: 1 };
+  /* Routes et parkings : marquages calculés d'après la taille (comme les travées d'un rack), en cm.
+     u = le long de l'objet (grand côté), v = en travers ; k : m marquage blanc, b bordure, s butée de roue */
+  AL.voirieParts = function (type, L, S) {
+    const out = [], P = function (k, u, v, du, dv) { if (du > 0 && dv > 0) out.push({ k: k, u: u, v: v, du: du, dv: dv }); };
+    if (type === 'route') {
+      const b = S >= 300 ? 15 : 0, inner = S - 2 * b, n = Math.max(1, Math.round(inner / 350)), lw = 12;
+      if (b) { P('b', 0, 0, L, b); P('b', 0, S - b, L, b); }
+      if (S >= 400) { P('m', 0, b + 25, L, lw); P('m', 0, S - b - 25 - lw, L, lw); }
+      const tr = 300, pas = 750, d0 = (L % pas) / 2;
+      for (let i = 1; i < n; i++) {
+        const v = b + inner * i / n - lw / 2;
+        if (n >= 4 && n % 2 === 0 && i === n / 2) { P('m', 0, v - 10, L, lw); P('m', 0, v + 10, L, lw); continue; }
+        for (let u = d0; u < L; u += pas) P('m', u, v, Math.min(tr, L - u), lw);
+      }
+      return out;
+    }
+    /* parking : places de 2,50 m environ le long, rangées de 5 m et allées d'au moins 5 m en travers */
+    const n = Math.max(1, Math.round(L / 250)), sw = L / n, lw = 12, rows = [];
+    const cl = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+    if (S < 800) rows.push([0, S, 0]);
+    else if (S < 1350) { const r = cl(S * 0.42, 450, 550); rows.push([0, r, 0]); }
+    else {
+      let m = Math.max(1, Math.round(S / 1600));
+      while (m > 1 && S / m - 2 * cl(S / m * 5 / 16, 450, 550) < 500) m--;
+      const Hm = S / m, r = cl(Hm * 5 / 16, 450, 550);
+      for (let k = 0; k < m; k++) { rows.push([k * Hm, r, 0]); rows.push([k * Hm + Hm - r, r, 1]); }
+    }
+    rows.forEach(function (q) {
+      const v0 = q[0], d = q[1], bas = q[2];   /* bas : le fond de la place est en bas (allée au-dessus) */
+      P('m', 0, bas ? v0 + d - lw : v0, L, lw);
+      for (let i = 0; i <= n; i++) P('m', Math.max(0, Math.min(L - lw, i * sw - lw / 2)), v0, lw, d);
+      if (d >= 400) { const ws = Math.min(180, sw * 0.7); for (let i = 0; i < n; i++) P('s', i * sw + (sw - ws) / 2, bas ? v0 + d - 75 : v0 + 60, ws, 15); }
+    });
+    return out;
+  };
   /* Hauteur (3D) et hauteur du bas, en cm */
   AL.planZ = function (el) { return el.hz != null ? el.hz : ((PLAN_TYPES[el.ptype] || {}).z != null ? PLAN_TYPES[el.ptype].z : 100); };
   AL.planA = function (el) { return el.alt != null ? el.alt : ((PLAN_TYPES[el.ptype] || {}).a || 0); };

@@ -544,7 +544,7 @@
     cats.forEach(function (c) { Object.keys(T).forEach(function (k) { if (T[k].c === c && !T[k].hide) out.push({ kind: 'pl', key: k, name: T[k].t, sec: lab[c] }); }); });
     return out;
   }
-  const THUMB = new Map(), TSIZE = { mur: [260, 26], cloison: [260, 14], vitree: [260, 14], allee: [400, 220], camion: [700, 130], convoyeur: [360, 80], rack: [300, 110], sol: [300, 200], zone: [300, 200], danger: [260, 260], quai: [260, 220], pieton: [300, 150], barriere: [260, 24] };
+  const THUMB = new Map(), TSIZE = { mur: [260, 26], cloison: [260, 14], vitree: [260, 14], allee: [400, 220], camion: [700, 130], convoyeur: [360, 80], rack: [300, 110], sol: [300, 200], zone: [300, 200], danger: [260, 260], quai: [260, 220], pieton: [300, 150], barriere: [260, 24], route: [1000, 700], parking: [1500, 1400] };
   /* Vignette : l'objet dessiné vu de dessus, comme sur le plan */
   function plThumb(k) {
     if (AL.MODELS && AL.MODELS[k]) return AL.modelIso(k, 56);
@@ -2905,7 +2905,7 @@
     const el = k === 'sol' ? AL.planFloor([{ x: 0, y: 0 }, { x: 600, y: 0 }, { x: 600, y: 400 }, { x: 0, y: 400 }]) : AL.mk.plan(k, 0, 0);
     E.placeNew(el, at);
     let ch = false;
-    if (AL.PLAN_FLOOR[k]) { const els = E.board.elements, i = els.indexOf(el); els.splice(i, 1); els.splice(Math.min(floorIndex(), els.length), 0, el); ch = true; }
+    if (AL.PLAN_FLOOR[k] || k === 'voie') { const els = E.board.elements, i = els.indexOf(el); els.splice(i, 1); els.splice(Math.min(floorIndex(), els.length), 0, el); ch = true; }
     if (snapOpening(el)) ch = true;
     if (poser([el])) ch = true;
     if (STAIRS[k] && escalierAjuste(el, AL.planCur(E.board))) ch = true;

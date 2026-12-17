@@ -211,7 +211,7 @@
   }
 
   /* ---------- Sols et secteurs ---------- */
-  const FLOOR_Y = { sol: 0.004, quai: 0.008, zone: 0.012, allee: 0.016, pieton: 0.02, danger: 0.02 };
+  const FLOOR_Y = { sol: 0.004, route: 0.006, parking: 0.007, quai: 0.008, zone: 0.012, allee: 0.016, pieton: 0.02, danger: 0.02 };
   /* trémies : le sol d'un étage s'ouvre au-dessus des escaliers de l'étage d'en dessous */
   const STAIR = { escalier: 1, escquart: 1, eschel: 1 };
   function tremies(el) {
@@ -247,6 +247,14 @@
       if (hor) { b.box(0, y, -D / 2 + lw / 2, W, 0.004, lw, yel).box(0, y, D / 2 - lw / 2, W, 0.004, lw, yel); }
       else { b.box(-W / 2 + lw / 2, y, 0, lw, 0.004, D, yel).box(W / 2 - lw / 2, y, 0, lw, 0.004, D, yel); }
       for (let t = -L / 2 + 1; t < L / 2 - 0.6; t += 2.5) { if (hor) b.box(t + 0.6, y, 0, 1.2, 0.004, 0.08, mat('#FFFFFF', { r: 0.6 })); else b.box(0, y, t + 0.6, 0.08, 0.004, 1.2, mat('#FFFFFF', { r: 0.6 })); }
+    } else if (el.ptype === 'route' || el.ptype === 'parking') {
+      /* enrobé, bordures en béton, marquages et butées de roue (même calcul que la vue de dessus) */
+      b.box(0, y - 0.004, 0, W, 0.004, D, WEB ? mat(el.fill || '#8E9196', { r: 0.9, tx: 'enrobe', tc: 1 }) : mat(el.fill || '#5C5F63', { r: 0.95 }));
+      const hor = W >= D, L = Math.max(W, D), S = Math.min(W, D), M = { m: mat('#F8FAFC', { r: 0.55 }), b: mat('#C9C5BE', { r: 0.9 }), s: mat('#BDB8B0', { r: 0.9 }) }, HT = { m: 0.003, b: 0.12, s: 0.1 };
+      AL.voirieParts(el.ptype, L * 100, S * 100).forEach(function (q) {
+        const u = (q.u + q.du / 2) / 100 - L / 2, v = (q.v + q.dv / 2) / 100 - S / 2, du = q.du / 100, dv = q.dv / 100;
+        if (hor) b.box(u, y, v, du, HT[q.k], dv, M[q.k]); else b.box(v, y, u, dv, HT[q.k], du, M[q.k]);
+      });
     } else if (el.ptype === 'pieton') {
       b.box(0, y - 0.004, 0, W, 0.004, D, mat('#4ADE80', { r: 0.9, op: 0.55 }));
       const L = Math.max(W, D), n = Math.max(2, Math.round(L / 0.5)), sp = L / n, wht = mat('#FFFFFF', { r: 0.6 });
@@ -1122,7 +1130,7 @@
         x.save(); x.translate(ox + (el.x + el.w / 2) / 100 * k, oz + (el.y + el.h / 2) / 100 * k); x.rotate((el.rot || 0) * D2R);
         const ww = el.w / 100 * k, hh = el.h / 100 * k;
         if (t === 'sol') x.fillStyle = '#EEF1F4';
-        else if (AL.PLAN_FLOOR[t]) x.fillStyle = t === 'allee' ? '#F4E3A3' : 'rgba(31,111,229,0.12)';
+        else if (AL.PLAN_FLOOR[t]) x.fillStyle = t === 'allee' ? '#F4E3A3' : t === 'route' || t === 'parking' ? '#8A8D91' : 'rgba(31,111,229,0.12)';
         else if (AL.PLAN_WALL[t]) x.fillStyle = '#374151';
         else if (AL.PLAN_OPEN[t]) x.fillStyle = '#FFFFFF';
         else x.fillStyle = cat === 'ope' ? 'rgba(0,0,0,0)' : '#9CA3AF';

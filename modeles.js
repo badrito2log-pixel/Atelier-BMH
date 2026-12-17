@@ -690,11 +690,18 @@
     });
     if (o.load) for (let i = 0; i < 6; i++) b.box(0, 1.2 + Math.floor(i / 3) * 0.17, -0.6 + (i % 3) * 0.6, W - 1.6, 0.17, 0.08, 'acier');
   }, { col: '#7C2D12', load: true, n: 'Wagon' });
-  def('voie', 'Voie ferrée', 'tra', 1000, 260, 20, function (b, W, D, H) {
-    b.box(0, 0, 0, W, 0.06, D, 'ballast');
-    const n = Math.max(1, Math.round(W / 0.6));
-    for (let i = 0; i < n; i++) b.box(-W / 2 + (i + 0.5) * W / n, 0.06, 0, 0.26, 0.06, Math.min(2.4, D - 0.1), 'beton');
-    [-0.7175, 0.7175].forEach(function (z) { b.box(0, 0.12, z, W, 0.02, 0.15, 'acier').box(0, 0.14, z, W, 0.12, 0.04, 'acier').box(0, 0.26, z, W, 0.03, 0.07, 'chrome'); });
+  /* voie ferrée : traverses tous les 60 cm sur toute la longueur, une voie de plus tous les 4,50 m de largeur (entraxe) */
+  def('voie', 'Voie ferrée', 'sec', 1000, 260, 20, function (b, W0, D0) {
+    long(b, W0, D0, function (W, D) {
+      const nv = Math.max(1, 1 + Math.floor((D - 2.6) / 4.5 + 1e-6)), ns = Math.max(1, Math.round(W / 0.6)), lt = Math.min(2.6, D - 0.1);
+      b.box(0, 0, 0, W, 0.04, D, 'ballast');
+      for (let v = 0; v < nv; v++) {
+        const zc = (v - (nv - 1) / 2) * 4.5;
+        b.box(0, 0.04, zc, W, 0.06, Math.min(D, 3.1), 'ballast');
+        for (let i = 0; i < ns; i++) b.box(-W / 2 + (i + 0.5) * W / ns, 0.1, zc, 0.26, 0.06, lt, 'beton');
+        [-0.7175, 0.7175].forEach(function (z) { b.box(0, 0.16, zc + z, W, 0.02, 0.15, 'acier').box(0, 0.18, zc + z, W, 0.12, 0.04, 'acier').box(0, 0.3, zc + z, W, 0.03, 0.07, 'chrome'); });
+      }
+    });
   }, { flat: 1, nd: 1 });
 
   /* Machines de production */
@@ -1096,6 +1103,27 @@
       const cards = [LM('#C8A27A', { r: 0.9 }), LM('#B98E61', { r: 0.9 }), LM('#D7B993', { r: 0.9 })];
       for (let i = 0; i <= nb; i++) { const x = Math.max(-L / 2 + 0.04, Math.min(L / 2 - 0.04, -L / 2 + i * bl)); [-1, 1].forEach(function (s) { b.box(x, 0, s * (S / 2 - 0.04), 0.08, H, 0.08, up); }); for (let k = 1; k <= 3; k++) b.box(x, k * H / 3.4, 0, 0.03, 0.03, S - 0.1, up); }
       for (let j = 1; j < n; j++) for (let i = 0; i < nb; i++) [-1, 1].forEach(function (s) { b.box(-L / 2 + (i + 0.5) * bl, j * gp, s * (S / 2 - 0.04), bl - 0.08, 0.12, 0.05, bm); });
+      /* protections posées d'office et recalculées avec le rack : protège-montant jaune au pied de chaque montant (côtés allées),
+         protection d'extrémité à chaque bout de la rangée */
+      const pj = LM(LC.yel, { r: 0.55, m: 0.1 }), pn = LM(LC.black, { r: 0.6 });
+      for (let i = 0; i <= nb; i++) {
+        const x = Math.max(-L / 2 + 0.04, Math.min(L / 2 - 0.04, -L / 2 + i * bl));
+        [-1, 1].forEach(function (s) {
+          const zf = s * (S / 2 + 0.02);
+          b.box(x, 0, zf, 0.17, 0.4, 0.04, pj);
+          [-1, 1].forEach(function (t) { b.box(x + t * 0.08, 0, s * (S / 2 - 0.03), 0.012, 0.4, 0.1, pj); });
+          [0.1, 0.25].forEach(function (y) { b.box(x, y, zf, 0.172, 0.05, 0.042, pn); });
+        });
+      }
+      [-1, 1].forEach(function (s) {
+        const xe = s * (L / 2 + 0.16), de = S + 0.1;
+        [-1, 1].forEach(function (t) { b.box(xe, 0, t * (de / 2 - 0.05), 0.1, 0.42, 0.1, pj).box(xe, 0, t * (de / 2 - 0.05), 0.2, 0.012, 0.2, pj); });
+        [0.12, 0.3].forEach(function (y) {
+          b.box(xe, y, 0, 0.08, 0.1, de, pj);
+          const nr = Math.max(2, Math.round(de / 0.2));
+          for (let k = 1; k < nr; k += 2) b.box(xe, y, -de / 2 + (k + 0.5) * de / nr, 0.082, 0.102, de / nr, pn);
+        });
+      });
       /* emplacements : palette chargée (c), palette vide (v) ou libre (0) ; en 3D, vraies palettes en bois et cartons comme au sol */
       rackLay(L, S, H, o).forEach(function (p) {
         if (!o.riche) { b.box(p.x, p.y, 0, 0.8, 0.144, p.d, wd); if (p.st === 'c') b.box(p.x, p.y + 0.144, 0, 0.76, p.h - 0.144, p.d - 0.04, cards[p.hs % 3]); return; }
