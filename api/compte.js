@@ -12,9 +12,11 @@
 'use strict';
 const crypto = require('crypto');
 
-const VERSION = '4';
+const VERSION = '5';
 const JOUR = 86400000;
-const DUREE_SESSION = 365 * JOUR;             /* même durée que le serveur Apps Script : session sans limite, jeton renouvelé à chaque ouverture du site */
+const DUREE_SESSION = 6 * 60 * 1000;          /* même durée que le serveur Apps Script : jeton court, renouvelé sans fin avec la clé de reconnexion */
+const DUREE_RECO = 365 * JOUR;                /* clé de reconnexion : un an, remplacée à chaque usage (on reste connecté tant qu'on ne se déconnecte pas) */
+const FIN_V54 = Date.UTC(2027, 11, 22);       /* jetons d'un an émis par la version 54 : encore acceptés, le temps de passer à la clé de reconnexion */
 const CORPS_MAX = 64 * 1024;                  /* requêtes de compte : quelques centaines d'octets */
 const ADMIN_DEFAUT = 'badri.moulidhussein@gmail.com';
 const CONTACT_DEFAUT = 'badri.moulidhussein@gmail.com';
@@ -100,7 +102,7 @@ function verifie(c, mdp, sel, stocke) {
 /* ---------- Jetons ---------- */
 function signe(c, s) { return b64ws(hmac(c.secret, Buffer.from(s, 'utf8'))); }
 function signeHex(c, s) { return hmac(c.secret, Buffer.from(s, 'utf8')).toString('hex'); }
-/* session : même format que le serveur Apps Script (valable un an, renouvelée à chaque ouverture du site) */
+/* session : même format que le serveur Apps Script (valable 6 minutes, renouvelée avec la clé de reconnexion) */
 function jetonSession(c, mail, sel, ep) {
   const p = mail + '|' + (Date.now() + DUREE_SESSION) + '|' + String(sel).slice(0, 8) + '|' + (Number(ep) || 0);
   return b64ws(Buffer.from(p, 'utf8')) + '.' + signe(c, p);
@@ -111,8 +113,23 @@ function lireSession(c, token) {
   const payload = Buffer.from(p[0].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
   if (!egal(signe(c, payload), p[1])) return null;
   const q = payload.split('|'), fin = Number(q[1]);
-  if (q.length !== 4 || !(fin >= Date.now()) || fin - Date.now() > DUREE_SESSION + 60000) return null;
+  if (q.length !== 4 || !(fin >= Date.now()) || (fin - Date.now() > DUREE_SESSION + 60000 && fin > FIN_V54)) return null;
   return { mail: norm(q[0]), sel8: q[2], ep: q[3] };
+}
+/* clé de reconnexion : redonne un jeton de session sans mot de passe ; refusée après un changement de mot de passe
+   ou « déconnecter tous les appareils » ; jamais acceptée comme jeton de session (5 champs, préfixe « reco ») */
+function jetonReco(c, mail, sel, ep) {
+  const p = 'reco|' + mail + '|' + (Date.now() + DUREE_RECO) + '|' + String(sel).slice(0, 8) + '|' + (Number(ep) || 0);
+  return b64ws(Buffer.from(p, 'utf8')) + '.' + signe(c, p);
+}
+function lireReco(c, token) {
+  const p = String(token || '').split('.');
+  if (p.length !== 2 || p[0].length > 400 || p[1].length > 100) return null;
+  const payload = Buffer.from(p[0].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8');
+  if (!egal(signe(c, payload), p[1])) return null;
+  const q = payload.split('|'), fin = Number(q[2]);
+  if (q.length !== 5 || q[0] !== 'reco' || !(fin >= Date.now()) || fin - Date.now() > DUREE_RECO + JOUR) return null;
+  return { mail: norm(q[1]), sel8: q[3], ep: q[4] };
 }
 /* ticket remis au navigateur qui vient de s'inscrire : lui seul peut demander si l'adresse est confirmée (6 heures) */
 function ticket(c, mail) { const fin = Date.now() + 6 * 3600 * 1000; return hex(mail) + '-' + fin + '-' + signeHex(c, 'ticket|' + mail + '|' + fin); }
@@ -508,7 +525,7 @@ async function connexion(c, r, ip, g) {
   if (String(v[6]).indexOf('v2$') !== 0) ops.unshift({ onglet: 'Comptes', ligne: a.n, col: 7, vals: [empreinte2(c, mdp, v[5])] }); /* ancienne empreinte mise à niveau */
   await ecrire(c, ops);
   await presence(c, mail, g);
-  return { token: jetonSession(c, mail, v[5], Number(v[9]) || 0), user: { name: String(v[1]), email: mail, poste: String(v[7] || ''), photo: String(v[8] || ''), uid: uid(c, mail) },
+  return { token: jetonSession(c, mail, v[5], Number(v[9]) || 0), refresh: jetonReco(c, mail, v[5], Number(v[9]) || 0), user: { name: String(v[1]), email: mail, poste: String(v[7] || ''), photo: String(v[8] || ''), uid: uid(c, mail) },
     abo: await droits(c, mail), notif: await nonLues(c, mail) };
 }
 /* compte connecté : jeton valable, mot de passe et sessions inchangés depuis */
@@ -520,7 +537,15 @@ async function moi(c, token) {
 }
 async function session(c, me, g) {
   await presence(c, me.mail, g);
-  return { user: await profil(c, me.mail, me.a.v), token: jetonSession(c, me.mail, me.sel, me.ep), abo: await droits(c, me.mail), notif: await nonLues(c, me.mail) };
+  return { user: await profil(c, me.mail, me.a.v), token: jetonSession(c, me.mail, me.sel, me.ep), refresh: jetonReco(c, me.mail, me.sel, me.ep), abo: await droits(c, me.mail), notif: await nonLues(c, me.mail) };
+}
+/* nouveau jeton de session à partir de la clé de reconnexion (session sans limite de durée) */
+async function renouveler(c, r, ip) {
+  if (!(await quota('reco_ip_' + ip, 300, 3600))) return { error: 'Trop de demandes, réessayez plus tard' };
+  const t = lireReco(c, r.refresh), a = t ? await compte(c, t.mail) : null;
+  if (!a || String(a.v[5]).slice(0, 8) !== t.sel8 || String(Number(a.v[9]) || 0) !== t.ep || a.v[10] === 'suspendu') return { error: 'Session expirée', auth: false, reco: false };
+  const ep = Number(a.v[9]) || 0;
+  return { token: jetonSession(c, t.mail, a.v[5], ep), refresh: jetonReco(c, t.mail, a.v[5], ep) };
 }
 async function motDePasse(c, me, r, ip) {
   const ancien = String(r.current || ''), mdp = String(r.password || '');
@@ -530,13 +555,13 @@ async function motDePasse(c, me, r, ip) {
   const sel = crypto.randomUUID();
   await ecrire(c, [{ onglet: 'Comptes', ligne: me.a.n, col: 6, vals: [sel, empreinte2(c, mdp, sel)] }, journal(me.mail, 'Changement de mot de passe', 'autres sessions fermées', true)]);
   await prevenir(c, me.mail);
-  return { token: jetonSession(c, me.mail, sel, me.ep) };
+  return { token: jetonSession(c, me.mail, sel, me.ep), refresh: jetonReco(c, me.mail, sel, me.ep) };
 }
 async function deconnexion(c, me) {
   const ep = me.ep + 1;
   await ecrire(c, [{ onglet: 'Comptes', ligne: me.a.n, col: 10, vals: [ep] }, journal(me.mail, 'Déconnexion de tous les appareils', '', true)]);
   await prevenir(c, me.mail);
-  return { token: jetonSession(c, me.mail, me.sel, ep) };
+  return { token: jetonSession(c, me.mail, me.sel, ep), refresh: jetonReco(c, me.mail, me.sel, ep) };
 }
 async function oubli(c, r, ip) {
   const mail = norm(r.email);
@@ -625,7 +650,7 @@ async function pageReinit(c, jeton) {
 }
 
 /* ---------- Point d'entrée Vercel ---------- */
-const ACTIONS = { signup: 1, login: 1, me: 1, confirmed: 1, resend: 1, forgot: 1, reinit: 1, contact: 1, password: 1, logoutAll: 1, carte: 1 };
+const ACTIONS = { signup: 1, login: 1, me: 1, confirmed: 1, resend: 1, forgot: 1, reinit: 1, contact: 1, password: 1, logoutAll: 1, carte: 1, renouveler: 1 };
 function ipDe(req) {
   const ip = String(req.headers['x-real-ip'] || String(req.headers['x-forwarded-for'] || '').split(',')[0] || (req.socket && req.socket.remoteAddress) || '').trim();
   return cle(ip || 'inconnue').slice(0, 22);
@@ -694,6 +719,7 @@ module.exports = async function (req, res) {
     else if (a === 'confirmed') out = await confirmee(c, r, ip);
     else if (a === 'reinit') out = await reinit(c, r, ip);
     else if (a === 'contact') out = await contact(c, r, ip);
+    else if (a === 'renouveler') out = await renouveler(c, r, ip);
     else {
       const me = await moi(c, r.token);
       if (!me) return json(res, 200, { error: 'Session expirée', auth: false });
@@ -712,4 +738,4 @@ module.exports = async function (req, res) {
   }
 };
 /* pour les essais automatiques seulement */
-module.exports._outils = { empreinte2: empreinte2, verifie: verifie, jetonSession: jetonSession, lireSession: lireSession, ticket: ticket, jetonReinit: jetonReinit, uid: uid, cle: cle, versSerie: versSerie, deSerie: deSerie };
+module.exports._outils = { empreinte2: empreinte2, verifie: verifie, jetonSession: jetonSession, lireSession: lireSession, jetonReco: jetonReco, lireReco: lireReco, ticket: ticket, jetonReinit: jetonReinit, uid: uid, cle: cle, versSerie: versSerie, deSerie: deSerie };

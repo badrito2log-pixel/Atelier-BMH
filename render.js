@@ -666,21 +666,6 @@
         o += vert ? rect(cx - tf * 0.75, cy - tw2 / 2, tf * 1.5, tw2, 4, ' fill="#FFFFFF" fill-opacity="0.9"') : rect(cx - tw2 / 2, cy - tf * 0.75, tw2, tf * 1.5, 4, ' fill="#FFFFFF" fill-opacity="0.9"');
         return o + lab(tx, cx, cy, tf, '#0F2A4A', true);
       }
-      case 'rack2': {
-        o += rect(x, y, w, h, 0, ' fill="' + f + '" stroke="' + s + '" stroke-width="3"');
-        const n = Math.max(1, Math.round(L / (el.bay || 270))), step = L / n, g2 = Math.min(S * 0.2, 20), s1 = (S - g2) / 2;
-        o += hor ? rect(x, cy - g2 / 2, w, g2, 0, ' fill="#FFFFFF" stroke="' + s + '" stroke-width="2"') : rect(cx - g2 / 2, y, g2, h, 0, ' fill="#FFFFFF" stroke="' + s + '" stroke-width="2"');
-        for (let i = 0; i < n; i++) {
-          const a = i * step;
-          if (i) o += hor ? ln(x + a, y, x + a, y + h, s, 2.5) : ln(x, y + a, x + w, y + a, s, 2.5);
-          [0, s1 + g2].forEach(function (off) {
-            o += hor ? ln(x + a, y + off, x + a + step, y + off + s1, '#9DB6D3', 1) + ln(x + a + step, y + off, x + a, y + off + s1, '#9DB6D3', 1) : ln(x + off, y + a, x + off + s1, y + a + step, '#9DB6D3', 1) + ln(x + off + s1, y + a, x + off, y + a + step, '#9DB6D3', 1);
-          });
-        }
-        const tx = (nm || 'Rack double') + (dimOn ? ' · ' + dims : ''), tf = Math.min(fs, 24), tw2 = tw(tx, tf, true) + 20;
-        o += vert ? rect(cx - tf * 0.75, cy - tw2 / 2, tf * 1.5, tw2, 4, ' fill="#FFFFFF" fill-opacity="0.9"') : rect(cx - tw2 / 2, cy - tf * 0.75, tw2, tf * 1.5, 4, ' fill="#FFFFFF" fill-opacity="0.9"');
-        return o + lab(tx, cx, cy, tf, '#0F2A4A', true);
-      }
       case 'palette':
         o += rect(x, y, w, h, 2, ' fill="' + f + '" stroke="' + s + '" stroke-width="2"');
         for (let i = 0; i < 5; i++) { const p = (i + 0.5) / 5; o += hor ? rect(x + w * p - w * 0.05, y + 4, w * 0.1, h - 8, 1, ' fill="#C89B67"') : rect(x + 4, y + h * p - h * 0.05, w - 8, h * 0.1, 1, ' fill="#C89B67"'); }

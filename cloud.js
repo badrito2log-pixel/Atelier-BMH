@@ -8,8 +8,8 @@
   const C = AL.cloud = { session: null };
   try { C.session = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { C.session = null; }
 
-  /* ---------- Session sans limite de durée : jeton renouvelé à chaque ouverture du site et toutes les 6 heures d'utilisation ---------- */
-  const RENOUV = 6 * 3600 * 1000;
+  /* ---------- Jeton et présence renouvelés chaque minute d'activité (sans limite de durée : voir la clé de reconnexion) ---------- */
+  const RENOUV = 60 * 1000;
   let lastRenew = Date.now();
   try { localStorage.removeItem('atelier-lean-activite'); } catch (e) { /* stockage indisponible */ }
   /* Page notée avant une déconnexion : on y revient après la reconnexion du même compte */
@@ -58,7 +58,7 @@
       .sort(function (a, b) { return a[1].localeCompare(b[1], 'fr', { sensitivity: 'base' }); });
     return paysTries;
   }
-  const NODE_ACTIONS = { signup: 1, login: 1, me: 1, confirmed: 1, resend: 1, forgot: 1, contact: 1, password: 1, logoutAll: 1, carte: 1 };
+  const NODE_ACTIONS = { signup: 1, login: 1, me: 1, confirmed: 1, resend: 1, forgot: 1, contact: 1, password: 1, logoutAll: 1, carte: 1, renouveler: 1 };
   let nodeHS = 0;
   try { nodeHS = Number(sessionStorage.getItem(HS)) || 0; } catch (e) { nodeHS = 0; }
   /* serveur Node.js sans réponse : le serveur Apps Script reprend la main pendant 3 minutes */
@@ -79,16 +79,55 @@
     if (!nodeOk(action)) return sendGas(body);
     return sendNode(body).then(function (res) { return res.relais ? sendGas(body) : res; }, function () { nodeDown(); return sendGas(body); });
   }
-  function api(action, o) {
-    const body = Object.assign({ action: action, token: C.session && C.session.token }, o || {});
-    return poster(action, JSON.stringify(body))
-      .then(function (res) {
-        if (res && res.notif != null && me() && C.onNotif) C.onNotif(Number(res.notif) || 0);
-        if (res && res.abo && me()) setAbo(res.abo);
-        if (res && res.auth === false && C.session) { stop(); setSession(null); AL.toast('Session expirée, reconnectez-vous', 'error'); }
-        if (res && res.error) { const er = new Error(plain(res.error)); er.res = res; er.code = res.error; throw er; }
-        return res;
-      });
+  /* ---------- Session sans limite de durée ----------
+     Le jeton de session dure 6 minutes ; la clé de reconnexion (un an, remplacée à chaque usage) en redonne un nouveau
+     sans rien demander, avant une requête si besoin et après un refus. On n'est déconnecté que si le serveur refuse
+     la clé elle-même (mot de passe changé, « déconnecter tous les appareils ») ou par « Se déconnecter ». */
+  const SANS_SESSION = { signup: 1, login: 1, confirmed: 1, resend: 1, forgot: 1, contact: 1, reinit: 1, renouveler: 1, fonds: 1, fond: 1 };
+  function finJeton(t) { try { return Number(atob(String(t || '').split('.')[0].replace(/-/g, '+').replace(/_/g, '/')).split('|')[1]) || 0; } catch (e) { return 0; } }
+  function prendJeton(res) {
+    if (!C.session || !res || typeof res.token !== 'string' || !res.token) return;
+    C.session.token = res.token; if (typeof res.refresh === 'string' && res.refresh) C.session.refresh = res.refresh;
+    try { localStorage.setItem(KEY, JSON.stringify(C.session)); } catch (e) { /* stockage indisponible */ }
+  }
+  let renP = null;
+  /* true : nouveau jeton ; 'non' : session refusée par le serveur ; false : pas de réponse utile (réseau, ancien serveur) */
+  function renouveler() {
+    const s = C.session; if (!s) return Promise.resolve('non');
+    if (renP) return renP;
+    const action = s.refresh ? 'renouveler' : 'me', body = s.refresh ? { action: action, refresh: s.refresh } : { action: action, token: s.token };
+    renP = poster(action, JSON.stringify(body)).then(function (res) {
+      if (C.session !== s) return false;
+      if (res && res.token) { prendJeton(res); return true; }
+      return res && res.auth === false && (action === 'me' || res.reco === false) ? 'non' : false;
+    }, function () { return false; }).then(function (v) { renP = null; return v; });
+    return renP;
+  }
+  function finSession() { if (!C.session) return; stop(); setSession(null); AL.toast('Session expirée, reconnectez-vous', 'error'); }
+  function api(action, o, encore) {
+    const sans = !!SANS_SESSION[action];
+    const avant = C.session && !sans && finJeton(C.session.token) < Date.now() + 45000 ? renouveler() : Promise.resolve(true);
+    return avant.then(function (v) {
+      if (v === 'non') { finSession(); return { error: 'Session expirée', auth: false }; }
+      const body = Object.assign({ action: action, token: C.session && C.session.token }, o || {});
+      return poster(action, JSON.stringify(body));
+    }).then(function (res) {
+      if (res && res.auth === false && C.session && !sans && !encore) {
+        return renouveler().then(function (v) {
+          if (v === true) return api(action, o, true);
+          if (v === 'non') finSession();
+          return traiter(action, res);
+        });
+      }
+      return traiter(action, res);
+    });
+  }
+  function traiter(action, res) {
+    if (res && res.notif != null && me() && C.onNotif) C.onNotif(Number(res.notif) || 0);
+    if (res && res.abo && me()) setAbo(res.abo);
+    if (res && res.token && me() && action !== 'login' && action !== 'signup') prendJeton(res);
+    if (res && res.error) { const er = new Error(plain(res.error)); er.res = res; er.code = res.error; throw er; }
+    return res;
   }
   /* Requête limitée à 30 secondes : jamais d'attente sans fin */
   function send(u, body, essais) {
@@ -155,7 +194,7 @@
     const now = Date.now();
     if (me() && now - lastRenew > RENOUV) {
       lastRenew = now;
-      api('me').then(function (res) { if (me() && res.token) { C.session.token = res.token; setSession(C.session); } }, function () { /* hors ligne */ });
+      api('me').then(function () { /* jeton et clé de reconnexion pris par api() */ }, function () { /* hors ligne */ });
     }
   }
   function sessionChanged() { window.dispatchEvent(new CustomEvent('al:session')); }
@@ -266,7 +305,7 @@
       api('login', { email: d.email, password: d.password }).then(function (res) {
         remember(d.remember ? res.user.email : '');
         lastRenew = Date.now();
-        setSession({ token: res.token, user: res.user, abo: res.abo || null });
+        setSession({ token: res.token, refresh: res.refresh || '', user: res.user, abo: res.abo || null });
         if (C.onNotif) C.onNotif(Number(res.notif) || 0);
         if (!res.user.photo) api('profile').then(function (r) { if (me()) { C.session.user = C.utilisateur(r.user); setSession(C.session); } }, function () { /* facultatif */ });
         C.syncing = C.sync(false);
@@ -375,7 +414,7 @@
       else if (k === 'logout') C.logout();
       else if (k === 'logoutAll') {
         b.classList.add('busy');
-        api('logoutAll').then(function (res) { b.classList.remove('busy'); C.session.token = res.token; setSession(C.session); AL.toast('Tous vos autres appareils sont déconnectés'); }, function (err) { b.classList.remove('busy'); AL.toast(err.message, 'error'); });
+        api('logoutAll').then(function (res) { b.classList.remove('busy'); C.session.token = res.token; if (res.refresh) C.session.refresh = res.refresh; setSession(C.session); AL.toast('Tous vos autres appareils sont déconnectés'); }, function (err) { b.classList.remove('busy'); AL.toast(err.message, 'error'); });
       }
     };
     root.oninput = function (e) { if (e.target.name === 'password') updRules(root, e.target.value); };
@@ -396,7 +435,7 @@
         if (v.password !== v.confirm) { AL.toast('Les deux mots de passe sont différents', 'error'); return; }
         btn.disabled = true; btn.classList.add('busy');
         api('password', { current: v.current, password: v.password }).then(function (res) {
-          done(); C.session.token = res.token; setSession(C.session); f.reset(); AL.toast('Mot de passe modifié');
+          done(); C.session.token = res.token; if (res.refresh) C.session.refresh = res.refresh; setSession(C.session); f.reset(); AL.toast('Mot de passe modifié');
         }, function (err) { done(); AL.toast(err.message, 'error'); });
       }
     };
@@ -647,7 +686,7 @@
       if (e.key !== KEY) return;
       let s2 = null; try { s2 = JSON.parse(e.newValue || 'null'); } catch (err) { s2 = null; }
       if (!s2) { if (C.session) { stop(); C.session = null; C.photos = {}; S.use(''); renderAccount(); window.dispatchEvent(new CustomEvent('al:session')); } }
-      else if (C.session && s2.user && C.session.user && s2.user.email === C.session.user.email) C.session.token = s2.token;
+      else if (C.session && s2.user && C.session.user && s2.user.email === C.session.user.email) { C.session.token = s2.token; if (s2.refresh) C.session.refresh = s2.refresh; }
     });
     if (me()) {
       /* Session vérifiée et renouvelée à chaque ouverture du site */

@@ -261,9 +261,9 @@ repartir de l'exemple ou d'un tableau vide.
   service, changement du mot de passe, déconnexion, déconnexion de tous les appareils.
   La photo de profil est enregistrée dès qu'elle est choisie et remplace les initiales
   en haut à droite, sur tous les appareils.
-- Session sans limite de durée (depuis la version 54) : on reste connecté, même après une
-  longue absence ou la fermeture du navigateur, jusqu'à « Se déconnecter », un changement
-  de mot de passe ou « Déconnecter tous mes appareils ».
+- Session sans limite de durée (depuis la version 55) : on reste connecté, en pleine
+  utilisation comme après une longue absence ou la fermeture du navigateur, jusqu'à
+  « Se déconnecter », un changement de mot de passe ou « Déconnecter tous mes appareils ».
 - Mot de passe : au moins 8 caractères avec une majuscule, une minuscule, un chiffre et
   un caractère spécial (les règles s'allument en vert pendant la saisie).
 - Mes projets : tous les tableaux classés par dossier, recherche, renommer, dupliquer,
@@ -557,6 +557,32 @@ Actualité :
 - Sous le nom de l'auteur : son titre et son entreprise.
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
+
+PLUS DE DÉCONNEXION EN COURS D'UTILISATION, TOITURE ET GALVANISATION DES RACKS ET CANTILEVERS
+(version 55, serveur Apps Script version 28, serveur Node.js version 5)
+- Correction : en version 54, le serveur Node.js (mis à jour seul) donnait des jetons d'un an
+  que le serveur Apps Script pas encore redéployé refusait : déconnexion en pleine
+  utilisation. Maintenant, le jeton de session dure 6 minutes (accepté par tous les
+  serveurs, anciens compris) et une clé de reconnexion d'un an, remplacée à chaque usage,
+  en redonne un nouveau sans rien demander : avant une requête si le jeton est périmé, et
+  après tout refus du serveur (la requête est refaite). On ne sort que par « Se
+  déconnecter », un changement de mot de passe ou « Déconnecter tous mes appareils » ; seul
+  un compte non utilisé pendant plus d'un an devra se reconnecter.
+  Fonctionne tout de suite, même avant le redéploiement du serveur Apps Script.
+  À METTRE À JOUR quand même : serveur-google-apps-script.gs (version 28) dans Apps Script,
+  puis Déployer > Gérer les déploiements > Modifier > Nouvelle version (le relais pourra
+  alors aussi renouveler la session quand Node.js ne répond pas).
+- Racks (simple et double) et cantilevers (simple et double face) : cases « Toiture » et
+  « Galvanisé » dans le panneau de droite. La toiture est adaptée à chaque objet et suit sa
+  taille : poteaux prolongés, chevrons, pannes et tôles nervurées en acier galvanisé, pente
+  de 10 %, débord de 60 cm sur les racks et de 50 cm devant les bras des cantilevers ;
+  simple pente (basse à l'arrière) sur le rack simple et le cantilever simple face, double
+  pente (faîtage au milieu) sur le rack double et le cantilever double face, jambes de force
+  sur les cantilevers. Cocher « Toiture » coche aussi « Galvanisé » (structure grise en
+  acier galvanisé au lieu de la peinture) ; « Galvanisé » se décoche seul si besoin.
+  Le bouton « Ajouter un toit », avec des racks ou cantilevers sélectionnés, leur met cette
+  toiture galvanisée au lieu d'un toit de bâtiment. En vue de dessus, la toiture est
+  dessinée en tirets pour laisser voir la structure.
 
 PORTAIL COULISSANT DANS LES CLÔTURES ET LES MURS, RACK DOUBLE, ROND-POINT, SESSION SANS LIMITE
 (version 54, serveur Apps Script version 27, serveur Node.js version 4)

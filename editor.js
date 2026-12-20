@@ -687,8 +687,12 @@
     else { el.hz = Math.max(60, Math.round(S / 2 * (big ? 0.08 : 0.45))); el.rev = big || k === 'toit1' ? 'bacacier' : 'tuiles'; }
     return el;
   }
+  /* Racks et cantilevers : toiture adaptée, posée sur leur structure (et galvanisée) */
+  const TOIT_RK = { rack: 1, rack2: 1, canti1: 1, canti2: 1 };
   E.addRoof = function () {
     if (E.readonly || E.guest) { guestAsk(); return; }
+    const rk = selected().filter(function (e) { return isPlan(e) && TOIT_RK[e.ptype] && !e.locked; });
+    if (rk.length) { E.pushHist(); rk.forEach(function (e) { e.toit = 1; e.galva = 1; }); E.changed(); E.renderProps(); return; }
     const r = roofFor(roofSrc(selected()), 'toit');
     if (!r) { E.placeNew(AL.mk.plan('toit', 0, 0)); return; }
     E.add(r); E.setTool('select');
@@ -3337,6 +3341,7 @@
           mes.push(['Quais', String(nq)], ['Surface au sol', M2(el.w * el.h / 10000)]);
         }
         if (AL.planLevels(E.board)) ex += F.sel('Étage', 'lvset', el.lv | 0, AL.planLevels(E.board).map(function (q, i) { return [i, AL.planLvName(E.board, i)]; }));
+        if (TOIT_RK[el.ptype]) ex += F.chk('Toiture', 'toit', !!el.toit) + F.chk('Galvanisé', 'galva', !!el.galva);
         if (el.ptype === 'palette') ex += F.chk('Palette chargée', 'load', el.load !== false);
         else if (d.load) ex += F.chk('Avec chargement', 'load', el.load !== false);
         return F.sec(el.zs ? 'Zone de sol' : d.t || 'Objet', (isW ? '' : F.txt('Nom', 'name', el.name, 'facultatif')) + '<div class="pp-grid">' + g + '</div>' + ex +
@@ -3432,6 +3437,8 @@
       if (k === 'ltPct') { el.lt = Math.max(0, Math.min(100, v === '' ? 50 : v)) / 100; return; }
       if (k === 'opacityPct') { el.opacity = Math.max(0.05, Math.min(1, (v === '' ? 100 : v) / 100)); return; }
       if (k === 'stroke' && el.type === 'link') { if (v !== 'none') el.color = v; return; }
+      if (el.type === 'widget' && el.kind === 'plan' && k === 'toit') { if (v) { el.toit = 1; el.galva = 1; } else delete el.toit; rerender = true; return; }
+      if (el.type === 'widget' && el.kind === 'plan' && k === 'galva') { if (v) el.galva = 1; else delete el.galva; return; }
       if (el.type === 'widget' && el.kind === 'plan' && planProp(el, k, v)) return;
       if ((k === 'mw' || k === 'mh') && el.type === 'widget') { if (v === '' || !(v > 0)) return; el[k === 'mw' ? 'w' : 'h'] = Math.max(5, Math.round(v * 100)); rerender = true; return; }
       if (k === 'iw' && el.type === 'image') { if (!(v > 0)) return; const r = el.h / el.w, cx = el.x + el.w / 2, cy = el.y + el.h / 2; el.w = Math.round(v * 100); el.h = Math.round(el.w * r); el.x = Math.round(cx - el.w / 2); el.y = Math.round(cy - el.h / 2); return; }

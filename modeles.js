@@ -409,15 +409,18 @@
   }, { lev: 4, load: true, n: 'Accumulation' });
   function canti(b, W, D, H, o, dbl) {
     const n = Math.max(2, Math.round(W / 1.3) + 1), L = o.lev, cz = dbl ? 0 : -D / 2 + 0.09, arm = dbl ? D / 2 - 0.12 : D - 0.22, sides = dbl ? [-1, 1] : [1], step = (H - 0.3) / L;
+    const mM = o.galva ? GALVA : 'main', mD = o.galva ? GALVA_D : 'mainD', posts = [];
     for (let i = 0; i < n; i++) {
       const x = -W / 2 + 0.08 + i * (W - 0.16) / (n - 1);
-      b.box(x, 0, cz, 0.16, H, 0.18, 'main');
+      b.box(x, 0, cz, 0.16, H, 0.18, mM); posts.push([x, cz, H]);
       sides.forEach(function (s) {
-        b.box(x, 0, cz + s * (arm / 2 + 0.09), 0.16, 0.16, arm, 'mainD');
-        for (let k = 1; k <= L; k++) { const y = 0.16 + k * step; b.seg(x, y + 0.06, cz + s * 0.09, x, y + 0.02, cz + s * (arm + 0.09), 0.08, 'main', 0.1); b.box(x, y + 0.04, cz + s * (arm + 0.07), 0.08, 0.1, 0.03, 'main'); }
+        b.box(x, 0, cz + s * (arm / 2 + 0.09), 0.16, 0.16, arm, mD);
+        for (let k = 1; k <= L; k++) { const y = 0.16 + k * step; b.seg(x, y + 0.06, cz + s * 0.09, x, y + 0.02, cz + s * (arm + 0.09), 0.08, mM, 0.1); b.box(x, y + 0.04, cz + s * (arm + 0.07), 0.08, 0.1, 0.03, mM); }
       });
-      if (i < n - 1) { const x1 = -W / 2 + 0.08 + (i + 1) * (W - 0.16) / (n - 1); b.seg(x + 0.08, 0.3, cz, x1 - 0.08, H - 0.3, cz, 0.04, 'mainD').seg(x + 0.08, H - 0.3, cz, x1 - 0.08, 0.3, cz, 0.04, 'mainD'); }
+      if (i < n - 1) { const x1 = -W / 2 + 0.08 + (i + 1) * (W - 0.16) / (n - 1); b.seg(x + 0.08, 0.3, cz, x1 - 0.08, H - 0.3, cz, 0.04, mD).seg(x + 0.08, H - 0.3, cz, x1 - 0.08, 0.3, cz, 0.04, mD); }
     }
+    /* toiture : bras de toiture en tête de colonne, au-dessus des bras de charge, débord de 50 cm */
+    if (o.toit) toitG(b, W - 0.16, dbl ? -(arm + 0.59) : cz - 0.3, cz + arm + 0.59, H + 0.2, dbl, posts, dbl ? [-1, 1] : [1]);
     if (!o.load) return;
     sides.forEach(function (s) {
       for (let k = 0; k <= L; k++) {
@@ -1110,6 +1113,34 @@
   /* ---------- Équipements historiques du plan (même rendu 3D qu'auparavant) ---------- */
   const LC = { dark: '#1F2937', black: '#111827', yel: '#F5B30F', ora: '#F28C1A', wood: '#C89B67', card: '#C8A27A', red: '#DC2626', green: '#16A34A', skin: '#E9BE9B' };
   function LM(c, o) { o = o || {}; return [c, o.r == null ? 0.78 : o.r, o.m || 0, o.op]; }
+  /* Acier galvanisé (structure, lisses) et toiture galvanisée (charpente, tôles nervurées) */
+  const GALVA = LM('#B8BCBF', { r: 0.34, m: 0.72 }), GALVA_D = LM('#A2A7AB', { r: 0.38, m: 0.7 }), TOIT_S = LM('#AFB4B8', { r: 0.36, m: 0.7 }), TOLE = LM('#CBCFD2', { r: 0.4, m: 0.62 });
+  const ROOFM = new Set([TOIT_S, TOLE]);
+  /* Toiture adaptée posée sur un rack ou un cantilever : simple pente (basse côté za) ou double pente (faîtage au milieu),
+     pente de 10 %, poteaux prolongés jusqu'à la charpente, chevrons, pannes et tôles nervurées ; tout suit la taille de l'objet.
+     posts : [x, z, haut du poteau existant] ; jf : jambes de force (cantilevers) */
+  function toitG(b, L, za, zb, y0, dbl, posts, jf) {
+    const P = 0.1, zm = (za + zb) / 2, yAt = dbl ? function (z) { return y0 + Math.min(z - za, zb - z) * P; } : function (z) { return y0 + (z - za) * P; };
+    const xs = [];
+    posts.forEach(function (p) {
+      const yt = yAt(p[1]) - 0.1;
+      if (yt > p[2] + 0.02) b.box(p[0], p[2], p[1], 0.08, yt - p[2], 0.08, TOIT_S);
+      if (xs.every(function (x) { return Math.abs(x - p[0]) > 0.05; })) xs.push(p[0]);
+      if (jf) jf.forEach(function (s) { const zt = p[1] + s * Math.min(1.2, Math.abs((s > 0 ? zb : za) - p[1]) * 0.45); b.seg(p[0], p[2] - 0.7, p[1], p[0], yAt(zt) - 0.1, zt, 0.06, TOIT_S); });
+    });
+    xs.forEach(function (x) {
+      if (dbl) b.seg(x, yAt(za) - 0.05, za, x, yAt(zm) - 0.05, zm, 0.06, TOIT_S, 0.1).seg(x, yAt(zm) - 0.05, zm, x, yAt(zb) - 0.05, zb, 0.06, TOIT_S, 0.1);
+      else b.seg(x, yAt(za) - 0.05, za, x, yAt(zb) - 0.05, zb, 0.06, TOIT_S, 0.1);
+    });
+    const np = Math.max(2, Math.round((zb - za) / 0.9));
+    for (let i = 0; i <= np; i++) { const z = za + 0.06 + i * (zb - za - 0.12) / np; b.box(0, yAt(z) - 0.02, z, L + 0.4, 0.05, 0.05, TOIT_S); }
+    const W = L + 0.5, nr = Math.max(4, Math.round(W / 0.25)), pans = dbl ? [[za, zm], [zm, zb]] : [[za, zb]];
+    pans.forEach(function (q) {
+      b.seg(0, yAt(q[0]) + 0.045, q[0], 0, yAt(q[1]) + 0.045, q[1], W, TOLE, 0.02);
+      for (let i = 0; i <= nr; i++) { const x = -W / 2 + 0.02 + i * (W - 0.04) / nr; b.seg(x, yAt(q[0]) + 0.065, q[0], x, yAt(q[1]) + 0.065, q[1], 0.035, TOLE, 0.025); }
+    });
+    if (dbl) b.seg(0, yAt(zm) + 0.08, zm, 0, yAt(zm) + 0.08, zm + 0.001, W, TOLE, 0.05).box(0, yAt(zm) + 0.04, zm, W, 0.06, 0.22, TOLE);
+  }
   function long(b, W, D, fn) { if (D > W) b.at(0, 0, -PI / 2, function () { fn(D, W); }); else fn(W, D); }
   const L0 = function (k, f, x) { const P0 = AL.PLAN_TYPES[k]; MODELS[k] = Object.assign({ t: P0.t, c: P0.c, w: P0.w, h: P0.h, z: P0.z, a: P0.a, n: P0.n, f: f }, x || {}); };
   /* Racks : un emplacement par palette (niveaux × travées × palettes par travée), dans le repère du rack (longueur en x) */
@@ -1138,7 +1169,7 @@
   function rackBays(L, o) { const nb = Math.max(1, Math.round(L * 100 / (o.bay || 270))); return { nb: nb, bl: L / nb }; }
   /* une rangée centrée en zc, de profondeur S : échelles, lisses et diagonales */
   function rackRun(b, L, S, H, o, zc) {
-    const y0 = rackBays(L, o), nb = y0.nb, bl = y0.bl, n = o.lev || Math.max(2, Math.round(H / 1.5)), gp = H / n, up = LM(o.col, { r: 0.5, m: 0.35 }), bm = LM(LC.ora, { r: 0.5, m: 0.3 });
+    const y0 = rackBays(L, o), nb = y0.nb, bl = y0.bl, n = o.lev || Math.max(2, Math.round(H / 1.5)), gp = H / n, up = o.galva ? GALVA : LM(o.col, { r: 0.5, m: 0.35 }), bm = o.galva ? GALVA_D : LM(LC.ora, { r: 0.5, m: 0.3 });
     for (let i = 0; i <= nb; i++) { const x = Math.max(-L / 2 + 0.04, Math.min(L / 2 - 0.04, -L / 2 + i * bl)); [-1, 1].forEach(function (s) { b.box(x, 0, zc + s * (S / 2 - 0.04), 0.08, H, 0.08, up); }); for (let k = 1; k <= 3; k++) b.box(x, k * H / 3.4, zc, 0.03, 0.03, S - 0.1, up); }
     for (let j = 1; j < n; j++) for (let i = 0; i < nb; i++) [-1, 1].forEach(function (s) { b.box(-L / 2 + (i + 0.5) * bl, j * gp, zc + s * (S / 2 - 0.04), bl - 0.08, 0.12, 0.05, bm); });
   }
@@ -1175,22 +1206,26 @@
       if (p.st === 'c') goods(b, p.x, p.y + 0.144, zc, p.w - 0.02, p.d - 0.04, p.h - 0.144);
     });
   }
+  /* poteaux d'une rangée de rack, pour la toiture */
+  function rackPosts(L, S, H, o, zc) { const y0 = rackBays(L, o), out = []; for (let i = 0; i <= y0.nb; i++) { const x = Math.max(-L / 2 + 0.04, Math.min(L / 2 - 0.04, -L / 2 + i * y0.bl)); [-1, 1].forEach(function (s) { out.push([x, zc + s * (S / 2 - 0.04), H]); }); } return out; }
   L0('rack', function (b, W0, D0, H, o) {
     long(b, W0, D0, function (L, S) {
       rackRun(b, L, S, H, o, 0);
       rackProt(b, L, o, [[S / 2, 1], [-S / 2, -1]], S);
       rackPals(b, L, S, H, o, 0);
+      if (o.toit) toitG(b, L, -S / 2 - 0.6, S / 2 + 0.6, H + 0.3, false, rackPosts(L, S, H, o, 0));
     });
   }, { col: '#1F4E79', old: '#DCE6F2' });
   L0('rack2', function (b, W0, D0, H, o) {
     long(b, W0, D0, function (L, S) {
-      const r = rack2Runs(S), y0 = rackBays(L, o), up = LM(o.col, { r: 0.5, m: 0.35 });
+      const r = rack2Runs(S), y0 = rackBays(L, o), up = o.galva ? GALVA : LM(o.col, { r: 0.5, m: 0.35 });
       [-1, 1].forEach(function (s) { rackRun(b, L, r.s1, H, o, s * r.zc); });
       /* entretoises dos à dos entre les montants des deux rangées */
       for (let i = 0; i <= y0.nb; i++) { const x = Math.max(-L / 2 + 0.04, Math.min(L / 2 - 0.04, -L / 2 + i * y0.bl)); [0.3, 0.6, 0.9].forEach(function (k) { b.box(x, k * H - 0.02, 0, 0.05, 0.04, RK2_VIDE + 0.08, up); }); }
       /* protège-montants seulement sur les deux faces extérieures (côtés allées) */
       rackProt(b, L, o, [[r.zc + r.s1 / 2, 1], [-(r.zc + r.s1 / 2), -1]], S);
       [-1, 1].forEach(function (s) { rackPals(b, L, r.s1, H, o, s * r.zc); });
+      if (o.toit) toitG(b, L, -S / 2 - 0.6, S / 2 + 0.6, H + 0.3, true, rackPosts(L, r.s1, H, o, -r.zc).concat(rackPosts(L, r.s1, H, o, r.zc)));
     });
   }, { col: '#1F4E79', old: '#DCE6F2' });
   L0('rayonnage', function (b, W0, D0, H, o) {
@@ -1382,11 +1417,11 @@
 
   /* ---------- Pièces d'un objet du plan ---------- */
   const PCACHE = new Map();
-  function opts(T, el, seed) { const f = /^#[0-9a-f]{6}$/i.test(el.fill || '') && el.fill !== T.old ? el.fill : ''; return { rev: REV[el.rev] ? el.rev : T.rev, lev: el.lev || T.lev, bay: el.bay, load: !!T.load && el.load !== false, col: f || T.col || '#94A3B8', rnd: rng(hash(seed)), slots: el.slots && typeof el.slots === 'object' ? el.slots : null, trous: Array.isArray(el.trous) ? el.trous : null }; }
+  function opts(T, el, seed) { const f = /^#[0-9a-f]{6}$/i.test(el.fill || '') && el.fill !== T.old ? el.fill : ''; return { rev: REV[el.rev] ? el.rev : T.rev, lev: el.lev || T.lev, bay: el.bay, load: !!T.load && el.load !== false, col: f || T.col || '#94A3B8', rnd: rng(hash(seed)), slots: el.slots && typeof el.slots === 'object' ? el.slots : null, trous: Array.isArray(el.trous) ? el.trous : null, toit: !!el.toit, galva: !!el.galva }; }
   /* mode : rien pour le plan 2D ; 'r' en 3D (détails) ; 'rs' en 3D sans les palettes chargées, remplacées par le modèle réel */
   AL.modelParts = function (el, mode) {
     const T = MODELS[el.ptype]; if (!T) return [];
-    const H = AL.planZ(el) / 100, key = [el.ptype, el.w, el.h, H, el.lev || '', el.bay || '', el.load === false ? 0 : 1, el.fill || '', el.rev || '', el.id, el.slots ? JSON.stringify(el.slots) : '', el.trous ? JSON.stringify(el.trous) : '', mode || ''].join('|');
+    const H = AL.planZ(el) / 100, key = [el.ptype, el.w, el.h, H, el.lev || '', el.bay || '', el.load === false ? 0 : 1, el.fill || '', el.rev || '', el.id, el.slots ? JSON.stringify(el.slots) : '', el.trous ? JSON.stringify(el.trous) : '', (el.toit ? 't' : '') + (el.galva ? 'g' : ''), mode || ''].join('|');
     let p = PCACHE.get(key);
     if (!p) {
       const b = new Rec(), o = opts(T, el, el.id || el.ptype); o.riche = !!mode; o.sansC = mode === 'rs'; T.f(b, el.w / 100, el.h / 100, H, o); p = b.p;
@@ -1462,10 +1497,12 @@
   AL.modelTop = function (el) {
     const T = MODELS[el.ptype]; if (!T) return '';
     if (T.top) { const r = T.top(el.w, el.h, el); if (r != null) return r; }
-    const parts = AL.modelParts(el), key = el.ptype + '|' + el.w + '|' + el.h + '|' + AL.planZ(el) + '|' + (el.lev || '') + '|' + (el.bay || '') + '|' + (el.load === false ? 0 : 1) + '|' + (el.fill || '') + '|' + (el.rev || '') + '|' + el.id + '|' + (el.slots ? JSON.stringify(el.slots) : '') + '|' + (el.trous ? JSON.stringify(el.trous) : '');
+    const parts = AL.modelParts(el), key = el.ptype + '|' + el.w + '|' + el.h + '|' + AL.planZ(el) + '|' + (el.lev || '') + '|' + (el.bay || '') + '|' + (el.load === false ? 0 : 1) + '|' + (el.fill || '') + '|' + (el.rev || '') + '|' + el.id + '|' + (el.slots ? JSON.stringify(el.slots) : '') + '|' + (el.trous ? JSON.stringify(el.trous) : '') + '|' + (el.toit ? 't' : '') + (el.galva ? 'g' : '');
     if (TCACHE.has(key)) return TCACHE.get(key);
     const col = el.fill && el.fill !== T.old ? el.fill : T.col, ox = el.w / 2, oz = el.h / 2, Hm = Math.max(0.1, AL.planZ(el) / 100), sw = f1(Math.max(0.6, Math.min(2, Math.max(el.w, el.h) * 0.006)));
-    const list = parts.map(function (q) {
+    /* toiture d'un rack ou d'un cantilever : contour en tirets, pour voir la structure dessous */
+    const roofV = [];
+    const list = parts.filter(function (q) { if (!ROOFM.has(q[1])) return true; if (q[1] === TOLE) verts(q, shapeOf(q)).forEach(function (p) { roofV.push([p[0] * 100 + ox, p[2] * 100 + oz]); }); return false; }).map(function (q) {
       const m = matOf(q[1], col);
       if (q[0] === 's') return { top: q[3] + q[6] / 2, svg: function (fill, st) { return '<ellipse cx="' + f1(q[2] * 100 + ox) + '" cy="' + f1(q[4] * 100 + oz) + '" rx="' + f1(q[5] * 50) + '" ry="' + f1(q[7] * 50) + '"' + fill + st + '/>'; }, m: m };
       const sh = shapeOf(q), v = verts(q, sh);
@@ -1476,10 +1513,11 @@
       return { top: top, svg: function (fill, st) { return '<polygon points="' + h.map(function (p) { return f1(p[0]) + ',' + f1(p[1]); }).join(' ') + '"' + fill + st + '/>'; }, m: m };
     });
     list.sort(function (a, b) { return a.top - b.top; });
-    const out = list.map(function (it) {
+    let out = list.map(function (it) {
       const k = 0.86 + 0.14 * Math.max(0, Math.min(1, it.top / Hm)), c = shade(it.m[0], k);
       return it.svg(' fill="' + c + '"' + (it.m[3] != null && it.m[3] < 1 ? ' fill-opacity="' + Math.max(0.25, it.m[3]) + '"' : ''), ' stroke="' + shade(it.m[0], 0.58) + '" stroke-width="' + sw + '" stroke-linejoin="round"');
     }).join('');
+    if (roofV.length > 2) out += '<polygon points="' + hull(roofV).map(function (p) { return f1(p[0]) + ',' + f1(p[1]); }).join(' ') + '" fill="none" stroke="#64748B" stroke-width="' + f1(sw * 1.6) + '" stroke-dasharray="' + f1(sw * 9) + ' ' + f1(sw * 6) + '" stroke-linejoin="round"/>';
     if (TCACHE.size > 400) TCACHE.clear();
     TCACHE.set(key, out);
     return out;
@@ -1490,11 +1528,12 @@
   AL.modelTopMono = function (el) {
     const T = MODELS[el.ptype]; if (!T) return '';
     if (T.topMono) return T.topMono(el.w, el.h);
-    const key = el.ptype + '|' + el.w + '|' + el.h + '|' + AL.planZ(el) + '|' + (el.lev || '') + '|' + (el.bay || '') + '|' + (el.load === false ? 0 : 1) + '|' + el.id + '|' + (el.slots ? JSON.stringify(el.slots) : '');
+    const key = el.ptype + '|' + el.w + '|' + el.h + '|' + AL.planZ(el) + '|' + (el.lev || '') + '|' + (el.bay || '') + '|' + (el.load === false ? 0 : 1) + '|' + el.id + '|' + (el.slots ? JSON.stringify(el.slots) : '') + '|' + (el.trous ? JSON.stringify(el.trous) : '') + '|' + (el.toit ? 't' : '');
     if (MCACHE.has(key)) return MCACHE.get(key);
     const parts = AL.modelParts(el), ox = el.w / 2, oz = el.h / 2, Hm = Math.max(0.1, AL.planZ(el) / 100), area = el.w * el.h;
-    const list = [];
+    const list = [], roofV = [];
     parts.forEach(function (q) {
+      if (ROOFM.has(q[1])) { if (q[1] === TOLE) verts(q, shapeOf(q)).forEach(function (p) { roofV.push([p[0] * 100 + ox, p[2] * 100 + oz]); }); return; }
       const m = matOf(q[1], T.col), glass = m[3] != null && m[3] < 0.6;
       if (q[0] === 's') { list.push({ top: q[3] + q[6] / 2, d: '<ellipse cx="' + f1(q[2] * 100 + ox) + '" cy="' + f1(q[4] * 100 + oz) + '" rx="' + f1(q[5] * 50) + '" ry="' + f1(q[7] * 50) + '"', g: glass, a: q[5] * q[7] * 1e4 }); return; }
       const sh = shapeOf(q), v = verts(q, sh);
@@ -1506,9 +1545,10 @@
     });
     list.sort(function (a, b) { return a.top - b.top; });
     /* les très petites pièces (vis, pieds cachés) n'encombrent pas le dessin */
-    const out = list.filter(function (it) { return it.a > area * 0.0015 || it.top > Hm * 0.6; }).map(function (it) {
+    let out = list.filter(function (it) { return it.a > area * 0.0015 || it.top > Hm * 0.6; }).map(function (it) {
       return it.d + ' fill="' + (it.g ? '#EAF4FB' : '#FFFFFF') + '" stroke="#1F2937" stroke-width="1.1" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>';
     }).join('');
+    if (roofV.length > 2) out += '<polygon points="' + hull(roofV).map(function (p) { return f1(p[0]) + ',' + f1(p[1]); }).join(' ') + '" fill="none" stroke="#1F2937" stroke-width="1.1" stroke-dasharray="8 5" vector-effect="non-scaling-stroke"/>';
     if (MCACHE.size > 400) MCACHE.clear();
     MCACHE.set(key, out);
     return out;

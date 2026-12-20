@@ -8,7 +8,7 @@
  * Mise en place (une seule fois) : voir LISEZMOI.txt, rubrique « Comptes et partage ».
  */
 
-var VERSION = '27';
+var VERSION = '28';
 /* Administrateurs : adresses séparées par des virgules dans la propriété du script ADMINS ; à défaut, celle-ci */
 var ADMIN_DEFAUT = 'badri.moulidhussein@gmail.com';
 /* Adresse qui reçoit les messages « Nous contacter » (modifiable dans l'administration) */
@@ -38,7 +38,9 @@ var ONGLETS = {
   Commentaires: ['Identifiant', 'Publication', 'Date', 'E-mail', 'Nom', 'Texte'],
   'Réglages': ['Clé', 'Valeur']
 };
-var DUREE_SESSION = 365 * JOUR;                /* session sans limite de durée : jeton valable un an, renouvelé à chaque ouverture du site (fermé par « Se déconnecter », un changement de mot de passe ou « déconnecter tous les appareils ») */
+var DUREE_SESSION = 6 * 60 * 1000;             /* jeton de session court, renouvelé sans fin avec la clé de reconnexion */
+var DUREE_RECO = 365 * JOUR;                   /* clé de reconnexion : un an, remplacée à chaque usage ; session sans limite de durée (fermée par « Se déconnecter », un changement de mot de passe ou « déconnecter tous les appareils ») */
+var FIN_V54 = Date.UTC(2027, 11, 22);          /* jetons d'un an émis par la version 54 : encore acceptés, le temps de passer à la clé de reconnexion */
 var TAILLE_MAX = 5 * 1024 * 1024;              /* taille maximale d'un tableau enregistré */
 /* Nom d'outil : lettres minuscules seulement (les nouveaux outils du site n'exigent pas de mise à jour du serveur) */
 var OUTIL_OK = /^[a-z]{2,20}$/;
@@ -117,13 +119,14 @@ function doPost(e) {
     if (a === 'reinit') return json_(reinitNoeud_(req));
     if (a === 'oublier') return json_(oublierNoeud_(req));
     if (a === 'contact') return json_(contact_(req));
+    if (a === 'renouveler') return json_(renouveler_(req));
     if (a === 'fonds') return json_(fonds_());
     if (a === 'fond') return json_(fond_(req));
     var me = moi_(req.token);
     if (!me) return json_({ error: 'Session expirée', auth: false });
     if (!quota_('req_' + cle_(me.email), 1500, 600)) return json_({ error: 'Trop de requêtes, réessayez dans quelques minutes' });
     switch (a) {
-      case 'me': return json_({ user: profil_(me), token: jeton_(me.email, me.sel, me.ep), abo: droits_(me.email), notif: nonLues_(me.email) });
+      case 'me': return json_({ user: profil_(me), token: jeton_(me.email, me.sel, me.ep), refresh: jetonReco_(me.email, me.sel, me.ep), abo: droits_(me.email), notif: nonLues_(me.email) });
       case 'notifs': return json_(notifs_(me));
       case 'nb': return json_({ notif: nonLues_(me.email) });
       case 'notifsLues': return json_(notifsLues_(me));
@@ -306,7 +309,7 @@ function login_(r) {
   if (String(v[6]).indexOf('v2$') !== 0) sh.getRange(n, 7).setValue(empreinte2_(mdp, v[5])); /* ancienne empreinte mise à niveau */
   sh.getRange(n, 5).setValue(new Date());
   journal_(mail, 'Connexion', '', true);
-  return { token: jeton_(mail, v[5], Number(v[9]) || 0), user: { name: v[1], email: mail, poste: String(v[7] || ''), photo: String(v[8] || ''), uid: uid_(mail) },
+  return { token: jeton_(mail, v[5], Number(v[9]) || 0), refresh: jetonReco_(mail, v[5], Number(v[9]) || 0), user: { name: v[1], email: mail, poste: String(v[7] || ''), photo: String(v[8] || ''), uid: uid_(mail) },
     abo: droits_(mail), notif: nonLues_(mail) };
 }
 
@@ -317,7 +320,7 @@ function moi_(token) {
   try { payload = Utilities.newBlob(Utilities.base64DecodeWebSafe(p[0])).getDataAsString(); } catch (err) { return null; }
   if (!egal_(signe_(payload), p[1])) return null;
   var q = payload.split('|');
-  if (q.length !== 4 || Number(q[1]) < Date.now() || Number(q[1]) - Date.now() > DUREE_SESSION + 60000) return null; /* expiré, ou émis avec une durée plus longue */
+  if (q.length !== 4 || Number(q[1]) < Date.now() || (Number(q[1]) - Date.now() > DUREE_SESSION + 60000 && Number(q[1]) > FIN_V54)) return null; /* expiré, ou émis avec une durée plus longue */
   var cache = CacheService.getScriptCache(), ck = 'moi_' + cle_(q[0]), v = null;
   try { v = JSON.parse(cache.get(ck) || 'null'); } catch (err) { v = null; }
   /* mot de passe ou sessions changés par le serveur Node.js : fiche relue dans la feuille */
@@ -339,6 +342,25 @@ function oublieMoi_(mail) { CacheService.getScriptCache().remove('moi_' + cle_(n
 function jeton_(mail, sel, ep) {
   var payload = mail + '|' + (Date.now() + DUREE_SESSION) + '|' + String(sel).slice(0, 8) + '|' + (Number(ep) || 0);
   return Utilities.base64EncodeWebSafe(payload) + '.' + signe_(payload);
+}
+/* Clé de reconnexion : redonne un jeton de session sans mot de passe ; refusée après un changement de mot de passe
+   ou « déconnecter tous les appareils » ; jamais acceptée comme jeton de session (5 champs, préfixe « reco ») */
+function jetonReco_(mail, sel, ep) {
+  var payload = 'reco|' + mail + '|' + (Date.now() + DUREE_RECO) + '|' + String(sel).slice(0, 8) + '|' + (Number(ep) || 0);
+  return Utilities.base64EncodeWebSafe(payload) + '.' + signe_(payload);
+}
+function renouveler_(req) {
+  var p = String(req.refresh || '').split('.'), payload;
+  if (p.length !== 2 || p[0].length > 400 || p[1].length > 100) return { error: 'Session expirée', auth: false, reco: false };
+  try { payload = Utilities.newBlob(Utilities.base64DecodeWebSafe(p[0])).getDataAsString(); } catch (err) { return { error: 'Session expirée', auth: false, reco: false }; }
+  if (!egal_(signe_(payload), p[1])) return { error: 'Session expirée', auth: false, reco: false };
+  var q = payload.split('|'), fin = Number(q[2]);
+  if (q.length !== 5 || q[0] !== 'reco' || !(fin >= Date.now()) || fin - Date.now() > DUREE_RECO + JOUR) return { error: 'Session expirée', auth: false, reco: false };
+  if (!quota_('reco_' + cle_(q[1]), 300, 3600)) return { error: 'Trop de demandes, réessayez plus tard' };
+  var mail = norm_(q[1]), n = compte_(mail);
+  var v = n ? feuille_('Comptes').getRange(n, 1, 1, 11).getValues()[0] : null;
+  if (!v || String(v[5]).slice(0, 8) !== q[3] || String(Number(v[9]) || 0) !== q[4] || v[10] === 'suspendu') return { error: 'Session expirée', auth: false, reco: false };
+  return { token: jeton_(mail, v[5], Number(v[9]) || 0), refresh: jetonReco_(mail, v[5], Number(v[9]) || 0) };
 }
 function signe_(s) {
   var secret = PropertiesService.getScriptProperties().getProperty('SECRET');
@@ -421,7 +443,7 @@ function deconnexion_(me) {
   feuille_('Comptes').getRange(n, 10).setValue(ep);
   oublieMoi_(me.email);
   journal_(me.email, 'Déconnexion de tous les appareils', '', true);
-  return { token: jeton_(me.email, me.sel, ep) };
+  return { token: jeton_(me.email, me.sel, ep), refresh: jetonReco_(me.email, me.sel, ep) };
 }
 
 /* ---------- Profil ---------- */
@@ -503,7 +525,7 @@ function motDePasse_(me, r) {
     oublieMoi_(me.email);
   } finally { lock.releaseLock(); }
   journal_(me.email, 'Changement de mot de passe', 'autres sessions fermées', true);
-  return { token: jeton_(me.email, sel, me.ep) };
+  return { token: jeton_(me.email, sel, me.ep), refresh: jetonReco_(me.email, sel, me.ep) };
 }
 
 /* Photos des personnes avec qui l'on partage au moins un tableau */

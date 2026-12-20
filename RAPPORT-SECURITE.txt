@@ -1,6 +1,6 @@
 ATELIER BMH LEAN — RAPPORT DE SÉCURITÉ
 Auteur : MOULID HUSSEIN Badri — SNCF Réseau / EIV Bourgogne / Méthodes industrielles
-Date : 20/12/2026 — Site version 54, serveur Apps Script version 27, serveur Node.js version 4
+Date : 20/12/2026 — Site version 55, serveur Apps Script version 28, serveur Node.js version 5
 =====================================================================================
 
 1. ARCHITECTURE CONTRÔLÉE
@@ -105,7 +105,7 @@ Clé fuitée changée ........... Fait. Aucune fuite constatée ; la fonction ch
                                remplace la clé de signature des sessions (à lancer
                                une fois avec cette mise à jour).
 Lien qui expire .............. Fait. Lien « mot de passe oublié » : 1 heure, usage
-                               unique. Session : sans limite de durée (version 54). Présence : 25 secondes.
+                               unique. Session : jeton de 6 minutes + clé de reconnexion d'un an (version 55). Présence : 25 secondes.
 Requêtes plafonnées .......... Fait. 1 500 requêtes / 10 min par compte ; 5 échecs de
                                connexion / 15 min par compte ; 30 créations de compte
                                / heure ; 3 liens « mot de passe oublié » / heure par
@@ -208,7 +208,21 @@ Ajouts version 7 :
     <img onerror>, couleur piégée et code SVG contenant un script : rien exécuté.
   - Icônes trouvées en ligne : seul le tracé est repris, refusé s'il contient
     script, lien, image externe ou style ; affichées comme images (inertes).
-  - Jeton de session émis avec une durée plus longue qu'un an : refusé.
+  - Jeton de session émis avec une durée plus longue que 6 minutes : refusé (sauf jetons d'un an
+    de la version 54, acceptés jusqu'au 22/12/2027 le temps de passer à la clé de reconnexion).
+
+Ajouts version 55 (serveur Apps Script version 28, serveur Node.js version 5) :
+- Session sans limite de durée sans jeton long : jeton de session de 6 minutes (comme avant la
+  version 54) et clé de reconnexion signée d'un an, remplacée à chaque usage (action
+  « renouveler » sur les deux serveurs, 300 demandes par heure au plus).
+  La clé n'est jamais acceptée comme jeton de session (5 champs, préfixe « reco ») et un jeton
+  de session n'est pas accepté comme clé ; clé modifiée, périmée, compte suspendu, mot de passe
+  changé ou « Déconnecter tous mes appareils » : refusée, et l'appareil est déconnecté.
+  Le navigateur garde la clé dans le stockage local avec la session (comme le jeton).
+  Risque accepté (inchangé depuis la version 54) : sur un ordinateur partagé ou perdu, la
+  session reste ouverte tant qu'on ne se déconnecte pas ; parades : Se déconnecter, Déconnecter
+  tous mes appareils, changement de mot de passe, changerCle() en cas de fuite de la clé.
+- Toiture et galvanisation des racks et cantilevers : calcul local du plan, aucune donnée envoyée.
 
 Ajouts version 54 (serveur Apps Script version 27, serveur Node.js version 4) :
 - Session sans limite de durée, à la demande : jeton signé valable un an (même durée sur
