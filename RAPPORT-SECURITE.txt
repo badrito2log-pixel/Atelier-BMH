@@ -1,6 +1,6 @@
 ATELIER BMH LEAN — RAPPORT DE SÉCURITÉ
 Auteur : MOULID HUSSEIN Badri — SNCF Réseau / EIV Bourgogne / Méthodes industrielles
-Date : 20/12/2026 — Site version 53, serveur Apps Script version 26, serveur Node.js version 3
+Date : 20/12/2026 — Site version 54, serveur Apps Script version 27, serveur Node.js version 4
 =====================================================================================
 
 1. ARCHITECTURE CONTRÔLÉE
@@ -62,6 +62,9 @@ F7  Sessions de 30 jours sans déconnexion à distance — GRAVITÉ MOYENNE
     jeton de 6 minutes renouvelé chaque minute d'activité (sur le serveur), bouton
     « Déconnecter tous mes appareils », fermeture des sessions à chaque changement
     de mot de passe.
+    Version 54 : à la demande du propriétaire, la déconnexion après inactivité est
+    retirée (voir « Ajouts version 54 »). Restent : Se déconnecter, Déconnecter tous
+    mes appareils, fermeture au changement de mot de passe.
 
 F8  Données envoyées non contrôlées — GRAVITÉ MOYENNE
     Correction : tableau limité à 5 Mo, outil sur liste blanche, contenu JSON vérifié,
@@ -102,7 +105,7 @@ Clé fuitée changée ........... Fait. Aucune fuite constatée ; la fonction ch
                                remplace la clé de signature des sessions (à lancer
                                une fois avec cette mise à jour).
 Lien qui expire .............. Fait. Lien « mot de passe oublié » : 1 heure, usage
-                               unique. Session : 5 minutes sans activité. Présence : 25 secondes.
+                               unique. Session : sans limite de durée (version 54). Présence : 25 secondes.
 Requêtes plafonnées .......... Fait. 1 500 requêtes / 10 min par compte ; 5 échecs de
                                connexion / 15 min par compte ; 30 créations de compte
                                / heure ; 3 liens « mot de passe oublié » / heure par
@@ -205,7 +208,19 @@ Ajouts version 7 :
     <img onerror>, couleur piégée et code SVG contenant un script : rien exécuté.
   - Icônes trouvées en ligne : seul le tracé est repris, refusé s'il contient
     script, lien, image externe ou style ; affichées comme images (inertes).
-  - Jeton de session émis avec une durée plus longue que 6 minutes : refusé.
+  - Jeton de session émis avec une durée plus longue qu'un an : refusé.
+
+Ajouts version 54 (serveur Apps Script version 27, serveur Node.js version 4) :
+- Session sans limite de durée, à la demande : jeton signé valable un an (même durée sur
+  les deux serveurs), renouvelé à chaque ouverture du site et toutes les 6 heures
+  d'utilisation. Plus de déconnexion après inactivité.
+  Risque accepté : sur un ordinateur partagé ou perdu, la session reste ouverte tant
+  qu'on ne se déconnecte pas. Parades : bouton Se déconnecter, « Déconnecter tous mes
+  appareils » (ferme toutes les sessions à distance), changement de mot de passe (idem),
+  fonction changerCle() en cas de fuite de la clé de signature.
+- Portail coulissant, rack double, rond-point, couleur des passages piétons : calculs
+  locaux du plan, aucune donnée envoyée ; ouvertures des clôtures limitées à des nombres.
+- Icônes du menu Exporter : tracés SVG intégrés au code (pas de script, pas de lien).
 
 Ajouts version 53 (sans changement des serveurs) :
 - Flèches précédent / suivant : liste des pages visitées gardée dans le stockage de session

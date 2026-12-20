@@ -129,6 +129,7 @@
     (board.elements || []).forEach(function (e) { if (e.type === 'icon' && !e.ifit) R.iconFit(e); });
     if (!board.elements) board.elements = [];
     syncPlanFlags();
+    if (board.tool === 'plan') syncPortails();
     attachLinks(board.elements);
     if (AL.FONTS) board.elements.forEach(function (e) { if (e.font) AL.FONTS.loadWeb(e.font, function () { R.clearCache(); if (E.board === board) E.render(); }); });
     E.buildToolbar(); closeFlyout(); E.closeLib();
@@ -544,7 +545,7 @@
     cats.forEach(function (c) { Object.keys(T).forEach(function (k) { if (T[k].c === c && !T[k].hide) out.push({ kind: 'pl', key: k, name: T[k].t, sec: lab[c] }); }); });
     return out;
   }
-  const THUMB = new Map(), TSIZE = { mur: [260, 26], cloison: [260, 14], vitree: [260, 14], allee: [400, 220], camion: [700, 130], convoyeur: [360, 80], rack: [300, 110], sol: [300, 200], zone: [300, 200], danger: [260, 260], quai: [260, 220], pieton: [300, 150], barriere: [260, 24], route: [1000, 700], parking: [1500, 1400] };
+  const THUMB = new Map(), TSIZE = { mur: [260, 26], cloison: [260, 14], vitree: [260, 14], allee: [400, 220], camion: [700, 130], convoyeur: [360, 80], rack: [300, 110], rack2: [300, 240], sol: [300, 200], zone: [300, 200], danger: [260, 260], quai: [260, 220], pieton: [300, 150], barriere: [260, 24], route: [1000, 700], parking: [1500, 1400], rondpoint: [1400, 1400] };
   /* Vignette : l'objet dessiné vu de dessus, comme sur le plan */
   function plThumb(k) {
     if (AL.MODELS && AL.MODELS[k]) return AL.modelIso(k, 56);
@@ -874,7 +875,7 @@
 
   E.changed = function () {
     if (AL.planLevels(E.board)) { const c = AL.planCur(E.board); E.board.elements.forEach(function (e) { if (e.lv == null) e.lv = c; }); }
-    if (E.board.tool === 'plan') reposer();
+    if (E.board.tool === 'plan') { reposer(); syncPortails(); }
     E.board.updatedAt = Date.now(); AL.store.touch(); E.queueRender();
   };
   /* ================= Diapositives : cadres numérotés 1, 2, 3… présentés un par un, comme PowerPoint ================= */
@@ -2820,15 +2821,19 @@
     const A = wallAxis(w), dx = o.x + o.w / 2 - A.c.x, dy = o.y + o.h / 2 - A.c.y, along = dx * A.u.x + dy * A.u.y, perp = -dx * A.u.y + dy * A.u.x;
     return Math.abs(perp) <= Math.max(tol || 30, A.T) && Math.abs(along) <= A.half + 20 ? { A: A, along: along, perp: perp } : null;
   }
-  /* Un ouvrant posé près d'un mur s'y accroche : même orientation, même épaisseur, centré sur l'axe */
+  /* Un ouvrant posé près d'un mur s'y accroche : même orientation, même épaisseur, centré sur l'axe.
+     Le portail coulissant s'accroche aussi à une clôture, un muret ou une haie, qui s'ouvre à sa place (il garde sa profondeur) */
+  const COUPE = { cloture: 1, murbas: 1, haie: 1 }, GATE = { portailcoul: 1 };
   function snapOpening(el) {
-    if (!isPlan(el, AL.PLAN_OPEN)) return false;
+    const gate = isPlan(el, GATE);
+    if (!gate && !isPlan(el, AL.PLAN_OPEN)) return false;
     let best = null;
-    E.board.elements.forEach(function (w) { if (w !== el && isPlan(w, AL.PLAN_WALL)) { const r = onWallOf(el, w, 45); if (r && (!best || Math.abs(r.perp) < Math.abs(best.perp))) best = r; } });
+    E.board.elements.forEach(function (w) { if (w !== el && (isPlan(w, AL.PLAN_WALL) || (gate && isPlan(w, COUPE))) && (w.lv | 0) === (el.lv | 0)) { const r = onWallOf(el, w, 45); if (r && (!best || Math.abs(r.perp) < Math.abs(best.perp))) best = r; } });
     if (!best) return false;
     const A = best.A, lim = Math.max(0, A.half - el.w / 2 + A.T / 2), al = Math.max(-lim, Math.min(lim, best.along));
     let deg = ((A.deg % 180) + 180) % 180; if (deg > 90) deg -= 180;
-    el.h = Math.round(A.T); el.rot = Math.round(((deg % 360) + 360) % 360 * 100) / 100;
+    if (!gate) el.h = Math.round(A.T);
+    el.rot = Math.round(((deg % 360) + 360) % 360 * 100) / 100;
     el.x = Math.round(A.c.x + A.u.x * al - el.w / 2); el.y = Math.round(A.c.y + A.u.y * al - el.h / 2);
     return true;
   }
@@ -2888,12 +2893,44 @@
       });
     }
   }
-  /* Les ouvrants suivent leur mur quand on le déplace */
+  /* Les ouvrants suivent leur mur quand on le déplace ; le portail coulissant suit aussi sa clôture, son muret ou sa haie */
   function addHosted(orig) {
-    const walls = orig.filter(function (o) { return isPlan(o.el, AL.PLAN_WALL); }).map(function (o) { return o.el; });
+    const walls = orig.filter(function (o) { return isPlan(o.el, AL.PLAN_WALL) || isPlan(o.el, COUPE); }).map(function (o) { return o.el; });
     if (!walls.length) return;
     const ids = new Set(orig.map(function (o) { return o.el.id; }));
-    E.board.elements.forEach(function (o) { if (!ids.has(o.id) && isPlan(o, AL.PLAN_OPEN) && walls.some(function (w) { return onWallOf(o, w, 20); })) { ids.add(o.id); orig.push({ el: o, x: o.x, y: o.y }); } });
+    E.board.elements.forEach(function (o) {
+      if (ids.has(o.id)) return;
+      const ok = isPlan(o, GATE) ? walls.some(function (w) { return onWallOf(o, w, 20); }) : isPlan(o, AL.PLAN_OPEN) && walls.some(function (w) { return AL.PLAN_WALL[w.ptype] && onWallOf(o, w, 20); });
+      if (ok) { ids.add(o.id); orig.push({ el: o, x: o.x, y: o.y }); }
+    });
+  }
+  /* Portails coulissants : la clôture, le muret ou la haie qui les porte s'ouvre à leur place (trous en cm le long de son axe,
+     poteaux du portail compris) ; dans un mur, le mur est découpé comme pour une porte (épaisseur notée pour la vue de dessus) */
+  function hotePortail(g) {
+    let best = null;
+    E.board.elements.forEach(function (w) {
+      if (w === g || (w.lv | 0) !== (g.lv | 0) || !(isPlan(w, AL.PLAN_WALL) || isPlan(w, COUPE))) return;
+      const r = onWallOf(g, w, 20); if (!r) return;
+      const ga = (g.rot || 0) + (g.h > g.w ? 90 : 0); if (Math.abs(Math.sin((ga - r.A.deg) * Math.PI / 180)) > 0.26) return;
+      if (!best || Math.abs(r.perp) < Math.abs(best.r.perp)) best = { w: w, r: r };
+    });
+    return best;
+  }
+  function syncPortails() {
+    const els = E.board && E.board.elements; if (!els) return false;
+    const trous = new Map(); let ch = false;
+    els.filter(function (e) { return isPlan(e, GATE); }).forEach(function (g) {
+      const h = hotePortail(g), mur = h && AL.PLAN_WALL[h.w.ptype] ? Math.max(1, Math.round(h.r.A.T)) : 0;
+      if ((g.mur || 0) !== mur) { if (mur) g.mur = mur; else delete g.mur; ch = true; }
+      if (mur && els.indexOf(g) < els.indexOf(h.w)) { els.splice(els.indexOf(g), 1); els.splice(els.indexOf(h.w) + 1, 0, g); ch = true; }
+      if (h && COUPE[h.w.ptype]) { const hw = Math.max(g.w, g.h) / 2 + 22; if (!trous.has(h.w)) trous.set(h.w, []); trous.get(h.w).push([Math.round(h.r.along - hw), Math.round(h.r.along + hw)]); }
+    });
+    els.forEach(function (w) {
+      if (!isPlan(w, COUPE)) return;
+      const t = trous.get(w); if (t) t.sort(function (a, b) { return a[0] - b[0]; });
+      if ((t ? JSON.stringify(t) : '') !== (w.trous ? JSON.stringify(w.trous) : '')) { if (t) w.trous = t; else delete w.trous; ch = true; }
+    });
+    return ch;
   }
   /* Les sols et secteurs passent sous les objets */
   function floorIndex() {
@@ -3031,7 +3068,7 @@
     const over = [];
     for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) {
       const a = solid[i], b = solid[j];
-      if ((a.ptype === 'palette' && b.ptype === 'rack') || (b.ptype === 'palette' && a.ptype === 'rack')) continue;
+      if ((a.ptype === 'palette' && (b.ptype === 'rack' || b.ptype === 'rack2')) || (b.ptype === 'palette' && (a.ptype === 'rack' || a.ptype === 'rack2'))) continue;
       if (obbHit(obb(a), obb(b), 2)) over.push([a, b]);
     }
     solid.forEach(function (a) { if (a.ptype === 'poteau') return; walls.forEach(function (w) { if (obbHit(obb(a), obb(w), 2)) over.push([a, w]); }); });
@@ -3287,6 +3324,7 @@
           const rk = rackGridHTML(el); ex += rk.html;
           mes.push(['Emplacements', String(rk.n)], ['Palettes chargées', String(rk.c.c)], ['Palettes vides', String(rk.c.v)], ['Emplacements libres', String(rk.c['0'])]);
         }
+        else if (el.ptype === 'rack2') ex += '<div class="pp-grid">' + F.num('Niveaux', 'lev', el.lev || Math.max(2, Math.round(Z / 150)), 1) + F.num('Travée', 'mbay', m(el.bay || 270), 0.05, 'm') + '</div>';
         else if (d.lev) ex += '<div class="pp-grid">' + F.num('Niveaux', 'lev', el.lev || d.lev, 1) + '</div>';
         if (el.ptype === 'modele3d') { const mm = AL.mod3d && AL.mod3d.find(el.mid); ex += mm ? '<div class="pp-row">Fichier ' + R.esc(mm.fmt) + '</div><div class="pp-row"><button type="button" class="pp-btn" data-act="mod3drm">' + AL.ui('trash', 16) + ' Retirer de Mes modèles 3D</button></div>' : '<div class="pp-row">Modèle importé sur un autre appareil : vue 3D simplifiée</div>'; }
         const rl = isW && el.ptype !== 'vitree' ? AL.REV_MUR : el.ptype === 'sol' ? AL.REV_SOL : d.revs === 'toit' ? AL.REV_TOIT : d.revs === 'sol' ? AL.REV_SOL : d.revs === 'mur' ? AL.REV_MUR : null;

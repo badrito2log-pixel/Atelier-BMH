@@ -6,7 +6,7 @@ Auteur : MOULID HUSSEIN Badri — SNCF Réseau / EIV Bourgogne / Méthodes indus
 -----------------------
 - Décompressez le dossier, puis double-cliquez sur index.html (Edge ou Chrome conseillés).
 - Page d'accueil : première page en arrivant par le lien du site ou par Google, et après
-  chaque déconnexion (volontaire ou après 5 minutes sans activité). Elle présente les
+  chaque déconnexion. Elle présente les
   35 outils : carrousel 3D des exemples (glisser, flèches, lecture automatique, clic sur
   le tableau du centre pour l'ouvrir), tableaux animés (Kanban, PDCA, TRS, planning,
   Pareto, VSM, travail à plusieurs, présentation, plan 3D), vitrine par famille d'outils
@@ -261,9 +261,9 @@ repartir de l'exemple ou d'un tableau vide.
   service, changement du mot de passe, déconnexion, déconnexion de tous les appareils.
   La photo de profil est enregistrée dès qu'elle est choisie et remplace les initiales
   en haut à droite, sur tous les appareils.
-- Déconnexion automatique après 5 minutes sans activité (souris, clavier, écran
-  tactile). Un compte à rebours s'affiche 30 secondes avant. Après reconnexion, le
-  même tableau se rouvre.
+- Session sans limite de durée (depuis la version 54) : on reste connecté, même après une
+  longue absence ou la fermeture du navigateur, jusqu'à « Se déconnecter », un changement
+  de mot de passe ou « Déconnecter tous mes appareils ».
 - Mot de passe : au moins 8 caractères avec une majuscule, une minuscule, un chiffre et
   un caractère spécial (les règles s'allument en vert pendant la saisie).
 - Mes projets : tous les tableaux classés par dossier, recherche, renommer, dupliquer,
@@ -557,6 +557,35 @@ Actualité :
 - Sous le nom de l'auteur : son titre et son entreprise.
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
+
+PORTAIL COULISSANT DANS LES CLÔTURES ET LES MURS, RACK DOUBLE, ROND-POINT, SESSION SANS LIMITE
+(version 54, serveur Apps Script version 27, serveur Node.js version 4)
+- Plan 2D / 3D, portail coulissant : posé près d'une clôture, d'un muret, d'une haie ou d'un
+  mur, il s'y accroche comme une porte (même direction, centré sur l'axe). La clôture, le
+  muret ou la haie s'ouvre à sa place (poteaux du portail compris) ; dans un mur, le mur est
+  ouvert sur toute sa hauteur. En déplaçant la clôture ou le mur, le portail suit ; en
+  déplaçant le portail, l'ouverture se déplace avec lui. Clôtures, murets et haies dessinés
+  en hauteur (plus hauts que larges) sont maintenant construits dans le bon sens en 3D.
+- Équipements > Stockage : « Rack double (dos à dos) », juste après le rack simple : deux
+  rangées séparées d'un vide de 20 cm et reliées par des entretoises, protège-montants
+  seulement sur les deux faces côté allées, protections d'extrémité sur toute la profondeur.
+  Niveaux et travée réglables comme le rack simple ; tout se recalcule avec la taille.
+- Secteurs au sol : « Rond-point » (28 m au départ). Anneau en enrobé, bande franchissable
+  en pavés, bordure en relief et îlot central en herbe. Il s'adapte à la taille : largeur
+  d'anneau de 6 à 9 m, deux voies avec ligne pointillée à partir de 8 m d'anneau, forme
+  ovale si on l'étire, îlot gardé sur les petits ronds-points.
+- Passage piétons : la couleur choisie dans le panneau de droite (Couleur) s'applique en 2D
+  (bordure assortie plus foncée) et en 3D. Sans couleur choisie, le vert reste.
+- Page d'accueil : le mot qui change dans le titre n'est plus souligné.
+- Bouton Exporter : en-tête « Exporter » et nom du tableau sur une ligne (coupé par « … »
+  s'il est long), icônes Flaticon en couleur pour PNG, SVG, PDF et Diapositives
+  (licence premium du compte qui les a téléchargées, comme les icônes de l'actualité).
+- Session sans limite de durée : plus de déconnexion après 5 minutes sans activité ni de
+  compte à rebours. Jeton valable un an, renouvelé à chaque ouverture du site et toutes
+  les 6 heures d'utilisation : un compte utilisé au moins une fois par an reste connecté.
+  À METTRE À JOUR : coller serveur-google-apps-script.gs (version 27) dans Apps Script puis
+  Déployer > Gérer les déploiements > Modifier > Nouvelle version. Le serveur Node.js
+  (api/compte.js, version 4) se met à jour seul avec GitHub / Vercel.
 
 FLÈCHES PRÉCÉDENT / SUIVANT, ZONES DE SOL, COULEURS DES VOITURES, BENNES ET GILETS (version 53)
 - En haut, à gauche d'Actualité : deux flèches pour revenir à la page précédente du site

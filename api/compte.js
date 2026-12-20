@@ -12,9 +12,9 @@
 'use strict';
 const crypto = require('crypto');
 
-const VERSION = '3';
+const VERSION = '4';
 const JOUR = 86400000;
-const DUREE_SESSION = 6 * 60 * 1000;          /* même durée que le serveur Apps Script */
+const DUREE_SESSION = 365 * JOUR;             /* même durée que le serveur Apps Script : session sans limite, jeton renouvelé à chaque ouverture du site */
 const CORPS_MAX = 64 * 1024;                  /* requêtes de compte : quelques centaines d'octets */
 const ADMIN_DEFAUT = 'badri.moulidhussein@gmail.com';
 const CONTACT_DEFAUT = 'badri.moulidhussein@gmail.com';
@@ -100,7 +100,7 @@ function verifie(c, mdp, sel, stocke) {
 /* ---------- Jetons ---------- */
 function signe(c, s) { return b64ws(hmac(c.secret, Buffer.from(s, 'utf8'))); }
 function signeHex(c, s) { return hmac(c.secret, Buffer.from(s, 'utf8')).toString('hex'); }
-/* session : même format que le serveur Apps Script (valable 6 minutes, renouvelée tant que la personne est active) */
+/* session : même format que le serveur Apps Script (valable un an, renouvelée à chaque ouverture du site) */
 function jetonSession(c, mail, sel, ep) {
   const p = mail + '|' + (Date.now() + DUREE_SESSION) + '|' + String(sel).slice(0, 8) + '|' + (Number(ep) || 0);
   return b64ws(Buffer.from(p, 'utf8')) + '.' + signe(c, p);

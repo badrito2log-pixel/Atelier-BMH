@@ -171,7 +171,7 @@
       const dx = (o.x + o.w / 2) / 100 - A.cx, dz = (o.y + o.h / 2) / 100 - A.cz, al = dx * A.ux + dz * A.uz, pp = -dx * A.uz + dz * A.ux;
       const oa = ((o.rot || 0) + (o.h > o.w ? 90 : 0)) * D2R, par = Math.abs(Math.sin(oa - A.a)) < 0.26;
       if (!par || Math.abs(pp) > Math.max(0.3, A.T) || Math.abs(al) > A.L / 2 + 0.1) return;
-      const half = Math.max(o.w, o.h) / 200, y0 = AL.planA(o) / 100, y1 = y0 + AL.planZ(o) / 100;
+      const half = Math.max(o.w, o.h) / 200, y0 = AL.planA(o) / 100, y1 = o.ptype === 'portailcoul' ? H : y0 + AL.planZ(o) / 100;   /* portail : mur ouvert sur toute sa hauteur */
       cut.push([Math.max(-A.L / 2, al - half), Math.min(A.L / 2, al + half), y0, Math.min(H, y1)]);
     });
     cut.sort(function (p, q) { return p[0] - q[0]; });
@@ -204,14 +204,14 @@
   function buildWalls() {
     if (wallsG) { world.remove(wallsG); freeGroup(wallsG); }
     wallsG = new THREE.Group(); solids = solids.filter(function (s) { return !s.wall; });
-    const els = planEls(), opens = els.filter(function (e) { return AL.PLAN_OPEN[e.ptype]; });
+    const els = planEls(), opens = els.filter(function (e) { return AL.PLAN_OPEN[e.ptype] || (e.ptype === 'portailcoul' && e.mur); });
     els.forEach(function (el) { if (AL.PLAN_WALL[el.ptype]) wallsG.add(wallG(el, opens.filter(function (o) { return (o.lv | 0) === (el.lv | 0); }), lvCur(el))); });
     world.add(wallsG);
     applyXray();
   }
 
   /* ---------- Sols et secteurs ---------- */
-  const FLOOR_Y = { sol: 0.004, route: 0.006, parking: 0.007, quai: 0.008, zone: 0.012, allee: 0.016, pieton: 0.02, danger: 0.02 };
+  const FLOOR_Y = { sol: 0.004, route: 0.006, parking: 0.007, rondpoint: 0.0075, quai: 0.008, zone: 0.012, allee: 0.016, pieton: 0.02, danger: 0.02 };
   /* trémies : le sol d'un étage s'ouvre au-dessus des escaliers de l'étage d'en dessous */
   const STAIR = { escalier: 1, escquart: 1, eschel: 1 };
   function tremies(el) {
@@ -230,6 +230,13 @@
     const sh = new THREE.Shape((el.pts || [[0, 0], [1, 0], [1, 1], [0, 1]]).map(function (q) { return new THREE.Vector2(q[0] * W - W / 2, -(q[1] * D - D / 2)); }));
     if (el.ptype === 'sol') sh.holes = tremies(el);
     return sh;
+  }
+  /* anneau entre deux ellipses (dehors rx1/ry1, dedans rx2/ry2), de l'angle a0 à a1, face vers le haut */
+  function ellRing(rx1, ry1, rx2, ry2, a0, a1, seg) {
+    const pos = [], idx = [];
+    for (let i = 0; i <= seg; i++) { const a = a0 + (a1 - a0) * i / seg, c = Math.cos(a), s = Math.sin(a); pos.push(rx1 * c, 0, ry1 * s, rx2 * c, 0, ry2 * s); }
+    for (let i = 0; i < seg; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+    const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setIndex(idx); ge.computeVertexNormals(); return ge;
   }
   function floorObj(el) {
     const W = el.w / 100, D = el.h / 100, st2 = (AL.PLAN_STYLE[el.ptype] || AL.PLAN_STYLE.vide), f = el.fill || st2[0], s = el.stroke || st2[1], b = new Bd();
@@ -255,8 +262,25 @@
         const u = (q.u + q.du / 2) / 100 - L / 2, v = (q.v + q.dv / 2) / 100 - S / 2, du = q.du / 100, dv = q.dv / 100;
         if (hor) b.box(u, y, v, du, HT[q.k], dv, M[q.k]); else b.box(v, y, u, dv, HT[q.k], du, M[q.k]);
       });
+    } else if (el.ptype === 'rondpoint') {
+      /* même calcul que la vue de dessus : anneau, bande en pavés, bordure en relief et îlot en herbe */
+      const RP = AL.rondpoint(el.w, el.h), rx = W / 2, ry = D / 2, rw = RP.rw / 100, ap = RP.ap / 100, cb = RP.cb / 100, hc = 0.14;
+      const disc = function (dr, m, yy) { const sh = new THREE.Shape(); sh.absellipse(0, 0, Math.max(0.05, rx - dr), Math.max(0.05, ry - dr), 0, Math.PI * 2, false, 0); const ge = new THREE.ShapeGeometry(sh, 64); ge.rotateX(-Math.PI / 2); const me = new THREE.Mesh(ge, m); me.position.y = yy; me.receiveShadow = true; me.userData.ownGeo = true; g.add(me); };
+      disc(0, WEB ? mat(el.fill || '#8E9196', { r: 0.9, tx: 'enrobe', tc: 1 }) : mat(el.fill || '#5C5F63', { r: 0.95 }), y - 0.002);
+      if (RP.voies > 1) {
+        const n = Math.max(12, Math.round(Math.PI * (rx + ry - rw) / 8)), wm = mat('#F8FAFC', { r: 0.55 });
+        for (let i = 0; i < n; i++) { const a0 = i * Math.PI * 2 / n, ge = ellRing(rx - rw / 2 + 0.06, ry - rw / 2 + 0.06, rx - rw / 2 - 0.06, ry - rw / 2 - 0.06, a0, a0 + Math.PI * 2 / n * 0.375, 6), me = new THREE.Mesh(ge, wm); me.position.y = y + 0.001; me.userData.ownGeo = true; g.add(me); }
+      }
+      disc(rw, WEB ? mat('#B8B2A8', { r: 0.9, tx: 'paves', tc: 1 }) : mat('#A9A39A', { r: 0.9 }), y);
+      if (cb > 0.01) {
+        const sh = new THREE.Shape(); sh.absellipse(0, 0, rx - rw - ap, ry - rw - ap, 0, Math.PI * 2, false, 0);
+        const ho = new THREE.Path(); ho.absellipse(0, 0, Math.max(0.05, rx - rw - ap - cb), Math.max(0.05, ry - rw - ap - cb), 0, Math.PI * 2, true, 0); sh.holes.push(ho);
+        const ge = new THREE.ExtrudeGeometry(sh, { depth: hc, bevelEnabled: false, curveSegments: 64 }); ge.rotateX(-Math.PI / 2);
+        const me = new THREE.Mesh(ge, mat('#D9D6D0', { r: 0.85 })); me.position.y = y; me.castShadow = true; me.receiveShadow = true; me.userData.ownGeo = true; g.add(me);
+      }
+      disc(rw + ap + cb, WEB ? mat('#B4DC8C', { r: 0.9, tx: 'herbe', tc: 1 }) : mat('#7FB85E', { r: 0.95 }), y + hc - 0.01);
     } else if (el.ptype === 'pieton') {
-      b.box(0, y - 0.004, 0, W, 0.004, D, mat('#4ADE80', { r: 0.9, op: 0.55 }));
+      b.box(0, y - 0.004, 0, W, 0.004, D, el.fill ? mat(el.fill, { r: 0.9, op: 0.85 }) : mat('#4ADE80', { r: 0.9, op: 0.55 }));
       const L = Math.max(W, D), n = Math.max(2, Math.round(L / 0.5)), sp = L / n, wht = mat('#FFFFFF', { r: 0.6 });
       for (let i = 0; i < n; i++) { const t = -L / 2 + (i + 0.5) * sp; if (W >= D) b.box(t, y, 0, sp * 0.5, 0.004, D - 0.12, wht); else b.box(0, y, t, W - 0.12, 0.004, sp * 0.5, wht); }
     } else if (el.ptype === 'danger') {
@@ -682,12 +706,12 @@
       _rkR.makeRotationY(lg ? Math.PI / 2 : 0);
       pals.forEach(function (p, i) {
         _rkS.makeScale((lg ? p.d : p.w) / Math.max(1e-3, sz.x), p.h / Math.max(1e-3, sz.y), (lg ? p.w : p.d) / Math.max(1e-3, sz.z));
-        _rkT.makeTranslation(p.x, p.y, 0);
+        _rkT.makeTranslation(p.x, p.y, p.z || 0);
         _rkM.copy(_rkT).multiply(_rkR).multiply(_rkS).multiply(base); im.setMatrixAt(i, _rkM);
       });
       im.castShadow = true; im.receiveShadow = true; im.userData.rkpal = 1; im.computeBoundingSphere();
       const hold = new THREE.Group(); if (lay.turn) hold.rotation.y = -Math.PI / 2; hold.add(im);
-      const body = bake(modelBuild(el, AL.MODELS.rack, 'rs'));
+      const body = bake(modelBuild(el, AL.MODELS[el.ptype] || AL.MODELS.rack, 'rs'));
       const old = g.children.filter(function (c) { return !c.isSprite; }), tmp = new THREE.Group();
       old.forEach(function (c) { g.remove(c); tmp.add(c); }); freeGroup(tmp);
       g.add(body); g.add(hold); dirty = true;
@@ -731,7 +755,7 @@
       g = bake(build(el));
       const MG = AL.MODELS && AL.MODELS[el.ptype];
       if (MG && MG.glb && WEB && !(MG.charge && el.load === false)) glbInto(g, el, MG);
-      else if (el.ptype === 'rack' && WEB && !LITE) rackPal(g, el);
+      else if ((el.ptype === 'rack' || el.ptype === 'rack2') && WEB && !LITE) rackPal(g, el);
       else if (el.ptype === 'modele3d' && el.mid && /^[\w-]{1,64}$/.test(el.mid)) glbInto(g, el, { glb: 'idb:' + el.mid });
       const nm = el.name, H = AL.planZ(el) / 100 + AL.planA(el) / 100;
       if (nm && op.labels && !AL.PLAN_OPEN[el.ptype] && !AL.PLAN_WALL[el.ptype]) { const s = sprite(nm, H + 0.45 - AL.planA(el) / 100, 0.32); g.add(s); }
@@ -842,7 +866,7 @@
       if (el.type !== 'widget' || el.kind !== 'plan' || !lvShow(el)) return;
       const t = el.ptype;
       es += el.x + ',' + el.y + ',' + el.w + ',' + el.h + ';';
-      if (AL.PLAN_WALL[t] || AL.PLAN_OPEN[t]) ws += JSON.stringify(el) + '|';
+      if (AL.PLAN_WALL[t] || AL.PLAN_OPEN[t] || t === 'portailcoul') ws += JSON.stringify(el) + '|';
       if (AL.PLAN_WALL[t] || (PT[t] || {}).c === 'ann') return;
       seen.add(el.id);
       const sg = JSON.stringify(el) + (op.labels ? 'L' : '') + '@' + lvY(el) + (el.ptype === 'sol' && (el.lv | 0) > 0 ? '|' + (stSig[(el.lv | 0) - 1] || '') : '');
@@ -1130,7 +1154,7 @@
         x.save(); x.translate(ox + (el.x + el.w / 2) / 100 * k, oz + (el.y + el.h / 2) / 100 * k); x.rotate((el.rot || 0) * D2R);
         const ww = el.w / 100 * k, hh = el.h / 100 * k;
         if (t === 'sol') x.fillStyle = '#EEF1F4';
-        else if (AL.PLAN_FLOOR[t]) x.fillStyle = t === 'allee' ? '#F4E3A3' : t === 'route' || t === 'parking' ? '#8A8D91' : 'rgba(31,111,229,0.12)';
+        else if (AL.PLAN_FLOOR[t]) x.fillStyle = t === 'allee' ? '#F4E3A3' : t === 'route' || t === 'parking' || t === 'rondpoint' ? '#8A8D91' : 'rgba(31,111,229,0.12)';
         else if (AL.PLAN_WALL[t]) x.fillStyle = '#374151';
         else if (AL.PLAN_OPEN[t]) x.fillStyle = '#FFFFFF';
         else x.fillStyle = cat === 'ope' ? 'rgba(0,0,0,0)' : '#9CA3AF';

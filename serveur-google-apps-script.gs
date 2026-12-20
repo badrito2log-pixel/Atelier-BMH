@@ -8,7 +8,7 @@
  * Mise en place (une seule fois) : voir LISEZMOI.txt, rubrique « Comptes et partage ».
  */
 
-var VERSION = '26';
+var VERSION = '27';
 /* Administrateurs : adresses séparées par des virgules dans la propriété du script ADMINS ; à défaut, celle-ci */
 var ADMIN_DEFAUT = 'badri.moulidhussein@gmail.com';
 /* Adresse qui reçoit les messages « Nous contacter » (modifiable dans l'administration) */
@@ -38,7 +38,7 @@ var ONGLETS = {
   Commentaires: ['Identifiant', 'Publication', 'Date', 'E-mail', 'Nom', 'Texte'],
   'Réglages': ['Clé', 'Valeur']
 };
-var DUREE_SESSION = 6 * 60 * 1000;             /* jeton valable 6 minutes, renouvelé chaque minute tant que la personne est active (déconnexion à 5 minutes d'inactivité dans le navigateur) */
+var DUREE_SESSION = 365 * JOUR;                /* session sans limite de durée : jeton valable un an, renouvelé à chaque ouverture du site (fermé par « Se déconnecter », un changement de mot de passe ou « déconnecter tous les appareils ») */
 var TAILLE_MAX = 5 * 1024 * 1024;              /* taille maximale d'un tableau enregistré */
 /* Nom d'outil : lettres minuscules seulement (les nouveaux outils du site n'exigent pas de mise à jour du serveur) */
 var OUTIL_OK = /^[a-z]{2,20}$/;

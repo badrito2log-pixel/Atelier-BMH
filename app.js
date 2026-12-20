@@ -637,9 +637,9 @@
   function closePop() { const p = $('#al-pop'); if (p) p.classList.remove('on'); }
   function renderPop() {
     const p = $('#al-pop'), b = AL.E.board;
-    p.innerHTML = '<div class="pop-head">' + AL.ui('download', 16) + ' Exporter « <span translate="no">' + R.esc(b.name) + '</span> »</div>' +
-      [['png', 'image2', 'Image PNG'], ['svg', 'vector', 'Image SVG'], ['pdf', 'pdf', 'PDF']].concat(AL.E.slides && AL.E.slides().length ? [['slides', 'slides', 'Diapositives (PDF, une page par diapositive)']] : [])
-        .map(function (x) { return '<button class="pop-item" data-px="' + x[0] + '">' + AL.ui(x[1], 20) + '<span><b>' + x[2] + '</b></span></button>'; }).join('');
+    p.innerHTML = '<div class="pop-head pop-exp-head"><span class="pop-exp-t">' + AL.ui('download', 16) + 'Exporter</span><span class="pop-exp-n" translate="no" title="' + R.esc(b.name) + '">' + R.esc(b.name) + '</span></div>' +
+      [['png', 'expPng', 'Image PNG'], ['svg', 'expSvg', 'Image SVG'], ['pdf', 'expPdf', 'PDF']].concat(AL.E.slides && AL.E.slides().length ? [['slides', 'expSlides', 'Diapositives (PDF)']] : [])
+        .map(function (x) { return '<button class="pop-item pop-exp-i" data-px="' + x[0] + '">' + (AL.fa ? AL.fa(x[1], 30) : '') + '<span><b>' + x[2] + '</b></span></button>'; }).join('');
   }
   function onPopClick(e) {
     const x = e.target.closest('[data-px]'); if (!x) return;

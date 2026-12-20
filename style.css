@@ -468,6 +468,13 @@ svg.drag-visit, svg.drag-visit * { cursor: move !important; } svg.drag-visit-t, 
 .pop-item:hover { background: #F2F3F4; }
 .pop-item b { display: block; font-size: 14px; }
 .pop-item small { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
+.pop-exp-head { display: block; margin: 2px 6px 8px; padding-bottom: 8px; border-bottom: 1px solid #ECEEF0; }
+.pop-exp-t { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.pop-exp-n { display: block; margin-top: 3px; font-weight: 500; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pop[data-kind="export"] { width: 260px; }
+.pop-exp-i { gap: 12px; padding: 7px 10px; }
+.pop-exp-i .fa-ic { flex: 0 0 auto; display: block; }
+.pop-exp-i b { font-weight: 600; }
 .ver-list { list-style: none; margin: 10px 0 0; padding: 0; }
 .ver-list li { display: flex; align-items: center; gap: 6px; padding: 9px 4px; border-top: 1px solid #EDEEEF; }
 .ver-list li div { flex: 1; min-width: 0; }
@@ -802,7 +809,6 @@ body.on-login main { top: 0; }
 }
 .web-chips button.on { background: #360617; border-color: #360617; color: #fff; }
 .web-msg.sm { min-height: 56px; }
-.toast.idle-warn { background: #360617; }
 .flyout.grid { box-sizing: border-box; }
 @media (max-width: 640px) { .web-res { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); } .web-tabs button { font-size: 12px; padding: 7px 2px; } }
 
@@ -935,7 +941,7 @@ body.on-landing .topbar, body.on-landing .al-bg { display: none; }
 .lp-h1 { position: relative; margin: 0 auto; max-width: 980px; font-size: clamp(38px, 6.2vw, 78px); line-height: 1.04; letter-spacing: -.035em; font-weight: 700; }
 .lp-w { display: inline-block; opacity: 0; transform: translateY(.35em); filter: blur(6px); animation: lpWord .8s var(--e-out) forwards; animation-delay: calc(var(--i, 0) * 70ms + 120ms); }
 @keyframes lpWord { to { opacity: 1; transform: none; filter: none; } }
-.lp-rot { position: relative; display: inline-grid; vertical-align: bottom; height: 1.08em; overflow: hidden; color: #360617; min-width: 2ch; text-align: center; transition: width .5s var(--e-out); background: linear-gradient(rgba(251, 191, 36, .5), rgba(251, 191, 36, .5)) 0 86% / 100% .2em no-repeat; border-radius: .06em; }
+.lp-rot { position: relative; display: inline-grid; vertical-align: bottom; height: 1.08em; overflow: hidden; color: #360617; min-width: 2ch; text-align: center; transition: width .5s var(--e-out); }
 .lp-rot-i { grid-area: 1 / 1; justify-self: center; white-space: nowrap; transition: transform .5s var(--e-out), opacity .5s var(--e-out); }
 .lp-rot-i.enter { transform: translateY(100%); opacity: 0; }
 .lp-rot-i.leave { transform: translateY(-100%); opacity: 0; }

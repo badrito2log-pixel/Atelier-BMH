@@ -421,14 +421,14 @@
   AL.m2 = m2;
   const PLAN_STYLE = {
     mur: ['#4B5563', '#374151'], cloison: ['#9CA3AF', '#6B7280'], zone: ['#E4EEFC', '#1F6FE5'], allee: ['#FEF6D8', '#D9A40A'], porte: ['#FFFFFF', '#374151'], portail: ['#E5E7EB', '#374151'],
-    fenetre: ['#E0F2FE', '#0369A1'], poteau: ['#374151', '#1F2937'], rack: ['#DCE6F2', '#1F4E79'], palette: ['#E8C9A0', '#8A5A2B'], etabli: ['#E2C79F', '#7A5230'], machine: ['#CBD5E1', '#334155'],
+    fenetre: ['#E0F2FE', '#0369A1'], poteau: ['#374151', '#1F2937'], rack: ['#DCE6F2', '#1F4E79'], rack2: ['#DCE6F2', '#1F4E79'], palette: ['#E8C9A0', '#8A5A2B'], etabli: ['#E2C79F', '#7A5230'], machine: ['#CBD5E1', '#334155'],
     armoire: ['#E5E7EB', '#6B7280'], bureau: ['#EAD9C2', '#8A6A44'], table: ['#EAD9C2', '#8A6A44'], chariot: ['#F5B30F', '#1F2937'], transpalette: ['#F28C1A', '#1F2937'], convoyeur: ['#E5E7EB', '#475569'],
     escalier: ['#F3F4F6', '#4B5563'], quai: ['#E5E7EB', '#374151'], camion: ['#DBEAFE', '#1E3A8A'], benne: ['#BBF7D0', '#15803D'], extincteur: ['#DC2626', '#991B1B'], sortie: ['#16A34A', '#14532D'],
     poste: ['#DDF3E3', '#2E9E4B'], personne: ['#93C5FD', '#1E3A8A'], vide: ['#F8FAFC', '#94A3B8'],
     vitree: ['#DBEAFE', '#1D4ED8'], sol: ['#F3F4F6', '#9CA3AF'], porte2: ['#FFFFFF', '#374151'], coulissante: ['#FFFFFF', '#374151'], ouverture: ['#FFFFFF', '#374151'],
     pieton: ['#DCFCE7', '#15803D'], danger: ['#FEF3C7', '#B45309'], rayonnage: ['#E5E7EB', '#475569'], bac: ['#FDE68A', '#B45309'], casier: ['#CBD5E1', '#334155'],
     gerbeur: ['#F28C1A', '#1F2937'], presse: ['#94A3B8', '#1E293B'], tour: ['#CBD5E1', '#334155'], chaise: ['#475569', '#1F2937'], ria: ['#DC2626', '#7F1D1D'],
-    douche: ['#22C55E', '#14532D'], barriere: ['#F5B30F', '#1F2937'], poubelle: ['#16A34A', '#14532D'], route: ['#5C5F63', '#FFFFFF'], parking: ['#5C5F63', '#FFFFFF']
+    douche: ['#22C55E', '#14532D'], barriere: ['#F5B30F', '#1F2937'], poubelle: ['#16A34A', '#14532D'], route: ['#5C5F63', '#FFFFFF'], parking: ['#5C5F63', '#FFFFFF'], rondpoint: ['#5C5F63', '#FFFFFF']
   };
   /* Surface d'un polygone (sol d'une pièce), en m² */
   function polyArea(el) {
@@ -441,7 +441,13 @@
   /* Style « architecte » : murs pleins, menuiseries et mobilier au trait, noms et surfaces au centre des pièces */
   const INK = '#1F2937';
   const ARCHI_SOL = { parquet: '#F7F0E6', carrelage: '#EEF2F5', beton: '#F3F4F6', resine: '#F1F5F9', herbe: '#E7F1DE', paves: '#EFEBE6', gravier: '#F1EFEA', enrobe: '#E8E9EB' };
-  const ARCHI_KEEP = { zone: 1, allee: 1, pieton: 1, danger: 1, quai: 1, sol: 1, route: 1, parking: 1 };
+  /* couleur assombrie (bordure d'un passage piétons de couleur choisie) */
+  AL.fonce = function (hex, k) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '').trim()); if (!m) return '#15803D';
+    const n = parseInt(m[1], 16), c = function (v) { return Math.max(0, Math.round(v * (1 - k))); };
+    return '#' + [c(n >> 16 & 255), c(n >> 8 & 255), c(n & 255)].map(function (v) { return ('0' + v.toString(16)).slice(-2); }).join('');
+  };
+  const ARCHI_KEEP = { zone: 1, allee: 1, pieton: 1, danger: 1, quai: 1, sol: 1, route: 1, parking: 1, rondpoint: 1 };
   /* Point d'étiquette d'une pièce : centre de gravité, ou point intérieur le plus dégagé (pièce en L, en U…) */
   function inPoly(P, x, y) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; } return c; }
   function edgeDist(P, x, y) {
@@ -494,6 +500,8 @@
       return AL.batlogParts(el, true).map(function (p) { const o2 = planSVG(p); return p.rot ? '<g transform="rotate(' + r1(p.rot) + ' ' + r1(p.x + p.w / 2) + ' ' + r1(p.y + p.h / 2) + ')">' + o2 + '</g>' : o2; }).join('');
     }
     if (AL.MODELS && AL.MODELS[t] && !AL.MODELS[t].keep) {
+      /* portail coulissant inséré dans un mur : le mur est ouvert sous le portail, comme pour une porte */
+      if (t === 'portailcoul' && el.mur > 0) o += rect(x, cy - el.mur / 2 - 1, w, el.mur + 2, 0, ' fill="#FFFFFF"');
       o += '<g transform="translate(' + r1(x) + ' ' + r1(y) + ')">' + (AR && AL.modelTopMono ? AL.modelTopMono(el) : AL.modelTop(el)) + '</g>';
       const lb = nameDims();
       return lb ? o + '<g stroke="#FFFFFF" stroke-width="' + r1(Math.max(2, fs * 0.22)) + '" stroke-linejoin="round" paint-order="stroke">' + lb + '</g>' : o;
@@ -523,7 +531,8 @@
         return o;
       }
       case 'pieton': {
-        o += rect(x, y, w, h, 0, ' fill="' + f + '" fill-opacity="0.85" stroke="' + s + '" stroke-width="2"') + (AL.R.floorGrid ? rect(x, y, w, h, 0, ' fill="url(#al-flgrid)" pointer-events="none"') : '');
+        const sp = el.fill && !el.stroke && !AR ? AL.fonce(el.fill, 0.45) : s;
+        o += rect(x, y, w, h, 0, ' fill="' + f + '" fill-opacity="0.85" stroke="' + sp + '" stroke-width="2"') + (AL.R.floorGrid ? rect(x, y, w, h, 0, ' fill="url(#al-flgrid)" pointer-events="none"') : '');
         const n = Math.max(2, Math.round(L / 50)), st = L / n;
         for (let i = 0; i < n; i++) o += hor ? rect(x + i * st + st * 0.2, y + 6, st * 0.5, h - 12, 0, ' fill="#FFFFFF"') : rect(x + 6, y + i * st + st * 0.2, w - 12, st * 0.5, 0, ' fill="#FFFFFF"');
         return o;
@@ -555,6 +564,14 @@
           o += hor ? rect(x + q.u, y + q.v, q.du, q.dv, q.k === 's' ? 3 : 0, ' fill="' + COL[q.k] + '"' + a) : rect(x + q.v, y + q.u, q.dv, q.du, q.k === 's' ? 3 : 0, ' fill="' + COL[q.k] + '"' + a);
         });
         return nm ? o + '<g stroke="#1F2937" stroke-width="' + r1(Math.max(2, fs * 0.22)) + '" stroke-linejoin="round" paint-order="stroke">' + lab(nm, cx, cy, Math.min(fs, 34), '#FFFFFF', true) + '</g>' : o;
+      }
+      case 'rondpoint': {
+        /* anneau en enrobé, bande franchissable en pavés, bordure et îlot central : tout suit la taille de l'objet */
+        const RP = AL.rondpoint(w, h), ell = function (dr, a) { return '<ellipse cx="' + r1(cx) + '" cy="' + r1(cy) + '" rx="' + r1(Math.max(1, w / 2 - dr)) + '" ry="' + r1(Math.max(1, h / 2 - dr)) + '"' + a + '/>'; };
+        o += ell(0, ' fill="' + f + '"');
+        if (RP.voies > 1) o += ell(RP.rw / 2, ' fill="none" stroke="#FFFFFF" stroke-width="12" stroke-dasharray="300 500"');
+        o += ell(RP.rw, ' fill="#A9A39A"') + ell(RP.rw + RP.ap, ' fill="#E5E7EB"') + ell(RP.rw + RP.ap + RP.cb, ' fill="#7FB85E"');
+        return nm ? o + '<g stroke="#14532D" stroke-width="' + r1(Math.max(2, fs * 0.22)) + '" stroke-linejoin="round" paint-order="stroke">' + lab(nm, cx, cy, Math.min(fs, 34), '#FFFFFF', true) + '</g>' : o;
       }
       case 'porte': case 'porte2': case 'coulissante': case 'ouverture': {
         if (t !== 'porte' || h <= w * 0.6) {
@@ -646,6 +663,21 @@
           o += hor ? ln(x + a, y, x + a + step, y + h, '#9DB6D3', 1) + ln(x + a + step, y, x + a, y + h, '#9DB6D3', 1) : ln(x, y + a, x + w, y + a + step, '#9DB6D3', 1) + ln(x + w, y + a, x, y + a + step, '#9DB6D3', 1);
         }
         const tx = (nm || 'Rack') + (dimOn ? ' · ' + dims : ''), tf = Math.min(fs, 24), tw2 = tw(tx, tf, true) + 20;
+        o += vert ? rect(cx - tf * 0.75, cy - tw2 / 2, tf * 1.5, tw2, 4, ' fill="#FFFFFF" fill-opacity="0.9"') : rect(cx - tw2 / 2, cy - tf * 0.75, tw2, tf * 1.5, 4, ' fill="#FFFFFF" fill-opacity="0.9"');
+        return o + lab(tx, cx, cy, tf, '#0F2A4A', true);
+      }
+      case 'rack2': {
+        o += rect(x, y, w, h, 0, ' fill="' + f + '" stroke="' + s + '" stroke-width="3"');
+        const n = Math.max(1, Math.round(L / (el.bay || 270))), step = L / n, g2 = Math.min(S * 0.2, 20), s1 = (S - g2) / 2;
+        o += hor ? rect(x, cy - g2 / 2, w, g2, 0, ' fill="#FFFFFF" stroke="' + s + '" stroke-width="2"') : rect(cx - g2 / 2, y, g2, h, 0, ' fill="#FFFFFF" stroke="' + s + '" stroke-width="2"');
+        for (let i = 0; i < n; i++) {
+          const a = i * step;
+          if (i) o += hor ? ln(x + a, y, x + a, y + h, s, 2.5) : ln(x, y + a, x + w, y + a, s, 2.5);
+          [0, s1 + g2].forEach(function (off) {
+            o += hor ? ln(x + a, y + off, x + a + step, y + off + s1, '#9DB6D3', 1) + ln(x + a + step, y + off, x + a, y + off + s1, '#9DB6D3', 1) : ln(x + off, y + a, x + off + s1, y + a + step, '#9DB6D3', 1) + ln(x + off + s1, y + a, x + off, y + a + step, '#9DB6D3', 1);
+          });
+        }
+        const tx = (nm || 'Rack double') + (dimOn ? ' · ' + dims : ''), tf = Math.min(fs, 24), tw2 = tw(tx, tf, true) + 20;
         o += vert ? rect(cx - tf * 0.75, cy - tw2 / 2, tf * 1.5, tw2, 4, ' fill="#FFFFFF" fill-opacity="0.9"') : rect(cx - tw2 / 2, cy - tf * 0.75, tw2, tf * 1.5, 4, ' fill="#FFFFFF" fill-opacity="0.9"');
         return o + lab(tx, cx, cy, tf, '#0F2A4A', true);
       }
