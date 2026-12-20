@@ -1537,7 +1537,7 @@
   }
   /* Pose d'un meuble par son centre (cx, cy), dimensions d'origine (w × h) et rotation : 0 dos au mur du haut, 90 à gauche, 180 en bas, 270 à droite */
   function FUR(e, ox, oy) { return function (t, cx, cy, w, h, rot, o) { e.push(PL(t, Math.round(ox + cx - w / 2), Math.round(oy + cy - h / 2), w, h, Object.assign(rot ? { rot: rot } : {}, o || {}))); }; }
-  function surf(e) { let a = 0; e.forEach(function (x) { if (x.ptype === 'sol' && !/^(Terrasse|Garage|Jardin)/.test(x.name)) a += AL.planArea(x); }); return a.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' m²'; }
+  function surf(e) { let a = 0; e.forEach(function (x) { if (x.ptype === 'sol' && !x.zs && !/^(Terrasse|Garage|Jardin)/.test(x.name)) a += AL.planArea(x); }); return a.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) + ' m²'; }
   /* Fin commune des plans prêts : surfaces affichées, cotes en chaîne, page */
   function planFinR(e, sub, kp, info, W, H, ox, oy, nx) {
     e.push(PL('nord', ox + nx, oy - 210, 110, 140), PL('echelle', 120, H - 150, 500, 70));
@@ -2065,7 +2065,8 @@
     side: [{ act: 'ins:lights', ui: 'boltCircle', tip: 'Feux d’état' }, { act: 'ins:chart', ui: 'barChart', tip: 'Histogramme' }, { act: 'ins:cal', ui: 'calendar', tip: 'Calendrier du mois' }, { act: 'ins:prob', ui: 'alert', tip: 'Problème' }],
     template: tplVisuel });
   /* Menu du plan, dans l'ordre de conception : bâtiment, ouvrants, secteurs, équipements, opérateurs, circulations */
-  const PSIDE = [{ act: 'wall:piece', ui: 'room', tip: 'Créer une pièce (cliquer les angles, revenir au premier point)' }, { act: 'wall:mur', ui: 'wall', tip: 'Tracer des murs' },
+  const PSIDE = [{ act: 'wall:piece', ui: 'room', tip: 'Créer une pièce (cliquer les angles, revenir au premier point)' },
+    { act: 'wall:zone', ui: 'grassZone', tip: 'Tracer une zone de sol sans murs : herbe, gravier, béton… (cliquer les angles, revenir au premier point)' }, { act: 'wall:mur', ui: 'wall', tip: 'Tracer des murs' },
     { act: 'wall:cloison', ui: 'partition', tip: 'Tracer des cloisons' }, { act: 'wall:vitree', ui: 'glassWall', tip: 'Tracer des cloisons vitrées' }, { act: 'roof', ui: 'roof', tip: 'Ajouter un toit sur les murs' },
     { fly: 'pl-bat', ui: 'shapeRoom', tip: 'Formes de local et structure' }, { fly: 'pl-ouv', ui: 'door', tip: 'Ouvrants : portes et fenêtres' },
     { fly: 'pl-sec', ui: 'zoneP', tip: 'Secteurs au sol' }, { fly: 'pl-equ', ui: 'rack', tip: 'Équipements industriels et logistiques' }, { fly: 'pl-mai', ui: 'sofa', tip: 'Maison et bureau' }, { fly: 'pl-mod', ui: 'cube', tip: 'Mes modèles 3D (GLB, glTF, OBJ, STL)' }, { act: 'ins:personne', ui: 'user', tip: 'Opérateur' },

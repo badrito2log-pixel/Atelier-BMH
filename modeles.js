@@ -1525,6 +1525,29 @@
       PS[d.k] = [T.col || '#CBD5E1', '#334155'];
     });
   };
+  /* Variantes de couleur d'un modèle réaliste (voitures, bennes, gilets) : même forme et mêmes réglages que le modèle de base,
+     rangées juste après lui dans le catalogue ; d.base = clé du modèle de base, d.rb = personne (liste des personnes) */
+  AL.addTeintes = function (list) {
+    const reels = [];
+    list.forEach(function (d) {
+      const B = MODELS[d.base], P = PT[d.base]; if (!B || !P || MODELS[d.k]) return;
+      if (d.rb) AL.addGLB([{ k: d.k, t: d.t, c: B.c, w: B.w, h: B.h, z: B.z, a: B.a, f: d.f, fb: B.fb, iso: d.iso, fit: B.fit, xr: B.xr, top: d.top }]);
+      else {
+        MODELS[d.k] = Object.assign({}, B, { t: d.t });
+        PT[d.k] = Object.assign({}, P, { t: d.t }); PS[d.k] = PS[d.base];
+        reels.push({ k: d.k, f: d.f, iso: d.iso, top: d.top, fit: B.fit, w: P.w, h: P.h, z: P.z });
+      }
+      if (PT[d.k]) PT[d.k].teinte = d.base;
+    });
+    if (reels.length) AL.addReal(reels);
+    /* ordre du catalogue : chaque variante juste après son modèle de base */
+    const ks = Object.keys(PT), par = {}, ordre = [];
+    ks.forEach(function (k) { const b = PT[k].teinte; if (b && PT[b]) (par[b] = par[b] || []).push(k); });
+    ks.forEach(function (k) { const b = PT[k].teinte; if (b && PT[b]) return; ordre.push(k); (par[k] || []).forEach(function (v) { ordre.push(v); }); });
+    const sv = ordre.map(function (k) { return [k, PT[k]]; });
+    ks.forEach(function (k) { delete PT[k]; });
+    sv.forEach(function (q) { PT[q[0]] = q[1]; });
+  };
   /* Engins et objets réalistes : modèle 3D détaillé et vue de dessus réaliste ; le modèle simplifié sert pendant le chargement et pour la vue au trait */
   AL.addReal = function (list) {
     const by = {}, okF = function (f) { return /^[\w-]+\.glb$/.test(f || ''); }, okI = function (u) { return /^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(u || ''); };

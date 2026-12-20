@@ -514,9 +514,10 @@
         if (rv && PAT[el.rev]) { const pd = 'sr' + String(el.id || '').replace(/[^a-z0-9]/gi, '') + el.rev, q = PAT[el.rev]; o += '<defs><pattern id="' + pd + '" patternUnits="userSpaceOnUse" x="' + r1(x) + '" y="' + r1(y) + '" width="' + q[0] + '" height="' + q[1] + '"><path d="' + q[2] + '" fill="none" stroke="#000000" stroke-opacity="' + (AR ? 0.07 : 0.16) + '" stroke-width="1.5"/></pattern></defs>' + poly(pt, ' fill="url(#' + pd + ')"'); }
         if (AL.R.floorGrid && !AR) o += poly(pt, ' fill="url(#al-flgrid)" pointer-events="none"');
         if (AR) return o;   /* noms et surfaces : dessinés au-dessus du mobilier (planLabels) */
-        if (nm || dimOn) {
+        if (el.zs ? nm || el.showDim === true : nm || dimOn) {
           const lf = el.fs || Math.max(14, Math.min(40, S * 0.07));
-          o += textAt([nm || 'Pièce'], x + 24, y + 24 + lf * 0.9, lf, { bold: true, color: '#4B5563' });
+          o += textAt([nm || (el.zs ? m1(polyArea(el)) + ' m²' : 'Pièce')], x + 24, y + 24 + lf * 0.9, lf, { bold: !el.zs || !!nm, color: '#4B5563' });
+          if (el.zs && !nm) return o;
           if (dimOn) o += textAt([m1(polyArea(el)) + ' m²'], x + 24, y + 34 + lf * 1.85, lf * 0.72, { color: '#6B7280' });
         }
         return o;
@@ -1185,7 +1186,7 @@
     const t = el.ptype, c = ((AL.PLAN_TYPES || {})[t] || {}).c;
     if ((AL.PLAN_WALL || {})[t] || t === 'poteau') return 'murs';
     if ((AL.PLAN_OPEN || {})[t]) return 'ouv';
-    if (t === 'sol') return 'pieces';
+    if (t === 'sol') return el.zs ? 'secteurs' : 'pieces';
     if (c === 'ann') return 'annot';
     if (c === 'sec') return 'secteurs';
     return LAY_HOUSE[c] ? 'mobilier' : LAY_EQU[c] ? 'equip' : '';
@@ -1214,7 +1215,7 @@
   function planLabels(els) {
     if (!AL.R.planArchi || (AL.R.planHide || {}).pieces) return '';
     let o = '';
-    (els || []).forEach(function (el) { if (el.type === 'widget' && el.kind === 'plan' && el.ptype === 'sol') o += roomLabel(el); });
+    (els || []).forEach(function (el) { if (el.type === 'widget' && el.kind === 'plan' && el.ptype === 'sol' && (!el.zs || el.name)) o += roomLabel(el); });
     return '<g class="pl-labels" pointer-events="none" stroke="#FFFFFF" stroke-width="5" stroke-linejoin="round" paint-order="stroke">' + o + '</g>';
   }
   function renderBoard(board, opts) {

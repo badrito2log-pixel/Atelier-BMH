@@ -324,10 +324,10 @@
 
   /* ================= Outils actifs ================= */
   E.setTool = function (t, opt, key) {
-    if (E.wall && (t !== 'wall' || (opt && opt.ptype && opt.ptype !== E.wall.ptype))) finishWall();
+    if (E.wall && (t !== 'wall' || (opt && opt.ptype && opt.ptype !== E.wall.ptype) || !!(opt && opt.zone) !== !!E.wall.zone)) finishWall();
     if (AL.V3 && AL.V3.on && t !== 'select' && t !== 'hand') AL.V3.close();
     E.tool = t; E.topt = opt || {}; E.activeKey = key || t; E.hover = null;
-    if (t === 'wall') E.wall = { ptype: E.topt.ptype || 'mur', close: !!E.topt.close, pts: [], cur: null, typed: '' };
+    if (t === 'wall') E.wall = { ptype: E.topt.ptype || 'mur', close: !!E.topt.close, zone: !!E.topt.zone, pts: [], cur: null, typed: '' };
     if (svg) svg.setAttribute('data-tool', t);
     if (toolbar) toolbar.querySelectorAll('[data-k]').forEach(function (b) { b.classList.toggle('on', b.dataset.k === E.activeKey); });
     if (lib && lib.classList.contains('on')) { const lb = toolbar.querySelector('[data-k="library"]'); if (lb) lb.classList.add('on'); }
@@ -424,7 +424,7 @@
     const hide = E.board.layers || {}, cnt = {}, rooms = [];
     E.board.elements.forEach(function (el) {
       const l = AL.planLayer(el); if (l) cnt[l] = (cnt[l] || 0) + 1;
-      if (el.type === 'widget' && el.kind === 'plan' && el.ptype === 'sol') rooms.push([el.id, el.name || 'Pièce', AL.planArea(el), !!OUTDOOR[el.rev]]);
+      if (el.type === 'widget' && el.kind === 'plan' && el.ptype === 'sol' && !el.zs) rooms.push([el.id, el.name || 'Pièce', AL.planArea(el), !!OUTDOOR[el.rev]]);
     });
     cnt.noms = cnt.surfaces = cnt.pieces || 0;
     const sig = JSON.stringify([E.board.pst || '', hide, cnt, rooms.map(function (r) { return [r[0], r[1], Math.round(r[2] * 100), r[3]]; })]);
@@ -665,7 +665,7 @@
     const w = plan.filter(function (e) { return e.ptype === 'mur'; });
     if (w.length) return w;
     const w2 = plan.filter(function (e) { return AL.PLAN_WALL[e.ptype]; });
-    return w2.length ? w2 : plan.filter(function (e) { return e.ptype === 'sol'; });
+    return w2.length ? w2 : plan.filter(function (e) { return e.ptype === 'sol' && !e.zs; });
   }
   function roofFor(src, k) {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, H = 0;
@@ -708,7 +708,7 @@
         break;
       }
       case 'model': insertModel(arg); break;
-      case 'wall': E.setTool('wall', { ptype: arg === 'piece' ? 'mur' : arg, close: arg === 'piece' }, 'wall:' + arg); break;
+      case 'wall': E.setTool('wall', { ptype: arg === 'piece' || arg === 'zone' ? 'mur' : arg, close: arg === 'piece' || arg === 'zone', zone: arg === 'zone' }, 'wall:' + arg); break;
       case 'check': planCheck(); break;
       case 'roof': E.addRoof(); break;
       case 'slot': { const el = selected()[0]; if (el) E.rackSlot(el, arg); break; }
@@ -2952,6 +2952,16 @@
     const W = E.wall; E.wall = null;
     if (!W || !E.board) return;
     const pts = W.pts, closed = W.closed || (W.close && pts.length >= 3);
+    /* zone de sol : uniquement la surface (herbe au départ, revêtement au choix), sans murs */
+    if (W.zone) {
+      if (pts.length >= 3) {
+        E.pushHist();
+        const z = AL.planFloor(pts, ' ', { rev: 'herbe', zs: 1, showDim: false }); z.name = '';
+        const els = E.board.elements; els.splice(Math.min(floorIndex(), els.length), 0, z);
+        E.sel = new Set([z.id]); E.changed(); E.renderProps();
+      }
+      E.setTool('select'); renderOverlay(); return;
+    }
     if (pts.length >= 2) {
       E.pushHist();
       const T = (AL.PLAN_TYPES[W.ptype] || {}).h || 20, walls = AL.planWalls(pts, closed, W.ptype, T), els = E.board.elements;
@@ -2969,7 +2979,10 @@
     const W = E.wall; if (!W) return '';
     const pts = W.pts.concat(W.cur ? [W.cur] : []), T = (AL.PLAN_TYPES[W.ptype] || {}).h || 20;
     let h = '';
-    if (pts.length >= 2) {
+    if (W.zone && pts.length >= 2) {
+      const d = 'M' + pts.map(function (q) { return r1(q.x) + ' ' + r1(q.y); }).join('L') + (pts.length >= 3 ? 'Z' : '');
+      h += '<path d="' + d + '" fill="#7CB342" fill-opacity=".28" stroke="#3F7A1F" stroke-width="' + r1(1.8 / z) + '" stroke-dasharray="' + r1(6 / z) + ' ' + r1(4 / z) + '" stroke-linejoin="round"/>';
+    } else if (pts.length >= 2) {
       const d = 'M' + pts.map(function (q) { return r1(q.x) + ' ' + r1(q.y); }).join('L');
       h += '<path d="' + d + '" fill="none" stroke="#0F4C81" stroke-opacity=".28" stroke-width="' + T + '" stroke-linejoin="miter" stroke-linecap="square"/>';
       h += '<path d="' + d + '" fill="none" stroke="#0F4C81" stroke-width="' + r1(1.6 / z) + '" stroke-dasharray="' + r1(6 / z) + ' ' + r1(4 / z) + '"/>';
@@ -3011,7 +3024,7 @@
     const els = board.elements.filter(function (e) { return isPlan(e); }), T = AL.PLAN_TYPES, nm = function (e) { return e.name || (T[e.ptype] || {}).t || 'Objet'; };
     const cat = function (e) { return (T[e.ptype] || {}).c; }, rows = [];
     const solid = els.filter(function (e) { const c = cat(e); return c === 'sto' || c === 'man' || c === 'pro' || c === 'mob' || (c === 'sec2' && e.ptype !== 'sortie' && e.ptype !== 'ria') || e.ptype === 'poteau'; });
-    const walls = els.filter(function (e) { return AL.PLAN_WALL[e.ptype]; }), sols = els.filter(function (e) { return e.ptype === 'sol'; });
+    const walls = els.filter(function (e) { return AL.PLAN_WALL[e.ptype]; }), sols = els.filter(function (e) { return e.ptype === 'sol' && !e.zs; });
     let area = sols.reduce(function (a, e) { return a + AL.planArea(e); }, 0);
     if (!area && walls.length) { const b = R.boardBounds({ elements: walls }); area = b.w * b.h / 10000; }
     // Chevauchements
@@ -3087,7 +3100,7 @@
     if (el.type === 'icon') return el.ui ? 'Pictogramme' : 'Symbole';
     if (el.type === 'image') return 'Image';
     if (el.type === 'emoji') return 'Emoji';
-    if (el.type === 'widget' && el.kind === 'plan') return ((AL.PLAN_TYPES || {})[el.ptype] || {}).t || 'Objet du plan';
+    if (el.type === 'widget' && el.kind === 'plan') return el.zs ? 'Zone de sol' : ((AL.PLAN_TYPES || {})[el.ptype] || {}).t || 'Objet du plan';
     if (el.type === 'widget') return { 'vsm-process': 'Processus VSM', 'vsm-stock': 'Stock VSM', 'vsm-actor': (el.data || {}).role === 'fournisseur' ? 'Fournisseur VSM' : 'Client VSM', 'vsm-timeline': 'Ligne de temps', legend: 'Légende', 'pdca-wheel': 'Roue PDCA', 'swot-center': 'Pastille SWOT', smartart: 'SmartArt' }[el.kind] || 'Élément';
     if (el.shape === 'frame' && el.fstyle === 'slide') return 'Diapositive ' + (el.num || '');
     return { frame: 'Zone', list: 'Liste à puces', card: 'Carte', note: 'Post-it', bubble: 'Commentaire', text: 'Texte', badge: 'Pastille', databox: 'Boîte de données' }[el.shape] || (AL.xshapeName && AL.xshapeName(el.shape)) || 'Forme';
@@ -3288,7 +3301,7 @@
         if (AL.planLevels(E.board)) ex += F.sel('Étage', 'lvset', el.lv | 0, AL.planLevels(E.board).map(function (q, i) { return [i, AL.planLvName(E.board, i)]; }));
         if (el.ptype === 'palette') ex += F.chk('Palette chargée', 'load', el.load !== false);
         else if (d.load) ex += F.chk('Avec chargement', 'load', el.load !== false);
-        return F.sec(d.t || 'Objet', (isW ? '' : F.txt('Nom', 'name', el.name, 'facultatif')) + '<div class="pp-grid">' + g + '</div>' + ex +
+        return F.sec(el.zs ? 'Zone de sol' : d.t || 'Objet', (isW ? '' : F.txt('Nom', 'name', el.name, 'facultatif')) + '<div class="pp-grid">' + g + '</div>' + ex +
           F.chk('Afficher les cotes', 'showDim', el.showDim !== false) + F.color('Couleur', 'fill', el.fill || (AL.PLAN_STYLE[el.ptype] || AL.PLAN_STYLE.vide)[0])) +
           F.sec('Mesures', '<div id="pp-mes">' + kpis(mes) + '</div>');
       }

@@ -1673,6 +1673,16 @@ body.in-editor .gsearch, body.on-landing .gsearch, body.on-login .gsearch, body.
 /* ---------- Actualité de la communauté ---------- */
 .tb-feed { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-2, #E5E7EB); background: #FFFFFF; color: #1F2937; font-size: 14px; font-weight: 700; text-decoration: none; flex-shrink: 0; box-shadow: 0 1px 2px rgba(31, 41, 55, .06); transition: background-color .15s var(--ease), color .15s var(--ease); }
 .tb-feed:hover { background: #F7F8F8; }
+/* Page précédente / suivante, à gauche d'Actualité */
+.tb-hist { display: inline-flex; gap: 6px; flex-shrink: 0; }
+.tb-hb { width: 42px; height: 42px; padding: 0; border-radius: 12px; border: 1px solid var(--line-2, #E5E7EB); background: #FFFFFF; color: #1F2937; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 1px 2px rgba(31, 41, 55, .06); transition: background-color .15s var(--ease), color .15s var(--ease); }
+.tb-hb:hover:not(:disabled) { background: #F7F8F8; }
+.tb-hb:focus-visible { outline: 2px solid #360617; outline-offset: 2px; }
+.tb-hb:disabled { color: #C4C9D0; cursor: default; box-shadow: none; }
+body.al-guest .tb-hist, body.on-landing .tb-hist, body.on-login .tb-hist { display: none; }
+body:not(.in-editor) .tb-hist { margin-left: auto; }
+body:not(.in-editor) .tb-hist + .tb-feed, .tb-hist + .tb-feed { margin-left: 8px; }
+@media (max-width: 640px) { .tb-hb { width: 36px; height: 36px; } .tb-hist { gap: 4px; } }
 body.on-feed .tb-feed { background: #360617; border-color: #360617; color: #FFFFFF; }
 body.al-guest .tb-feed, body.on-landing .tb-feed, body.on-login .tb-feed { display: none; }
 body:not(.in-editor) .tb-feed { margin-left: auto; }

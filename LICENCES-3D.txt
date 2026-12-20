@@ -159,6 +159,12 @@ vérifiez-la sur le site d'où ils viennent avant de les utiliser.
    r-portiqueroul.glb               Portique roulant bipoutre sur rails
    r-portique.glb                   Portique de levage d'atelier mobile
    Les vues de dessus du plan 2D et les vignettes (r-*-v.webp) sont tirées de ces modèles.
+   Variantes de couleur (version 53) : mêmes modèles, seule la texture est recolorée
+   (peinture des voitures, caisse des bennes, gilet de l'opérateur) :
+   r-voiture-blanc / -noir / -rouge / -bleu / -vert.glb
+   r-suv-noir / -gris / -rouge / -bleu / -beige.glb
+   r-benne-jaune / -bleu / -rouge / -orange / -gris.glb
+   r-personne-jaune / -vert.glb
 
 Les autres objets du plan (racks, machines, robots, mobilier…) sont des modèles
 paramétriques propres au site, dessinés à partir des dimensions saisies.
@@ -206,6 +212,9 @@ paramétriques propres au site, dessinés à partir des dimensions saisies.
    rb-f-marche.glb                     Femme qui marche (haut violet)                    Female_Adult_03
    rb-f-bureau.glb                     Femme assise à un bureau (chemise rose)           Female_Adult_01
    rb-h-lecture.glb                    Homme debout (veste en jean)                      Male_Adult_12
+   Variantes de couleur du gilet (version 53, texture du gilet recolorée, même avatar) :
+   rb-op-gilet-orange-jaune / -vert.glb, rb-op-controle-orange / -vert.glb,
+   rb-op-casque-jaune-f-orange / -vert.glb
 
    Texte de la licence (à conserver avec ces fichiers) :
 

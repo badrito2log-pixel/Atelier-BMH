@@ -414,6 +414,7 @@ js/fonds.js         arrière-plans choisis par l'administrateur
 serveur-google-apps-script.gs   serveur à coller dans Google Apps Script (à ne pas mettre en ligne)
 api/compte.js       serveur Node.js de Vercel : comptes et e-mails (dossier api imposé par Vercel)
 js/reinit.js        page « Nouveau mot de passe » ouverte depuis l'e-mail
+js/modeles-teintes.js  variantes de couleur des voitures, bennes et gilets
 js/carte.js         carte des utilisateurs (administration), chargée à la demande
 js/monde.js         fond de carte du monde (pays), chargé à la demande
 vercel.json         en-têtes de sécurité pour Vercel
@@ -556,6 +557,28 @@ Actualité :
 - Sous le nom de l'auteur : son titre et son entreprise.
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
+
+FLÈCHES PRÉCÉDENT / SUIVANT, ZONES DE SOL, COULEURS DES VOITURES, BENNES ET GILETS (version 53)
+- En haut, à gauche d'Actualité : deux flèches pour revenir à la page précédente du site
+  (tableau, Actualité, Paramètres, administration…) ou repartir vers la suivante. Elles
+  suivent aussi les boutons Précédent / Suivant du navigateur, restent valables après un
+  rechargement de la page et sont grisées quand il n'y a pas de page avant ou après.
+  Ouvrir une nouvelle page après un retour oublie les pages qui suivaient (comme un
+  navigateur). Les visiteurs non connectés ne les voient pas.
+- Plan 2D / 3D, menu de gauche, sous « Créer une pièce » : « Tracer une zone de sol ».
+  On clique les angles et on revient sur le premier point : seule la surface est créée,
+  sans murs, en herbe au départ ; le revêtement (béton, enrobé, gravier, pavés, carrelage…)
+  se change dans le panneau de droite. La zone se place sous les autres objets, n'est pas
+  comptée parmi les pièces (liste, surfaces, toits) et ne porte pas le nom « Pièce ».
+- Plan 2D / 3D, catalogue : variantes de couleur des modèles réalistes, rangées juste
+  après le modèle d'origine (même forme, peinture ou gilet recoloré) :
+  voiture : blanche, noire, rouge, bleue, verte (+ la grise d'origine) ;
+  voiture SUV : noire, grise, rouge, bleue, beige (+ la blanche d'origine) ;
+  benne : jaune, bleue, rouge, orange, grise (+ la verte d'origine) ;
+  personnes en gilet : chaque opérateur en gilet existe en jaune, orange et vert
+  (Opérateur, Opérateur qui marche, Opérateur qui consulte, Opératrice debout).
+  Vue de dessus, vignette et modèle 3D de chaque variante (fichiers r-*-couleur.glb et
+  rb-*-couleur.glb, liste dans LICENCES-3D.txt).
 
 CARTE, PAYS À L'INSCRIPTION, ROUTES, VOIES FERRÉES, PARKINGS, PROTECTIONS DES RACKS
 (version 52, serveur Apps Script version 26, serveur Node.js version 3)
