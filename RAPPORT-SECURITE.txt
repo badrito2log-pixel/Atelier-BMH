@@ -1,6 +1,6 @@
 ATELIER BMH LEAN — RAPPORT DE SÉCURITÉ
 Auteur : MOULID HUSSEIN Badri — SNCF Réseau / EIV Bourgogne / Méthodes industrielles
-Date : 20/12/2026 — Site version 55, serveur Apps Script version 28, serveur Node.js version 5
+Date : 21/12/2026 — Site version 56, serveur Apps Script version 28, serveur Node.js version 5
 =====================================================================================
 
 1. ARCHITECTURE CONTRÔLÉE
@@ -210,6 +210,15 @@ Ajouts version 7 :
     script, lien, image externe ou style ; affichées comme images (inertes).
   - Jeton de session émis avec une durée plus longue que 6 minutes : refusé (sauf jetons d'un an
     de la version 54, acceptés jusqu'au 22/12/2027 le temps de passer à la clé de reconnexion).
+
+Ajouts version 56 (sans changement des serveurs) :
+- Jeton gardé valide tant que le site est ouvert (contrôle toutes les 30 secondes, renouvelé
+  2 min 30 avant sa fin) ; onglet caché avec clé de reconnexion : rien n'est envoyé.
+  Aucun nouveau secret, aucune donnée nouvelle ; la session n'est fermée que sur refus
+  explicite du serveur.
+- Constat du 21/12/2026 (lecture seule de l'adresse publique) : serveur Apps Script en ligne
+  en version 26. À remplacer par la version 28 pour la clé de reconnexion en relais.
+- Zoom du plan et couleurs des secteurs au sol : affichage seulement.
 
 Ajouts version 55 (serveur Apps Script version 28, serveur Node.js version 5) :
 - Session sans limite de durée sans jeton long : jeton de session de 6 minutes (comme avant la

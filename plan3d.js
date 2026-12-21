@@ -239,24 +239,25 @@
     const ge = new THREE.BufferGeometry(); ge.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); ge.setIndex(idx); ge.computeVertexNormals(); return ge;
   }
   function floorObj(el) {
-    const W = el.w / 100, D = el.h / 100, st2 = (AL.PLAN_STYLE[el.ptype] || AL.PLAN_STYLE.vide), f = el.fill || st2[0], s = el.stroke || st2[1], b = new Bd();
+    const W = el.w / 100, D = el.h / 100, st2 = (AL.PLAN_STYLE[el.ptype] || AL.PLAN_STYLE.vide), f = el.fill || st2[0], s = el.stroke || (el.fill && AL.fonce ? AL.fonce(el.fill, 0.45) : st2[1]), b = new Bd();
     let y = FLOOR_Y[el.ptype] || 0.01;
     const g = new THREE.Group();
+    /* couleur choisie (panneau de droite) : rendue telle quelle, le revêtement ne garde que son relief (tc: 0) */
     if (el.ptype === 'sol') {
       y = 0.010 - 0.008 * Math.min(1, Math.log10(1 + W * D) / 4);   /* pièce posée sur un sol plus grand : toujours au-dessus */
       const geo = new THREE.ShapeGeometry(floorShape(el, W, D)); geo.rotateX(-Math.PI / 2);
       const rv = AL.REV && AL.REV[el.rev] ? el.rev : 'beton';
-      const me = new THREE.Mesh(geo, WEB ? mat(el.fill || (rv === 'herbe' ? '#B4DC8C' : '#FFFFFF'), { r: 0.85, tx: rv, tc: 1 }) : mat(f, { r: 0.95 })); me.position.y = y; me.receiveShadow = true; me.userData.ownGeo = true;
+      const me = new THREE.Mesh(geo, WEB ? mat(el.fill || (rv === 'herbe' ? '#B4DC8C' : '#FFFFFF'), { r: 0.85, tx: rv, tc: el.fill ? 0 : 1 }) : mat(f, { r: 0.95 })); me.position.y = y; me.receiveShadow = true; me.userData.ownGeo = true;
       g.add(me);
     } else if (el.ptype === 'allee') {
-      b.box(0, y - 0.004, 0, W, 0.004, D, mat('#D5DAE0', { r: 0.95 }));
-      const lw = 0.1, L = Math.max(W, D), hor = W >= D, yel = mat('#F5B30F', { r: 0.6 });
+      b.box(0, y - 0.004, 0, W, 0.004, D, mat(el.fill || '#D5DAE0', { r: 0.95 }));
+      const lw = 0.1, L = Math.max(W, D), hor = W >= D, yel = mat(el.fill && !el.stroke ? s : '#F5B30F', { r: 0.6 });
       if (hor) { b.box(0, y, -D / 2 + lw / 2, W, 0.004, lw, yel).box(0, y, D / 2 - lw / 2, W, 0.004, lw, yel); }
       else { b.box(-W / 2 + lw / 2, y, 0, lw, 0.004, D, yel).box(W / 2 - lw / 2, y, 0, lw, 0.004, D, yel); }
       for (let t = -L / 2 + 1; t < L / 2 - 0.6; t += 2.5) { if (hor) b.box(t + 0.6, y, 0, 1.2, 0.004, 0.08, mat('#FFFFFF', { r: 0.6 })); else b.box(0, y, t + 0.6, 0.08, 0.004, 1.2, mat('#FFFFFF', { r: 0.6 })); }
     } else if (el.ptype === 'route' || el.ptype === 'parking') {
       /* enrobé, bordures en béton, marquages et butées de roue (même calcul que la vue de dessus) */
-      b.box(0, y - 0.004, 0, W, 0.004, D, WEB ? mat(el.fill || '#8E9196', { r: 0.9, tx: 'enrobe', tc: 1 }) : mat(el.fill || '#5C5F63', { r: 0.95 }));
+      b.box(0, y - 0.004, 0, W, 0.004, D, WEB ? mat(el.fill || '#8E9196', { r: 0.9, tx: 'enrobe', tc: el.fill ? 0 : 1 }) : mat(el.fill || '#5C5F63', { r: 0.95 }));
       const hor = W >= D, L = Math.max(W, D), S = Math.min(W, D), M = { m: mat('#F8FAFC', { r: 0.55 }), b: mat('#C9C5BE', { r: 0.9 }), s: mat('#BDB8B0', { r: 0.9 }) }, HT = { m: 0.003, b: 0.12, s: 0.1 };
       AL.voirieParts(el.ptype, L * 100, S * 100).forEach(function (q) {
         const u = (q.u + q.du / 2) / 100 - L / 2, v = (q.v + q.dv / 2) / 100 - S / 2, du = q.du / 100, dv = q.dv / 100;
@@ -266,7 +267,7 @@
       /* même calcul que la vue de dessus : anneau, bande en pavés, bordure en relief et îlot en herbe */
       const RP = AL.rondpoint(el.w, el.h), rx = W / 2, ry = D / 2, rw = RP.rw / 100, ap = RP.ap / 100, cb = RP.cb / 100, hc = 0.14;
       const disc = function (dr, m, yy) { const sh = new THREE.Shape(); sh.absellipse(0, 0, Math.max(0.05, rx - dr), Math.max(0.05, ry - dr), 0, Math.PI * 2, false, 0); const ge = new THREE.ShapeGeometry(sh, 64); ge.rotateX(-Math.PI / 2); const me = new THREE.Mesh(ge, m); me.position.y = yy; me.receiveShadow = true; me.userData.ownGeo = true; g.add(me); };
-      disc(0, WEB ? mat(el.fill || '#8E9196', { r: 0.9, tx: 'enrobe', tc: 1 }) : mat(el.fill || '#5C5F63', { r: 0.95 }), y - 0.002);
+      disc(0, WEB ? mat(el.fill || '#8E9196', { r: 0.9, tx: 'enrobe', tc: el.fill ? 0 : 1 }) : mat(el.fill || '#5C5F63', { r: 0.95 }), y - 0.002);
       if (RP.voies > 1) {
         const n = Math.max(12, Math.round(Math.PI * (rx + ry - rw) / 8)), wm = mat('#F8FAFC', { r: 0.55 });
         for (let i = 0; i < n; i++) { const a0 = i * Math.PI * 2 / n, ge = ellRing(rx - rw / 2 + 0.06, ry - rw / 2 + 0.06, rx - rw / 2 - 0.06, ry - rw / 2 - 0.06, a0, a0 + Math.PI * 2 / n * 0.375, 6), me = new THREE.Mesh(ge, wm); me.position.y = y + 0.001; me.userData.ownGeo = true; g.add(me); }
@@ -284,12 +285,12 @@
       const L = Math.max(W, D), n = Math.max(2, Math.round(L / 0.5)), sp = L / n, wht = mat('#FFFFFF', { r: 0.6 });
       for (let i = 0; i < n; i++) { const t = -L / 2 + (i + 0.5) * sp; if (W >= D) b.box(t, y, 0, sp * 0.5, 0.004, D - 0.12, wht); else b.box(0, y, t, W - 0.12, 0.004, sp * 0.5, wht); }
     } else if (el.ptype === 'danger') {
-      b.box(0, y - 0.004, 0, W, 0.004, D, mat('#FDE68A', { r: 0.9, op: 0.6 }));
+      b.box(0, y - 0.004, 0, W, 0.004, D, mat(el.fill || '#FDE68A', { r: 0.9, op: el.fill ? 0.8 : 0.6 }));
       const k = 0.3, yel = mat('#F5B30F', { r: 0.6 }), blk = mat('#1F2937', { r: 0.6 });
       for (let t = -W / 2, i = 0; t < W / 2 - 0.01; t += k, i++) { const w = Math.min(k, W / 2 - t), m = i % 2 ? blk : yel; b.box(t + w / 2, y, -D / 2 + 0.07, w, 0.004, 0.14, m).box(t + w / 2, y, D / 2 - 0.07, w, 0.004, 0.14, m); }
       for (let t = -D / 2 + 0.14, i = 0; t < D / 2 - 0.15; t += k, i++) { const w = Math.min(k, D / 2 - 0.14 - t), m = i % 2 ? blk : yel; b.box(-W / 2 + 0.07, y, t + w / 2, 0.14, 0.004, w, m).box(W / 2 - 0.07, y, t + w / 2, 0.14, 0.004, w, m); }
     } else if (el.ptype === 'quai') {
-      b.box(0, y - 0.004, 0, W, 0.004, D, mat('#9CA3AF', { r: 0.95 }));
+      b.box(0, y - 0.004, 0, W, 0.004, D, mat(el.fill || '#9CA3AF', { r: 0.95 }));
       const hor = W >= D;
       for (let i = 0; i < 6; i++) { if (hor) b.box(-W / 2 + (i + 0.25) * W / 6, y, D / 2 - 0.08, W / 12, 0.004, 0.16, mat('#F5B30F')); else b.box(W / 2 - 0.08, y, -D / 2 + (i + 0.25) * D / 6, 0.16, 0.004, D / 12, mat('#F5B30F')); }
     } else {

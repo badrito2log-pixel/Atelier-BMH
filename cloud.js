@@ -197,6 +197,16 @@
       api('me').then(function () { /* jeton et clé de reconnexion pris par api() */ }, function () { /* hors ligne */ });
     }
   }
+  /* Jeton gardé valide tant que le site est ouvert, même sans toucher à rien (lecture, réunion…) :
+     renouvelé 2 min 30 avant la fin, contrôlé toutes les 30 secondes et au retour sur l'onglet, au réveil ou au retour du réseau.
+     Avec la clé de reconnexion, rien à faire onglet caché : le jeton est repris à la première action. */
+  function garder() {
+    const s = C.session; if (!s || renP) return;
+    if (s.refresh && document.hidden) return;
+    if (finJeton(s.token) - Date.now() > 150000) return;
+    renouveler().then(function (v) { if (v === 'non' && C.session === s) finSession(); });
+  }
+  C.garder = garder;
   function sessionChanged() { window.dispatchEvent(new CustomEvent('al:session')); }
 
   /* ---------- Règles du mot de passe ---------- */
@@ -680,7 +690,9 @@
     ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { document.addEventListener(t, markActive, { capture: true, passive: true }); });
     let mv = 0;
     document.addEventListener('pointermove', function () { const n = Date.now(); if (n - mv > 5000) { mv = n; markActive(); } }, { passive: true });
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) markActive(); });
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { garder(); markActive(); } });
+    setInterval(garder, 30000);
+    window.addEventListener('online', garder); window.addEventListener('focus', garder); window.addEventListener('pageshow', garder);
     /* Autres onglets : même session, même jeton, déconnexion partagée */
     window.addEventListener('storage', function (e) {
       if (e.key !== KEY) return;

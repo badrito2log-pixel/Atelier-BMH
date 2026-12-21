@@ -558,6 +558,29 @@ Actualité :
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
 
+RESTER CONNECTÉ SANS ACTIVITÉ, ZOOM ARRIÈRE JUSQU'À 3 %, COULEUR DE TOUS LES SECTEURS AU SOL
+(version 56, sans changement des serveurs : Apps Script version 28, Node.js version 5)
+- Connexion : le jeton est maintenant gardé valide tant que le site est ouvert, même sans
+  toucher à rien (lecture d'un plan, réunion, onglet en arrière-plan) : contrôle toutes les
+  30 secondes, au retour sur l'onglet, au réveil de l'ordinateur et au retour du réseau.
+  Cela marche aussi avec l'ancien serveur Apps Script et quand Node.js ne répond pas.
+  IMPORTANT : le serveur Apps Script en ligne est encore la version 26 (vérifié le
+  21/12/2026). Tant qu'il n'est pas remplacé par la version 28, on reste connecté tant que
+  le site est ouvert, mais il faut se reconnecter après avoir fermé le navigateur (ou mis
+  l'ordinateur en veille) plus de 6 minutes. Une fois la version 28 déployée : connexion
+  sans limite, navigateur fermé ou non. Étapes : ouvrir le projet Apps Script, remplacer
+  tout le code par serveur-google-apps-script.gs, Enregistrer, puis Déployer > Gérer les
+  déploiements > crayon > Version : Nouvelle version > Déployer (garder la même adresse).
+- Plan 2D : zoom arrière jusqu'à 3 % (avant : 10 %), soit environ 3 fois plus loin ;
+  « Tout afficher », la molette, les touches et le bouton − vont jusque-là. Échelle et
+  quadrillage suivent (jusqu'à 200 m et 20 m). Les autres tableaux gardent 10 %.
+- Couleur au choix (panneau de droite > Couleur) pour tous les secteurs au sol, comme les
+  passages piétons : zone, allée, zone de danger, quai, zone de sol, route, parking,
+  rond-point. En vue de dessus, bordures, marquages et nom prennent une teinte assortie
+  plus foncée ; en 3D, la couleur est rendue telle quelle (le revêtement garde son relief).
+  Les marquages de sécurité restent jaunes et noirs (bandes de la zone de danger, butoirs
+  du quai). Sans couleur choisie, rien ne change.
+
 PLUS DE DÉCONNEXION EN COURS D'UTILISATION, TOITURE ET GALVANISATION DES RACKS ET CANTILEVERS
 (version 55, serveur Apps Script version 28, serveur Node.js version 5)
 - Correction : en version 54, le serveur Node.js (mis à jour seul) donnait des jetons d'un an

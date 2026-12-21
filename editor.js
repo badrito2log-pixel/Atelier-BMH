@@ -450,7 +450,7 @@
     if (!plStatus || plStatus.hidden || !E.board) return;
     const r = svg.getBoundingClientRect(), z = E.view.z, px = stX < 0 ? r.left + r.width / 2 : stX, py = stY < 0 ? r.top + r.height / 2 : stY;
     const x = (px - r.left - E.view.x) / z / 100, y = (py - r.top - E.view.y) / z / 100;
-    const L = [0.5, 1, 2, 5, 10, 20, 50].find(function (v) { return v * 100 * z >= 46; }) || 50;
+    const L = [0.5, 1, 2, 5, 10, 20, 50, 100, 200].find(function (v) { return v * 100 * z >= 46; }) || 200;
     plStatus.innerHTML = '<span>X <b>' + fm2(x) + '</b></span><span>Y <b>' + fm2(y) + '</b></span><i></i><span class="pls-sb"><em style="width:' + Math.round(L * 100 * z) + 'px"></em>' + String(L).replace('.', ',') + ' m</span>';
   }
   function onToolbarClick(e) {
@@ -893,7 +893,7 @@
   /* vue cadrée sur un rectangle du tableau */
   function fitView(b, pad, bottom) {
     const r = svg.getBoundingClientRect();
-    const z = Math.max(0.05, Math.min(4, Math.min((r.width - 2 * pad) / Math.max(1, b.w), (r.height - pad - bottom) / Math.max(1, b.h))));
+    const z = Math.max(Math.min(0.05, zMin()), Math.min(4, Math.min((r.width - 2 * pad) / Math.max(1, b.w), (r.height - pad - bottom) / Math.max(1, b.h))));
     return { z: z, x: (r.width - b.w * z) / 2 - b.x * z, y: (r.height - bottom + pad - b.h * z) / 2 - b.y * z };
   }
   E.zoomTo = function (b) { E.view = fitView(b, 70, 110); applyView(); renderOverlay(); };
@@ -1349,7 +1349,7 @@
     const v = E.view;
     vp.setAttribute('transform', 'translate(' + r1(v.x) + ' ' + r1(v.y) + ') scale(' + v.z + ')');
     const metric = E.board && AL.TOOLS[E.board.tool] && AL.TOOLS[E.board.tool].metric;
-    const s = metric ? (v.z < 0.08 ? 1000 : v.z < 0.25 ? 500 : v.z < 1.5 ? 100 : 50) : v.z < 0.35 ? 100 : v.z < 0.7 ? 40 : 20;
+    const s = metric ? (v.z < 0.04 ? 2000 : v.z < 0.08 ? 1000 : v.z < 0.25 ? 500 : v.z < 1.5 ? 100 : 50) : v.z < 0.35 ? 100 : v.z < 0.7 ? 40 : 20;
     gridPat.setAttribute('width', s); gridPat.setAttribute('height', s);
     /* Plan : quadrillage en traits (1 m), autres tableaux : points */
     gridDot.setAttribute('display', metric ? 'none' : 'inline'); gridLine.setAttribute('display', metric ? 'inline' : 'none');
@@ -1366,10 +1366,12 @@
     renderOverlay();
     if (E.editing) positionText();
   }
+  /* zoom le plus petit : 3 % sur le plan 2D (grands sites), 10 % ailleurs */
+  function zMin() { return E.board && E.board.tool === 'plan' ? 0.03 : 0.1; }
   function setZoom(z, cx, cy) {
     const r = svg.getBoundingClientRect();
     if (cx == null) { cx = r.width / 2; cy = r.height / 2; }
-    z = Math.max(0.1, Math.min(4, z));
+    z = Math.max(zMin(), Math.min(4, z));
     const wx = (cx - E.view.x) / E.view.z, wy = (cy - E.view.y) / E.view.z;
     E.view.z = z; E.view.x = cx - wx * z; E.view.y = cy - wy * z;
     applyView();
@@ -1383,7 +1385,7 @@
     fitTries = 0;
     if (!E.board.elements.length) { E.view = { x: r.width / 2, y: r.height / 3, z: 1 }; applyView(); return; }
     const b = R.boardBounds(E.board), padX = 90, padY = 50;
-    const z = Math.max(0.1, Math.min(1.4, Math.min((r.width - 2 * padX) / b.w, (r.height - 2 * padY) / b.h)));
+    const z = Math.max(zMin(), Math.min(1.4, Math.min((r.width - 2 * padX) / b.w, (r.height - 2 * padY) / b.h)));
     E.view = { z: z, x: (r.width - b.w * z) / 2 - b.x * z + 20, y: (r.height - b.h * z) / 2 - b.y * z };
     applyView();
   };

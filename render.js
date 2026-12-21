@@ -472,6 +472,8 @@
     const AR = !!AL.R.planArchi, HID = AL.R.planHide || {};
     const x = el.x, y = el.y, w = el.w, h = el.h, t = OA[el.ptype] || el.ptype || 'vide', st = PLAN_STYLE[el.ptype] || PLAN_STYLE[t] || PLAN_STYLE.vide;
     const f = AR && !ARCHI_KEEP[t] ? (t === 'poteau' ? INK : '#FFFFFF') : el.fill || st[0], s = AR && !ARCHI_KEEP[t] ? INK : el.stroke || st[1], L = Math.max(w, h), S = Math.min(w, h), hor = w >= h, vert = !hor, cx = x + w / 2, cy = y + h / 2;
+    /* secteurs au sol de couleur choisie : bordure, marquages et nom assortis, plus foncés */
+    const sF = el.fill && !el.stroke && !AR && AL.PLAN_FLOOR[t] ? AL.fonce(el.fill, 0.45) : s, tF = el.fill && !el.stroke && !AR ? AL.fonce(el.fill, 0.6) : null;
     const fs = el.fs || Math.max(11, Math.min(34, S * 0.22, L * 0.12)), dimOn = el.showDim !== false && !AR, nm = el.name || '';
     const dims = m2(w / 100) + ' × ' + m2(h / 100) + ' m';
     let o = '';
@@ -518,7 +520,7 @@
       case 'sol': {
         const pt = (el.pts || [[0, 0], [1, 0], [1, 1], [0, 1]]).map(function (q) { return [x + q[0] * w, y + q[1] * h]; });
         const rv = el.rev && AL.REV && AL.REV[el.rev], PAT = { parquet: [120, 40, 'M0 0H120M0 20H120M40 0V20M100 20V40'], carrelage: [60, 60, 'M0 0H60M0 0V60'], paves: [20, 10, 'M0 0H20M0 0V10'], resine: [200, 200, 'M0 0H200M0 0V200'], beton: [400, 400, 'M0 0H400M0 0V400'] };
-        o += AR ? poly(pt, ' fill="' + (el.fill || (rv && ARCHI_SOL[el.rev]) || '#FFFFFF') + '" stroke="#CBD5E1" stroke-width="1.5"') : poly(pt, ' fill="' + (rv && !el.fill ? rv[1] : f) + '" stroke="' + s + '" stroke-width="2"');
+        o += AR ? poly(pt, ' fill="' + (el.fill || (rv && ARCHI_SOL[el.rev]) || '#FFFFFF') + '" stroke="#CBD5E1" stroke-width="1.5"') : poly(pt, ' fill="' + (rv && !el.fill ? rv[1] : f) + '" stroke="' + sF + '" stroke-width="2"');
         if (rv && PAT[el.rev]) { const pd = 'sr' + String(el.id || '').replace(/[^a-z0-9]/gi, '') + el.rev, q = PAT[el.rev]; o += '<defs><pattern id="' + pd + '" patternUnits="userSpaceOnUse" x="' + r1(x) + '" y="' + r1(y) + '" width="' + q[0] + '" height="' + q[1] + '"><path d="' + q[2] + '" fill="none" stroke="#000000" stroke-opacity="' + (AR ? 0.07 : 0.16) + '" stroke-width="1.5"/></pattern></defs>' + poly(pt, ' fill="url(#' + pd + ')"'); }
         if (AL.R.floorGrid && !AR) o += poly(pt, ' fill="url(#al-flgrid)" pointer-events="none"');
         if (AR) return o;   /* noms et surfaces : dessinés au-dessus du mobilier (planLabels) */
@@ -531,8 +533,7 @@
         return o;
       }
       case 'pieton': {
-        const sp = el.fill && !el.stroke && !AR ? AL.fonce(el.fill, 0.45) : s;
-        o += rect(x, y, w, h, 0, ' fill="' + f + '" fill-opacity="0.85" stroke="' + sp + '" stroke-width="2"') + (AL.R.floorGrid ? rect(x, y, w, h, 0, ' fill="url(#al-flgrid)" pointer-events="none"') : '');
+        o += rect(x, y, w, h, 0, ' fill="' + f + '" fill-opacity="0.85" stroke="' + sF + '" stroke-width="2"') + (AL.R.floorGrid ? rect(x, y, w, h, 0, ' fill="url(#al-flgrid)" pointer-events="none"') : '');
         const n = Math.max(2, Math.round(L / 50)), st = L / n;
         for (let i = 0; i < n; i++) o += hor ? rect(x + i * st + st * 0.2, y + 6, st * 0.5, h - 12, 0, ' fill="#FFFFFF"') : rect(x + 6, y + i * st + st * 0.2, w - 12, st * 0.5, 0, ' fill="#FFFFFF"');
         return o;
@@ -541,18 +542,18 @@
         const pid = 'pd-' + String(el.id).replace(/[^A-Za-z0-9_-]/g, '');
         o += '<defs><pattern id="' + pid + '" patternUnits="userSpaceOnUse" width="36" height="36" patternTransform="rotate(45)"><rect width="18" height="36" fill="#F5B30F"/><rect x="18" width="18" height="36" fill="#1F2937"/></pattern></defs>';
         o += rect(x, y, w, h, 0, ' fill="' + f + '" fill-opacity="0.7"') + (AL.R.floorGrid ? rect(x, y, w, h, 0, ' fill="url(#al-flgrid)" pointer-events="none"') : '') + rect(x + 7, y + 7, Math.max(1, w - 14), Math.max(1, h - 14), 0, ' fill="none" stroke="url(#' + pid + ')" stroke-width="14"');
-        return o + nameDims('#92400E');
+        return o + nameDims(tF || '#92400E');
       }
       case 'zone': case 'vide':
-        o += rect(x, y, w, h, 6, ' fill="' + f + '" fill-opacity="0.75" stroke="' + s + '" stroke-width="3"' + (t === 'zone' ? ' stroke-dasharray="14 8"' : '')) + (AL.R.floorGrid ? rect(x, y, w, h, 0, ' fill="url(#al-flgrid)" pointer-events="none"') : '');
-        o += textAt([nm || 'Zone'], x + 16, y + 14 + fs * 0.9, fs, { bold: true, color: s });
+        o += rect(x, y, w, h, 6, ' fill="' + f + '" fill-opacity="0.75" stroke="' + sF + '" stroke-width="3"' + (t === 'zone' ? ' stroke-dasharray="14 8"' : '')) + (AL.R.floorGrid ? rect(x, y, w, h, 0, ' fill="url(#al-flgrid)" pointer-events="none"') : '');
+        o += textAt([nm || 'Zone'], x + 16, y + 14 + fs * 0.9, fs, { bold: true, color: tF || s });
         if (dimOn) o += textAt([dims + ' · ' + m1(w * h / 10000) + ' m²'], x + 16, y + 24 + fs * 1.85, fs * 0.7, { color: '#374151' });
         return o;
       case 'allee': {
         o += rect(x, y, w, h, 0, ' fill="' + f + '" fill-opacity="0.8"') + (AL.R.floorGrid ? rect(x, y, w, h, 0, ' fill="url(#al-flgrid)" pointer-events="none"') : '');
         const da = ' stroke-dasharray="24 14"';
-        o += hor ? ln(x, y, x + w, y, s, 4, da) + ln(x, y + h, x + w, y + h, s, 4, da) : ln(x, y, x, y + h, s, 4, da) + ln(x + w, y, x + w, y + h, s, 4, da);
-        o += lab((nm || 'Allée') + (dimOn ? ' · ' + m2(S / 100) + ' m' : ''), cx, cy, Math.min(fs, 30), '#7A5A00', true);
+        o += hor ? ln(x, y, x + w, y, sF, 4, da) + ln(x, y + h, x + w, y + h, sF, 4, da) : ln(x, y, x, y + h, sF, 4, da) + ln(x + w, y, x + w, y + h, sF, 4, da);
+        o += lab((nm || 'Allée') + (dimOn ? ' · ' + m2(S / 100) + ' m' : ''), cx, cy, Math.min(fs, 30), tF || '#7A5A00', true);
         return o;
       }
       case 'route': case 'parking': {
@@ -709,9 +710,9 @@
           : ln(cx, y + h - 10, cx, y + 26, '#1F2937', 2.5) + poly([[cx, y + 10], [cx - 10, y + 30], [cx + 10, y + 30]], ' fill="#1F2937"'));
       }
       case 'quai':
-        o += rect(x, y, w, h, 0, ' fill="' + f + '" stroke="' + s + '" stroke-width="2"');
+        o += rect(x, y, w, h, 0, ' fill="' + f + '" stroke="' + sF + '" stroke-width="2"');
         for (let i = 0; i < 6; i++) o += hor ? rect(x + i * w / 6, y + h - 14, w / 12, 14, 0, ' fill="#F5B30F"') : rect(x + w - 14, y + i * h / 6, 14, h / 12, 0, ' fill="#F5B30F"');
-        return o + nameDims();
+        return o + nameDims(tF || undefined);
       case 'camion': {
         const cab = L * 0.16;
         o += hor ? rect(x, y, L - cab - 20, h, 6, ' fill="' + f + '" stroke="' + s + '" stroke-width="2.5"') + rect(x + L - cab, y + h * 0.06, cab, h * 0.88, 14, ' fill="#93C5FD" stroke="' + s + '" stroke-width="2.5"')
