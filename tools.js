@@ -1094,7 +1094,7 @@
     ['mod', 'Mes modèles 3D'], ['mob', 'Bureau'], ['sal', 'Séjour'], ['cha', 'Chambre'], ['cui', 'Cuisine'], ['sdb', 'Salle de bain'], ['ext', 'Extérieur et jardin'], ['ann', 'Annotations']];
   const PLAN_TYPES = {
     mur: { t: 'Mur', c: 'bat', w: 1000, h: 20, z: 300 }, cloison: { t: 'Cloison', c: 'bat', w: 400, h: 10, z: 250 }, vitree: { t: 'Cloison vitrée', c: 'bat', w: 400, h: 10, z: 250 },
-    poteau: { t: 'Poteau', c: 'bat', w: 40, h: 40, z: 600 }, batlog: { t: 'Bâtiment logistique (modifiable)', c: 'bat', w: 4800, h: 3000, z: 1000, n: 'Bâtiment logistique', nd: 1 }, escalier: { t: 'Escalier', c: 'bat', w: 300, h: 120, z: 300 }, sol: { t: 'Pièce', c: 'bat', w: 600, h: 400, z: 0, n: 'Pièce' },
+    poteau: { t: 'Poteau', c: 'bat', w: 40, h: 40, z: 600 }, batlog: { t: 'Bâtiment logistique', c: 'bat', w: 4800, h: 3000, z: 1000, n: 'Bâtiment logistique', nd: 1 }, escalier: { t: 'Escalier', c: 'bat', w: 300, h: 120, z: 300 }, sol: { t: 'Pièce', c: 'bat', w: 600, h: 400, z: 0, n: 'Pièce' },
     porte: { t: 'Porte', c: 'ouv', w: 90, h: 20, z: 210 }, porte2: { t: 'Porte double', c: 'ouv', w: 180, h: 20, z: 210 }, coulissante: { t: 'Porte coulissante', c: 'ouv', w: 120, h: 20, z: 210 },
     portail: { t: 'Porte sectionnelle', c: 'ouv', w: 400, h: 30, z: 400, n: 'Quai' }, fenetre: { t: 'Fenêtre', c: 'ouv', w: 120, h: 20, z: 120, a: 100 }, ouverture: { t: 'Ouverture', c: 'ouv', w: 100, h: 20, z: 210 },
     modele3d: { t: 'Modèle 3D importé', c: 'mod', w: 100, h: 100, z: 100 },
@@ -1102,7 +1102,7 @@
     zone: { t: 'Zone', c: 'sec', w: 600, h: 400, z: 0, n: 'Zone' }, allee: { t: 'Allée de circulation', c: 'sec', w: 1000, h: 320, z: 0, n: 'Allée' }, pieton: { t: 'Passage piétons', c: 'sec', w: 400, h: 120, z: 0 },
     danger: { t: 'Zone de danger', c: 'sec', w: 300, h: 300, z: 0, n: 'Danger' }, quai: { t: 'Quai de chargement', c: 'sec', w: 300, h: 250, z: 0, n: 'Quai' },
     route: { t: 'Route', c: 'sec', w: 2000, h: 700, z: 0 }, parking: { t: 'Parking véhicules', c: 'sec', w: 1500, h: 1600, z: 0 }, rondpoint: { t: 'Rond-point', c: 'sec', w: 2800, h: 2800, z: 0 },
-    rack: { t: 'Rack à palettes (palettier)', c: 'sto', w: 270, h: 110, z: 600, n: 'Rack' }, rack2: { t: 'Rack double (dos à dos)', c: 'sto', w: 270, h: 240, z: 600, n: 'Rack' }, rayonnage: { t: 'Rayonnage', c: 'sto', w: 200, h: 60, z: 200 }, palette: { t: 'Palette', c: 'sto', w: 120, h: 80, z: 150 },
+    rack: { t: 'Rack à palettes', c: 'sto', w: 270, h: 110, z: 600, n: 'Rack' }, rack2: { t: 'Rack double', c: 'sto', w: 270, h: 240, z: 600, n: 'Rack' }, rayonnage: { t: 'Rayonnage', c: 'sto', w: 200, h: 60, z: 200 }, palette: { t: 'Palette', c: 'sto', w: 120, h: 80, z: 150 },
     bac: { t: 'Bac de rétention', c: 'sto', w: 130, h: 85, z: 45 }, armoire: { t: 'Armoire', c: 'sto', w: 120, h: 60, z: 200 }, casier: { t: 'Vestiaires', c: 'sto', w: 120, h: 50, z: 180 },
     chariot: { t: 'Chariot élévateur', c: 'man', w: 340, h: 130, z: 220 }, chariotlat: { t: 'Chariot à prise latérale', c: 'man', w: 445, h: 146, z: 250 }, gerbeur: { t: 'Gerbeur', c: 'man', w: 210, h: 110, z: 220 }, transpalette: { t: 'Transpalette', c: 'man', w: 155, h: 56, z: 120 },
     convoyeur: { t: 'Convoyeur', c: 'man', w: 600, h: 80, z: 90 }, camion: { t: 'Camion', c: 'man', w: 1360, h: 250, z: 400 },
@@ -1693,8 +1693,8 @@
     [].push.apply(els, e);
     return finish(els);
   }
-  const PLAN_EX = [{ k: 'maisont3', t: 'Maison de plain-pied T3 (style architecte)', f: tplMaisonT3, pst: 'archi' }, { k: 'maisont4', t: 'Maison T4 avec garage (style architecte)', f: tplMaisonT4, pst: 'archi' },
-    { k: 'appart', t: 'Appartement T3 (style architecte)', f: tplAppartT3, pst: 'archi' }, { k: 'appart2', t: 'Appartement T2 (style architecte)', f: tplAppartT2, pst: 'archi' }, { k: 'studio', t: 'Studio T1 (style architecte)', f: tplStudio, pst: 'archi' },
+  const PLAN_EX = [{ k: 'maisont3', t: 'Maison de plain-pied T3', f: tplMaisonT3, pst: 'archi' }, { k: 'maisont4', t: 'Maison T4 avec garage', f: tplMaisonT4, pst: 'archi' },
+    { k: 'appart', t: 'Appartement T3', f: tplAppartT3, pst: 'archi' }, { k: 'appart2', t: 'Appartement T2', f: tplAppartT2, pst: 'archi' }, { k: 'studio', t: 'Studio T1', f: tplStudio, pst: 'archi' },
     { k: 'entrepot', t: 'Entrepôt logistique', f: tplPlan }, { k: 'atelier', t: 'Atelier d’usinage', f: tplAtelier }, { k: 'ferro', t: 'Atelier de maintenance ferroviaire', f: tplFerro },
     { k: 'maison', t: 'Maison individuelle et jardin', f: tplMaison }, { k: 'bureaux', t: 'Plateau de bureaux', f: tplBureaux }];
   const PLAN_INS = {};
@@ -1917,16 +1917,16 @@
       libCats: cats(['vsm', 'sites', 'drapeaux', 'transport', 'logistique', 'production']),
       libWidgets: [{ key: 'vsm-process', name: 'Processus', ui: 'process' }, { key: 'vsm-stock', name: 'Stock', ui: 'stock' }, { key: 'vsm-actor', name: 'Client', ui: 'actor' }, { key: 'vsm-supplier', name: 'Fournisseur', icon: 'fournisseur' }, { key: 'vsm-timeline', name: 'Ligne de temps', ui: 'timeline' }, { key: 'legend', name: 'Légende', ui: 'legend' }],
       side: [
-        { act: 'w:vsm-process', ui: 'process', tip: 'Processus (CT, C/O, dispo…)' },
-        { act: 'w:vsm-stock', ui: 'stock', tip: 'Stock (délai calculé)' },
-        { act: 'w:vsm-actor', ui: 'actor', tip: 'Client (demande, takt)' },
-        { fly: 'flows', flow: 'vsm-pousse', tip: 'Flux VSM (poussé, physique, informations)' },
+        { act: 'w:vsm-process', ui: 'process', tip: 'Processus' },
+        { act: 'w:vsm-stock', ui: 'stock', tip: 'Stock' },
+        { act: 'w:vsm-actor', ui: 'actor', tip: 'Client' },
+        { fly: 'flows', flow: 'vsm-pousse', tip: 'Flux VSM' },
         { fly: 'sites', icon: 'siteUsine', tip: 'Sites et bâtiments' },
         { fly: 'transport', icon: 'flatSemi', tip: 'Transport et manutention' },
         { fly: 'flags', icon: 'flagEU', tip: 'Drapeaux' },
-        { fly: 'mine', ui: 'upload', tip: 'Mes icônes (PNG, SVG importés)' },
+        { fly: 'mine', ui: 'upload', tip: 'Mes icônes' },
         { act: 'i:kaizen', icon: 'kaizen', tip: 'Kaizen burst' },
-        { act: 'w:vsm-timeline', ui: 'timeline', tip: 'Ligne de temps (calcul automatique)' }
+        { act: 'w:vsm-timeline', ui: 'timeline', tip: 'Ligne de temps' }
       ],
       template: tplVSM
     },
@@ -1937,13 +1937,13 @@
       libCats: cats(['sites', 'drapeaux', 'transport', 'logistique', 'acteurs', 'finance']),
       libWidgets: [{ key: 'legend', name: 'Légende des flux', ui: 'legend' }],
       side: [
-        { act: 'flow:physique', flow: 'physique', tip: 'Tracer un flux physique' },
-        { act: 'flow:info', flow: 'info', tip: 'Tracer un flux d’information' },
-        { act: 'flow:financier', flow: 'financier', tip: 'Tracer un flux financier' },
+        { act: 'flow:physique', flow: 'physique', tip: 'Flux physique' },
+        { act: 'flow:info', flow: 'info', tip: 'Flux d’information' },
+        { act: 'flow:financier', flow: 'financier', tip: 'Flux financier' },
         { fly: 'sites', icon: 'siteUsine', tip: 'Sites et bâtiments' },
         { fly: 'transport', icon: 'flatSemi', tip: 'Transport et manutention' },
         { fly: 'flags', icon: 'flagEU', tip: 'Drapeaux' },
-        { fly: 'mine', ui: 'upload', tip: 'Mes icônes (PNG, SVG importés)' },
+        { fly: 'mine', ui: 'upload', tip: 'Mes icônes' },
         { act: 'w:legend', ui: 'legend', tip: 'Légende des flux' }
       ],
       template: tplFlux
@@ -1981,11 +1981,11 @@
       libWidgets: [],
       inserts: IK_INS,
       side: [
-        { act: 'ins:branch', ui: 'fishbone', tip: 'Arête complète (catégorie + causes)' },
+        { act: 'ins:branch', ui: 'fishbone', tip: 'Arête complète' },
         { act: 'ins:cat', ui: 'tag', tip: 'Catégorie' },
         { act: 'ins:cause', ui: 'cause', tip: 'Cause' },
         { act: 'ins:bone', ui: 'line', tip: 'Arête' },
-        { act: 'ins:effect', ui: 'alert', tip: 'Effet (problème)' },
+        { act: 'ins:effect', ui: 'alert', tip: 'Effet' },
         { act: 'ins:actions', ui: 'checkSquare', tip: 'Actions envisagées' },
         { act: 'ins:goal', ui: 'target', tip: 'Objectif' }
       ],
@@ -2005,7 +2005,7 @@
       { fly: 'sites', icon: 'siteUsine', tip: 'Sites et bâtiments' },
       { fly: 'transport', icon: 'flatSemi', tip: 'Transport et manutention' },
       { fly: 'flags', icon: 'flagEU', tip: 'Drapeaux' },
-      { fly: 'mine', ui: 'upload', tip: 'Mes icônes (PNG, SVG importés)' }
+      { fly: 'mine', ui: 'upload', tip: 'Mes icônes' }
     ],
     template: function () { return []; }
   };
@@ -2022,7 +2022,7 @@
       { act: 'ins:kpi', ui: 'barChart', tip: 'Indicateur' },
       { act: 'ins:progress', ui: 'trendUp', tip: 'Avancement global' },
       { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' },
-      { fly: 'mine', ui: 'upload', tip: 'Mes icônes (PNG, SVG importés)' }
+      { fly: 'mine', ui: 'upload', tip: 'Mes icônes' }
     ],
     template: tplKanban
   };
@@ -2037,7 +2037,7 @@
       { act: 'ins:photo', ui: 'camera', tip: 'Photo avant / après' },
       { act: 'ins:score', ui: 'star', tip: 'Note sur 5' },
       { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' },
-      { fly: 'mine', ui: 'upload', tip: 'Mes icônes (PNG, SVG importés)' }
+      { fly: 'mine', ui: 'upload', tip: 'Mes icônes' }
     ],
     template: tpl5S
   };
@@ -2057,7 +2057,7 @@
   tool('ddmrp', { name: 'DDMRP', full: 'DDMRP', icon: 'navDdmrp', example: 'Tampons DDMRP',
     desc: 'Cinq composantes, calcul des zones rouge, jaune et verte, flux net et statut des tampons par référence.',
     libCats: cats(['amelioration', 'logistique', 'information', 'picto']), inserts: DD_INS,
-    side: [{ act: 'ins:tampon', icon: 'ddBuffer', tip: 'Tampon (zones)' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }],
+    side: [{ act: 'ins:tampon', icon: 'ddBuffer', tip: 'Tampon' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }],
     template: tplDDMRP });
   tool('gemba', { name: 'Gemba Walk', full: 'Gemba Walk', icon: 'navGemba', example: 'Visite terrain',
     desc: 'Parcours, points à observer, observations sur le terrain, plan d’actions et principes de la visite.',
@@ -2070,15 +2070,15 @@
     side: [{ act: 'ins:lights', ui: 'boltCircle', tip: 'Feux d’état' }, { act: 'ins:chart', ui: 'barChart', tip: 'Histogramme' }, { act: 'ins:cal', ui: 'calendar', tip: 'Calendrier du mois' }, { act: 'ins:prob', ui: 'alert', tip: 'Problème' }],
     template: tplVisuel });
   /* Menu du plan, dans l'ordre de conception : bâtiment, ouvrants, secteurs, équipements, opérateurs, circulations */
-  const PSIDE = [{ act: 'wall:piece', ui: 'room', tip: 'Créer une pièce (cliquer les angles, revenir au premier point)' },
-    { act: 'wall:zone', ui: 'grassZone', tip: 'Tracer une zone de sol sans murs : herbe, gravier, béton… (cliquer les angles, revenir au premier point)' }, { act: 'wall:mur', ui: 'wall', tip: 'Tracer des murs' },
-    { act: 'wall:cloison', ui: 'partition', tip: 'Tracer des cloisons' }, { act: 'wall:vitree', ui: 'glassWall', tip: 'Tracer des cloisons vitrées' }, { act: 'roof', ui: 'roof', tip: 'Ajouter un toit sur les murs' },
-    { fly: 'pl-bat', ui: 'shapeRoom', tip: 'Formes de local et structure' }, { fly: 'pl-ouv', ui: 'door', tip: 'Ouvrants : portes et fenêtres' },
-    { fly: 'pl-sec', ui: 'zoneP', tip: 'Secteurs au sol' }, { fly: 'pl-equ', ui: 'rack', tip: 'Équipements industriels et logistiques' }, { fly: 'pl-mai', ui: 'sofa', tip: 'Maison et bureau' }, { fly: 'pl-mod', ui: 'cube', tip: 'Mes modèles 3D (GLB, glTF, OBJ, STL)' }, { act: 'ins:personne', ui: 'user', tip: 'Opérateur' },
-    { fly: 'flows', ui: 'route', tip: 'Circulations (longueur mesurée)' }, { act: 'measure', ui: 'ruler', tip: 'Coter (tracer une mesure)' },
-    { act: 'cotes', ui: 'dims', tip: 'Coter tout le plan (I)' }, { act: 'ins:nord', ui: 'compass', tip: 'Nord' }, { act: 'ins:echelle', ui: 'scaleBar', tip: 'Échelle graphique' },
-    { act: 'calques', ui: 'layers', tip: 'Style du plan et calques' }, { fly: 'pl-pret', ui: 'room', tip: 'Plans prêts' },
-    { act: 'image', ui: 'upload', tip: 'Importer un plan à décalquer' }, { act: 'check', ui: 'shieldCheck', tip: 'Contrôle de l’implantation' }];
+  const PSIDE = [{ act: 'wall:piece', ui: 'room', tip: 'Pièce' },
+    { act: 'wall:zone', ui: 'grassZone', tip: 'Zone de sol' }, { act: 'wall:mur', ui: 'wall', tip: 'Murs' },
+    { act: 'wall:cloison', ui: 'partition', tip: 'Cloisons' }, { act: 'wall:vitree', ui: 'glassWall', tip: 'Cloisons vitrées' }, { act: 'roof', ui: 'roof', tip: 'Toit' },
+    { fly: 'pl-bat', ui: 'shapeRoom', tip: 'Structure' }, { fly: 'pl-ouv', ui: 'door', tip: 'Portes et fenêtres' },
+    { fly: 'pl-sec', ui: 'zoneP', tip: 'Secteurs au sol' }, { fly: 'pl-equ', ui: 'rack', tip: 'Équipements' }, { fly: 'pl-mai', ui: 'sofa', tip: 'Maison et bureau' }, { fly: 'pl-mod', ui: 'cube', tip: 'Mes modèles 3D' },
+    { fly: 'flows', ui: 'route', tip: 'Circulations' }, { act: 'measure', ui: 'ruler', tip: 'Cote' },
+    { act: 'cotes', ui: 'dims', tip: 'Cotes du plan', sc: 'I' }, { act: 'ins:nord', ui: 'compass', tip: 'Nord' }, { act: 'ins:echelle', ui: 'scaleBar', tip: 'Échelle' },
+    { act: 'calques', ui: 'layers', tip: 'Calques' }, { fly: 'pl-pret', ui: 'room', tip: 'Plans prêts' },
+    { act: 'image', ui: 'upload', tip: 'Fond de plan' }, { act: 'check', ui: 'shieldCheck', tip: 'Contrôle' }];
   tool('plan', { name: 'Plan 2D / 3D', full: 'Plan 2D / 3D', icon: 'navPlan', example: 'Stockage zone F – Phase 1', metric: true, flows: ['circE', 'circP'],
     desc: 'Plan à l’échelle : murs et pièces tracés au clic, portes et fenêtres, secteurs, équipements, opérateurs, circulations mesurées, cotes, contrôle et vue 3D avec visite.',
     libCats: cats(['logistique', 'production', 'transport', 'picto']), inserts: PLAN_INS, side: PSIDE,
@@ -2086,9 +2086,9 @@
   tool('spaghetti', { name: 'Spaghetti', full: 'Diagramme spaghetti', icon: 'navSpaghetti', example: 'Avant / après', metric: true,
     desc: 'Trajets des opérateurs ou des produits sur le plan de l’atelier, longueurs mesurées automatiquement, avant et après.',
     flows: ['spaghetti', 'spaghetti2'], libCats: cats(['production', 'logistique', 'acteurs', 'picto']), inserts: Object.assign({}, PLAN_INS, SP_INS),
-    side: [{ act: 'flow:spaghetti', flow: 'spaghetti', tip: 'Tracer le trajet (avant)' }, { act: 'flow:spaghetti2', flow: 'spaghetti2', tip: 'Tracer le trajet (après)' },
+    side: [{ act: 'flow:spaghetti', flow: 'spaghetti', tip: 'Trajet avant' }, { act: 'flow:spaghetti2', flow: 'spaghetti2', tip: 'Trajet après' },
       { act: 'ins:poste', ui: 'station', tip: 'Poste' }, { act: 'ins:stock', ui: 'pallet', tip: 'Stock' }, { act: 'ins:machine', ui: 'machine', tip: 'Machine' }, { act: 'ins:mur', ui: 'wall', tip: 'Mur' },
-      { act: 'ins:personne', ui: 'user', tip: 'Opérateur' }, { fly: 'pl-equ', ui: 'rack', tip: 'Équipements' }, { act: 'measure', ui: 'ruler', tip: 'Coter (tracer une mesure)' }],
+      { act: 'ins:personne', ui: 'user', tip: 'Opérateur' }, { fly: 'pl-equ', ui: 'rack', tip: 'Équipements' }, { act: 'measure', ui: 'ruler', tip: 'Cote' }],
     template: tplSpaghetti });
   tool('mindmap', { name: 'Mind map', full: 'Mind map', icon: 'navMindmap', example: 'Projet Lean – Ligne A',
     desc: 'Carte mentale : sujet central, idées principales en couleur et sous-idées reliées par des branches courbes.',
@@ -2486,7 +2486,7 @@
   tool('voc', { name: 'VOC', full: 'Voix du client (VOC)', icon: 'navVOC', example: 'Livraison des pièces',
     desc: 'Verbatims des clients, besoins clés et exigences mesurables (CTQ) classées selon le modèle de Kano.',
     libCats: cats(['acteurs', 'amelioration', 'picto']), inserts: VOC_INS,
-    side: [{ act: 'ins:verbatim', ui: 'mail', tip: 'Verbatim client' }, { act: 'ins:besoin', ui: 'users', tip: 'Besoin clé' }, { act: 'ins:ctq', ui: 'target', tip: 'Exigence (CTQ)' }],
+    side: [{ act: 'ins:verbatim', ui: 'mail', tip: 'Verbatim client' }, { act: 'ins:besoin', ui: 'users', tip: 'Besoin clé' }, { act: 'ins:ctq', ui: 'target', tip: 'Exigence CTQ' }],
     template: tplVOC });
   tool('cinqp', { name: '5 Pourquoi', full: '5 Pourquoi', icon: 'nav5P', example: 'Arrêts de la ligne 3',
     desc: 'Chaîne de pourquoi jusqu’à la cause racine, plan d’actions et vérification de l’efficacité.',
@@ -2501,7 +2501,7 @@
   tool('risques', { name: 'Risques', full: 'Évaluation des risques', icon: 'navRisques', example: 'Atelier logistique',
     desc: 'Inventaire des risques, gravité × probabilité, matrice de criticité et mesures de prévention.',
     libCats: cats(['amelioration', 'picto', 'logistique']), inserts: RQ_INS,
-    side: [{ act: 'ins:risque', ui: 'mapPin', tip: 'Risque (repère)' }, { act: 'ins:matrice', ui: 'grid', tip: 'Matrice de criticité' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }],
+    side: [{ act: 'ins:risque', ui: 'mapPin', tip: 'Risque' }, { act: 'ins:matrice', ui: 'grid', tip: 'Matrice de criticité' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }],
     template: tplRisques });
 
   /* ---------- Outils ajoutés : A3, Pareto, SMED, gain / effort, Gantt, RACI, AMDEC, polyvalence, chargement, tournée, ABC / XYZ, Kraljic ---------- */

@@ -558,6 +558,24 @@ Actualité :
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
 
+VISITE REPRISE OÙ ON L'A QUITTÉE, MENUS AUX NOMS COURTS, MENU EXPORTER SANS TITRE
+(version 57, sans changement des serveurs)
+- Visite : en revenant sur « Visite » après la vue 3D ou le plan 2D, on repart de la dernière
+  position (et de la dernière direction du regard). On ne repart du rond rouge que s'il a été
+  déplacé sur le plan 2D depuis, ou à la première visite du plan. Si un objet a été posé
+  entre-temps à l'endroit où l'on était, on est décalé juste à côté.
+- Menu de gauche du plan : bouton « Opérateur » retiré (les opérateurs sont dans Équipements).
+- Noms courts dans les menus de gauche de tous les outils (au survol) : Pièce, Zone de sol,
+  Murs, Cloisons, Cloisons vitrées, Toit, Structure, Portes et fenêtres, Équipements, Mes
+  modèles 3D, Circulations, Cote, Cotes du plan (I), Échelle, Calques, Fond de plan,
+  Contrôle, Flux physique, Flux d'information, Flux financier, Trajet avant, Trajet après,
+  Processus, Stock, Client, Ligne de temps, Mes icônes, Main, Diapositives, Bibliothèque,
+  Image, Recherche web, Exemple… Dans les listes : Rack à palettes, Rack double, Bâtiment
+  logistique, Appartement T2, Studio T1… (les tenues des personnes restent précisées pour
+  les distinguer).
+- Bouton Exporter : plus de titre ni de nom du tableau, seulement les trois choix (PNG, SVG,
+  PDF ; Diapositives en plus quand le tableau en a).
+
 RESTER CONNECTÉ SANS ACTIVITÉ, ZOOM ARRIÈRE JUSQU'À 3 %, COULEUR DE TOUS LES SECTEURS AU SOL
 (version 56, sans changement des serveurs : Apps Script version 28, Node.js version 5)
 - Connexion : le jeton est maintenant gardé valide tant que le site est ouvert, même sans

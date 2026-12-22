@@ -336,7 +336,7 @@
 
   const COMMON = [
     { k: 'select', t: 'select', ui: 'select', tip: 'Sélection', sc: 'V' },
-    { k: 'hand', t: 'hand', ui: 'hand', tip: 'Déplacer la vue', sc: 'H ou Espace' },
+    { k: 'hand', t: 'hand', ui: 'hand', tip: 'Main', sc: 'H ou Espace' },
     { sep: 1 },
     { k: 'text', t: 'text', ui: 'text', tip: 'Texte', sc: 'T' },
     { k: 'note', t: 'note', ui: 'note', tip: 'Post-it', sc: 'N' },
@@ -344,13 +344,13 @@
     { k: 'smartart', fly: 'smartart', ui: 'smartart', tip: 'SmartArt' },
     { k: 'links', fly: 'links', ui: 'arrow', tip: 'Lignes et connecteurs' },
     { k: 'frame', t: 'frame', ui: 'frame', tip: 'Zone / cadre', sc: 'F' },
-    { k: 'slides', act: 'slides', ui: 'slides', tip: 'Diapositives : pages 1, 2, 3… à présenter' },
+    { k: 'slides', act: 'slides', ui: 'slides', tip: 'Diapositives' },
     { sep: 1 },
-    { k: 'library', act: 'library', ui: 'library', tip: 'Bibliothèque de symboles', sc: 'B' },
-    { k: 'image', act: 'image', ui: 'image', tip: 'Importer une image (PNG, JPG, SVG)' },
-    { k: 'web', fly: 'web', ui: 'webSearch', tip: 'Rechercher des icônes, flèches et photos (Google)' },
+    { k: 'library', act: 'library', ui: 'library', tip: 'Bibliothèque', sc: 'B' },
+    { k: 'image', act: 'image', ui: 'image', tip: 'Image' },
+    { k: 'web', fly: 'web', ui: 'webSearch', tip: 'Recherche web' },
     { k: 'emojis', fly: 'emojis', ui: 'smile', tip: 'Emojis' },
-    { k: 'template', act: 'template', ui: 'template', tip: 'Insérer l’exemple de l’outil' }
+    { k: 'template', act: 'template', ui: 'template', tip: 'Exemple' }
   ];
   function flowIcon(key, size) {
     const f = AL.FLOWS[key]; if (!f) return '';
@@ -763,8 +763,10 @@
         if (!AL.view3D) break;
         if (E.visitPick) { visitPickEnd(false); if (arg === 'walk') break; }
         if (arg === 'walk') {
-          /* le départ placé sur le plan passe avant tout : la visite part toujours de là */
-          const vs = E.visitStart(); if (vs) { AL.view3D('walk', vs); break; }
+          /* le départ placé sur le plan passe avant tout ; s'il n'a pas bougé depuis la dernière visite,
+             la visite reprend là où on l'a quittée (après un passage en vue 3D ou en plan 2D) */
+          const vs = E.visitStart();
+          if (vs) { const sig = E.visitSig(); if (AL.V3 && AL.V3.reprise && AL.V3.reprise(E.board.id, sig)) AL.view3D('walk'); else AL.view3D('walk', Object.assign({ sig: sig }, vs)); break; }
           const st = visitFromSel(); if (st) { AL.view3D('walk', st); break; }
           if (!(AL.V3 && AL.V3.on)) { visitPickStart(); break; }
         }
@@ -2739,6 +2741,7 @@
   /* le rond rouge montre toujours le départ, jamais l'endroit où la dernière visite s'est arrêtée */
   function visitShown() { return visitDrag || visitStored(); }
   E.visitStart = function () { const v = visitStored(); return v ? { x: v.x / 100, z: v.y / 100, yaw: v.yaw } : null; };
+  E.visitSig = function () { const v = visitStored(); return v ? v.x + ',' + v.y + ',' + v.yaw : ''; };
   /* première visite lancée sans départ placé (depuis une pièce ou la vue 3D) : son départ devient le rond rouge */
   E.visitAdopt = function (w) { if (!visitStored() && w && isFinite(w.x) && isFinite(w.z) && isFinite(w.yaw)) { visitSave({ x: w.x * 100, y: w.z * 100, yaw: w.yaw }); renderOverlay(); } };
   function visitSave(v) {

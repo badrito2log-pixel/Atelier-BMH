@@ -468,10 +468,7 @@ svg.drag-visit, svg.drag-visit * { cursor: move !important; } svg.drag-visit-t, 
 .pop-item:hover { background: #F2F3F4; }
 .pop-item b { display: block; font-size: 14px; }
 .pop-item small { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
-.pop-exp-head { display: block; margin: 2px 6px 8px; padding-bottom: 8px; border-bottom: 1px solid #ECEEF0; }
-.pop-exp-t { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-.pop-exp-n { display: block; margin-top: 3px; font-weight: 500; font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pop[data-kind="export"] { width: 260px; }
+.pop[data-kind="export"] { width: 220px; }
 .pop-exp-i { gap: 12px; padding: 7px 10px; }
 .pop-exp-i .fa-ic { flex: 0 0 auto; display: block; }
 .pop-exp-i b { font-weight: 600; }

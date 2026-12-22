@@ -636,9 +636,8 @@
   }
   function closePop() { const p = $('#al-pop'); if (p) p.classList.remove('on'); }
   function renderPop() {
-    const p = $('#al-pop'), b = AL.E.board;
-    p.innerHTML = '<div class="pop-head pop-exp-head"><span class="pop-exp-t">' + AL.ui('download', 16) + 'Exporter</span><span class="pop-exp-n" translate="no" title="' + R.esc(b.name) + '">' + R.esc(b.name) + '</span></div>' +
-      [['png', 'expPng', 'Image PNG'], ['svg', 'expSvg', 'Image SVG'], ['pdf', 'expPdf', 'PDF']].concat(AL.E.slides && AL.E.slides().length ? [['slides', 'expSlides', 'Diapositives (PDF)']] : [])
+    const p = $('#al-pop');
+    p.innerHTML = [['png', 'expPng', 'Image PNG'], ['svg', 'expSvg', 'Image SVG'], ['pdf', 'expPdf', 'PDF']].concat(AL.E.slides && AL.E.slides().length ? [['slides', 'expSlides', 'Diapositives (PDF)']] : [])
         .map(function (x) { return '<button class="pop-item pop-exp-i" data-px="' + x[0] + '">' + (AL.fa ? AL.fa(x[1], 30) : '') + '<span><b>' + x[2] + '</b></span></button>'; }).join('');
   }
   function onPopClick(e) {

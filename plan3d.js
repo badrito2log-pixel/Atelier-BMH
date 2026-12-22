@@ -1101,7 +1101,11 @@
     for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, L = rayLen(p[0], p[1], a, 30); if (L > far + 0.01) { far = L; yaw = a; } }
     return { x: p[0], z: p[1], yaw: yaw };
   }
+  /* visite reprise là où on l'a quittée : même plan et rond rouge (départ) inchangé depuis */
+  V.pos = function () { return { x: wk.x, z: wk.z, yaw: wk.yaw }; };
+  V.reprise = function (bid, sig) { return !!(wk.set && wk.board === bid && boardId === bid && sig && wk.sig === sig); };
   function startWalk() {
+    if (wk.set && wk.board === boardId && hits(wk.x, wk.z)) { const q = freeSpot(wk.x, wk.z); wk.x = q[0]; wk.z = q[1]; }   /* objet posé entre-temps à cet endroit */
     if (!wk.set || wk.board !== boardId) {
       /* point de départ placé sur le plan 2D, sinon juste après une porte */
       const s = E.visitStart ? E.visitStart() : null, q = s ? freeSpot(s.x, s.z) : null;
@@ -1577,9 +1581,9 @@
           if (L > best + 0.01) { best = L; x = c[0]; z = c[1]; yaw = c[2]; }
         });
       }
-      wk.x = x; wk.z = z; wk.yaw = yaw; wk.pitch = -0.04; wk.set = true; wk.board = boardId; wk.goal = null;
+      wk.x = x; wk.z = z; wk.yaw = yaw; wk.pitch = -0.04; wk.set = true; wk.board = boardId; wk.goal = null; wk.sig = start.sig || '';
     }
-    if (V.mode === 'walk') { startWalk(); if (E.visitAdopt) E.visitAdopt(wk); } else { wk.goal = null; if (aim) aim.visible = false; }
+    if (V.mode === 'walk') { startWalk(); if (E.visitAdopt) E.visitAdopt(wk); if (!wk.sig && E.visitSig) wk.sig = E.visitSig(); } else { wk.goal = null; if (aim) aim.visible = false; }
     resize(); updOpts(); E.markVmode(V.mode); E.renderProps();
     dirty = true; last = 0;
     if (!raf) raf = requestAnimationFrame(loop);
