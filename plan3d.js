@@ -166,20 +166,20 @@
   /* un mur, découpé aux portes et fenêtres posées dessus */
   /* mur d'une pièce à étages : il monte d'autant d'étages ; chaque porte ou fenêtre l'ouvre à son étage */
   function wallG(el, opens, sol) {
-    const A = axisOf(el), H1 = AL.planZ(el) / 100, ne = ET ? ET.wall(el) : 0, Ht = H1 + ne * (H1 + AL.LV_SLAB / 100), wb = ET ? ET.wallBase(el) / 100 : 0, wn = el.niv | 0;
+    const A = axisOf(el), H1 = AL.planZ(el) / 100, ne = ET ? ET.wall(el) : 0, Ht = H1 + ne * (H1 + AL.LV_SLAB / 100), wb = ET ? ET.wallBase(el) / 100 : 0;
     const H = op.cut ? Math.min(CUT_H, Ht) : Ht, b = new Bd(), glass = el.ptype === 'vitree';
-    const cut = [];
+    const cut = [], wy = wb + lvY(el);
     opens.forEach(function (o) {
       const dx = (o.x + o.w / 2) / 100 - A.cx, dz = (o.y + o.h / 2) / 100 - A.cz, al = dx * A.ux + dz * A.uz, pp = -dx * A.uz + dz * A.ux;
       const oa = ((o.rot || 0) + (o.h > o.w ? 90 : 0)) * D2R, par = Math.abs(Math.sin(oa - A.a)) < 0.26;
-      if (!par || Math.abs(pp) > Math.max(0.3, A.T) || Math.abs(al) > A.L / 2 + 0.1) return;
-      const on = (o.niv | 0) - wn; if (on < 0 || on > ne) return;
-      const dy = on * (H1 + AL.LV_SLAB / 100), half = Math.max(o.w, o.h) / 200, y0 = AL.planA(o) / 100 + dy, y1 = o.ptype === 'portailcoul' ? H : y0 + AL.planZ(o) / 100;   /* portail : mur ouvert sur toute sa hauteur */
-      if (y0 < H) cut.push([Math.max(-A.L / 2, al - half), Math.min(A.L / 2, al + half), y0, Math.min(H, y1)]);
+      /* deux murs l'un contre l'autre (bureau contre le mur du bâtiment) : l'ouverture traverse les deux */
+      if (!par || Math.abs(pp) > Math.max(0.3, A.T, (A.T + Math.min(o.w, o.h) / 100) / 2 + 0.12) || Math.abs(al) > A.L / 2 + 0.1) return;
+      const half = Math.max(o.w, o.h) / 200, y0 = Math.max(0, AL.planA(o) / 100 + (o.y3 != null ? o.y3 : etBase(o) + lvY(o)) - wy), y1 = o.ptype === 'portailcoul' ? H : AL.planA(o) / 100 + (o.y3 != null ? o.y3 : etBase(o) + lvY(o)) - wy + AL.planZ(o) / 100;   /* portail : mur ouvert sur toute sa hauteur */
+      if (y0 < H && y1 > 0.01) cut.push([Math.max(-A.L / 2, al - half), Math.min(A.L / 2, al + half), y0, Math.min(H, y1)]);
     });
     cut.sort(function (p, q) { return p[0] - q[0]; });
     const rv = AL.REV && AL.REV[el.rev] ? el.rev : (el.ptype === 'mur' && H1 >= 4 ? 'bardage' : 'enduit');
-    const m = glass ? mat('#9CA3AF', { r: 0.4, m: 0.5, w: true }) : op.maq ? mat(el.fill || '#F3F1EC', { r: 0.95, w: true }) : mat(WEB ? (el.fill || '#FFFFFF') : wallColor(el), { r: 0.92, m: rv === 'bardage' ? 0.35 : 0, w: true, tx: rv, tc: 1 }), cap = op.maq ? mat('#26232E', { r: 0.85, w: true }) : mat('#5B6573', { r: 0.7, w: true });
+    const m = glass ? mat(AL.couleurOk && AL.couleurOk(el.fill) ? el.fill : '#9CA3AF', { r: 0.4, m: 0.5, w: true }) : op.maq ? mat(el.fill || '#F3F1EC', { r: 0.95, w: true }) : mat(WEB ? (el.fill || '#FFFFFF') : wallColor(el), { r: 0.92, m: rv === 'bardage' ? 0.35 : 0, w: true, tx: rv, tc: 1 }), cap = op.maq ? mat('#26232E', { r: 0.85, w: true }) : mat('#5B6573', { r: 0.7, w: true });
     const piece = function (u0, u1, y0, y1) {
       if (u1 - u0 < 0.005 || y1 - y0 < 0.005) return;
       if (glass) {
@@ -204,7 +204,7 @@
       gaps.forEach(function (c) { if (c[2] > y) piece(u0, u1, y, c[2]); y = Math.max(y, c[3]); });
       piece(u0, u1, y, H);
     }
-    const g = bake(b); g.position.set(A.cx, lvY(el) + wb, A.cz); g.rotation.y = -A.a; g.userData.wall = true; g.userData.id = el.id; g.userData.pick = true;
+    const g = bake(b); g.position.set(A.cx, lvY(el) + wb, A.cz); g.rotation.y = -A.a; g.userData.wall = true; g.userData.percees = cut.length; g.userData.id = el.id; g.userData.pick = true;
     return g;
   }
   function buildWalls() {
@@ -234,7 +234,7 @@
   }
   function floorShape(el, W, D) {
     const sh = new THREE.Shape((el.pts || [[0, 0], [1, 0], [1, 1], [0, 1]]).map(function (q) { return new THREE.Vector2(q[0] * W - W / 2, -(q[1] * D - D / 2)); }));
-    if (el.ptype === 'sol') sh.holes = tremies(el);
+    if (el.ptype === 'sol') sh.holes = tremies(el).concat(ET && (el.niv | 0) > 0 ? etHoles(el, (el.niv | 0) - 1) : []);
     return sh;
   }
   /* anneau entre deux ellipses (dehors rx1/ry1, dedans rx2/ry2), de l'angle a0 à a1, face vers le haut */
@@ -429,11 +429,11 @@
         break;
       }
       case 'poteau':
-        b.box(0, 0, 0, W, H, D, M('#6B7280', { r: 0.45, m: 0.55 }));
+        b.box(0, 0, 0, W, H, D, M(el.fill && el.fill !== sty[0] ? el.fill : '#6B7280', { r: 0.45, m: 0.55 }));
         b.box(0, 0, 0, W + 0.1, 1.0, D + 0.1, M(C.yel, { r: 0.6 })).box(0, 0.3, 0, W + 0.104, 0.12, D + 0.104, M(C.dark)).box(0, 0.66, 0, W + 0.104, 0.12, D + 0.104, M(C.dark));
         break;
       case 'escalier': {
-        const ld = longAxis(el, b), L = ld[0], S = ld[1], n = Math.max(3, Math.round(H / 0.18)), sm = M('#D1D5DB', { r: 0.85 });
+        const ld = longAxis(el, b), L = ld[0], S = ld[1], n = Math.max(3, Math.round(H / 0.18)), sm = M(el.fill && el.fill !== sty[0] ? el.fill : '#D1D5DB', { r: 0.85 });
         for (let i = 0; i < n; i++) b.box(-L / 2 + (i + 0.5) * L / n, 0, 0, L / n + 0.002, (i + 1) * H / n, S, sm);
         const ln = Math.hypot(L, H), an = Math.atan2(H, L), rm = M('#475569', { r: 0.4, m: 0.6 });
         [-1, 1].forEach(function (s) { b.box(0, H / 2 + 0.9 - 0.02, s * (S / 2 - 0.04), ln, 0.05, 0.05, rm, 0, 0, an); for (let i = 0; i <= 3; i++) { const x = -L / 2 + i * L / 3; b.box(x, (i / 3) * H, s * (S / 2 - 0.04), 0.04, 0.95, 0.04, rm); } });
@@ -669,19 +669,51 @@
     }
     return p;
   }
+  /* Modèle repeint à la couleur choisie : matières copiées une fois par modèle et par couleur, partagées entre les objets */
+  const TEINTES = new Map();
+  function teinte(f, src, hex) {
+    const key = f + '|' + hex.toLowerCase(); let m = TEINTES.get(key);
+    if (m) { TEINTES.delete(key); TEINTES.set(key, m); return m; }
+    const P = AL.peintureDe(f) || (function () { src.updateMatrixWorld(true); return AL.peinture(AL.pointsModele(src)); })();
+    m = P ? AL.teinteMat(src, P, hex) : new Map(); TEINTES.set(key, m);
+    /* anciennes teintes (couleurs essayées) : libérées si plus aucun objet ne les porte */
+    if (TEINTES.size > 24) {
+      const used = new Set(); if (world) world.traverse(function (o) { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (x) { used.add(x); }); });
+      for (const k of Array.from(TEINTES.keys())) { if (TEINTES.size <= 16) break; const t = TEINTES.get(k); if (k === key || Array.from(t.values()).some(function (x) { return used.has(x); })) continue; t.forEach(function (x) { if (x.map) x.map.dispose(); x.dispose(); }); TEINTES.delete(k); }
+    }
+    return m;
+  }
+  /* fichiers du modèle : une variante de couleur (voiture noire…) repeinte part de la version la plus nette */
+  function fichiersGlb(el, T) { const col = couleurGlb(el); return (T.multi || [T.glb]).map(function (f) { return col ? AL.fichierPeint(f) : f; }); }
+  function couleurGlb(el) { return AL.teinteMat && AL.couleurOk(el.fill) ? el.fill : ''; }
+  function peint(root, f, src, hex) {
+    const m = hex ? teinte(f, src, hex) : null;
+    root.traverse(function (o) { if (!o.isMesh) return; const m0 = o.userData.mat0 || (o.userData.mat0 = o.material); o.material = !m ? m0 : Array.isArray(m0) ? m0.map(function (x) { return m.get(x) || x; }) : m.get(m0) || m0; });
+  }
+  /* seule la couleur d'un modèle réaliste a changé : repeint sur place, sans le recharger */
+  function repeindre(g, el) {
+    clearTimeout(g.userData.tt);
+    g.userData.tt = setTimeout(function () {
+      if (g.userData.gone || !g.userData.glbs) return;
+      g.userData.glbs.forEach(function (q) { peint(q.root, q.f, q.src, couleurGlb(el)); }); dirty = true;
+    }, 40);
+  }
   function glbInto(g, el, T) {
     let W = el.w / 100, D = el.h / 100;
     const H = AL.planZ(el) / 100, turn = !!T.ax && D > W;
     /* engins : l'axe long suit le côté le plus long de l'objet, comme sur le plan 2D */
     if (turn) { const t = W; W = D; D = t; }
-    Promise.all((T.multi || [T.glb]).map(glbGet)).then(function (srcs) {
+    const col = couleurGlb(el), fs = fichiersGlb(el, T);
+    Promise.all(fs.map(glbGet)).then(function (srcs) {
       if (srcs.some(function (s) { return !s; }) || g.userData.gone) return;
       /* une pièce ou plusieurs posées à la suite (train logistique) */
       const parts = srcs.map(function (src) {
-        const root = src.clone(true), box = new THREE.Box3().setFromObject(root), sz = box.getSize(new THREE.Vector3());
+        const root = src.clone(true); if (col) peint(root, fs[srcs.indexOf(src)], src, col);
+        const box = new THREE.Box3().setFromObject(root), sz = box.getSize(new THREE.Vector3());
         root.position.set(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
         return { root: root, sz: sz };
       });
+      g.userData.glbT = T; g.userData.glbs = parts.map(function (p, i) { return { root: p.root, f: fs[i], src: srcs[i] }; });
       const Lt = parts.reduce(function (a, p) { return a + p.sz.x; }, 0), Hm = Math.max.apply(null, parts.map(function (p) { return p.sz.y; })), Dm = Math.max.apply(null, parts.map(function (p) { return p.sz.z; }));
       const hold = new THREE.Group(); let x = -Lt / 2;
       parts.forEach(function (p) { p.root.position.x += x + p.sz.x / 2; x += p.sz.x; hold.add(p.root); });
@@ -734,7 +766,8 @@
   }
   /* Bâtiment logistique : ses éléments construits comme s'ils étaient posés sur le plan, dans un seul objet */
   function batlogObj(el) {
-    const g = new THREE.Group(), parts = AL.batlogParts(el, false), opens = parts.filter(function (p) { return AL.PLAN_OPEN[p.ptype]; }), ox = el.w / 200, oz = el.h / 200;
+    const g = new THREE.Group(), parts = AL.batlogParts(el, false), ox = el.w / 200, oz = el.h / 200;
+    const opens = parts.filter(function (p) { return AL.PLAN_OPEN[p.ptype]; }).concat(batlogOpens(el));
     parts.forEach(function (p) {
       const c = AL.PLAN_WALL[p.ptype] ? wallG(p, opens, false) : buildObj(p);
       c.position.x -= ox; c.position.z -= oz;
@@ -744,25 +777,57 @@
     });
     return g;
   }
+  /* portes et fenêtres du plan posées contre un mur du bâtiment logistique, dans le repère du bâtiment (cm, origine au coin) ; y3 : hauteur de leur plancher */
+  function batlogOpens(el) {
+    const a = (el.rot || 0) * D2R, c = Math.cos(a), s = Math.sin(a), cx = el.x + el.w / 2, cy = el.y + el.h / 2;
+    return planEls().filter(function (o) { return AL.PLAN_OPEN[o.ptype] && (o.lv | 0) === (el.lv | 0); }).map(function (o) {
+      const dx = o.x + o.w / 2 - cx, dy = o.y + o.h / 2 - cy, lx = dx * c + dy * s + el.w / 2, ly = -dx * s + dy * c + el.h / 2;
+      if (lx < -60 || ly < -60 || lx > el.w + 60 || ly > el.h + 60) return null;
+      return { ptype: o.ptype, x: lx - o.w / 2, y: ly - o.h / 2, w: o.w, h: o.h, rot: (o.rot || 0) - (el.rot || 0), alt: o.alt, hz: o.hz, y3: etBase(o) };
+    }).filter(Boolean);
+  }
   function batlogSolids(el) {
-    const a = (el.rot || 0) * D2R, cs = Math.cos(a), sn = Math.sin(a), cx = (el.x + el.w / 2) / 100, cz = (el.y + el.h / 2) / 100, out = [];
+    const a = (el.rot || 0) * D2R, cs = Math.cos(a), sn = Math.sin(a), cx = (el.x + el.w / 2) / 100, cz = (el.y + el.h / 2) / 100, out = [], ops = batlogOpens(el);
     AL.batlogParts(el, false).forEach(function (p) {
       if (!AL.PLAN_WALL[p.ptype]) return;
-      const px = (p.x + p.w / 2 - el.w / 2) / 100, pz = (p.y + p.h / 2 - el.h / 2) / 100;
-      out.push({ wall: true, bl: true, cx: cx + px * cs - pz * sn, cz: cz + px * sn + pz * cs, a: a, hw: p.w / 200, hd: p.h / 200 });
+      /* mur plein, sauf devant les portes posées contre lui */
+      const hor = p.w >= p.h, L = Math.max(p.w, p.h), c0 = (hor ? p.x : p.y), ax = hor ? p.y + p.h / 2 : p.x + p.w / 2, T = Math.min(p.w, p.h), segs = [];
+      ops.forEach(function (o) {
+        if (AL.planA(o) > 20) return;
+        const oh = Math.abs(Math.cos((o.rot || 0) * D2R)) > 0.7 === (o.w >= o.h); if (oh !== hor) return;
+        const q = hor ? o.y + o.h / 2 : o.x + o.w / 2, m = hor ? o.x + o.w / 2 : o.y + o.h / 2, hf = Math.max(o.w, o.h) / 2;
+        if (Math.abs(q - ax) > Math.max(30, T) || m < c0 || m > c0 + L) return;
+        segs.push([Math.max(c0, m - hf), Math.min(c0 + L, m + hf), o.y3 + AL.planZ(o) / 100, o.y3]);
+      });
+      const put = function (u0, u1, y0, y1) {
+        if (u1 - u0 < 1) return;
+        const mu = (u0 + u1) / 2, px = ((hor ? mu : ax) - el.w / 2) / 100, pz = ((hor ? ax : mu) - el.h / 2) / 100, q = { wall: true, bl: true, cx: cx + px * cs - pz * sn, cz: cz + px * sn + pz * cs, a: a, hw: (hor ? u1 - u0 : T) / 200, hd: (hor ? T : u1 - u0) / 200 };
+        if (y0 != null) { q.y0 = y0; q.y1 = y1; } out.push(q);
+      };
+      segs.sort(function (x, y) { return x[0] - y[0]; });
+      let u = c0;
+      segs.forEach(function (g) { if (g[0] > u) put(u, g[0]); if (g[3] > 0.05) put(Math.max(u, g[0]), g[1], 0, g[3]); put(Math.max(u, g[0]), g[1], g[2], 99); u = Math.max(u, g[1]); });
+      put(u, c0 + L);
     });
     return out;
   }
   /* planchers des étages d'une pièce : sol et dalle à chaque niveau, ouverts au-dessus de ses escaliers */
   const ROOFK = { toit: 1, toit4: 1, toit1: 1, toitplat: 1, toitshed: 1 };
   function etHoles(el, niv) {
-    if (el.rot) return [];
-    const W = el.w / 100, D = el.h / 100, cx = (el.x + el.w / 2) / 100, cz = (el.y + el.h / 2) / 100, poly = AL.planPoly(el), out = [];
+    if (el.rot || niv < 0) return [];
+    const W = el.w / 100, D = el.h / 100, cx = (el.x + el.w / 2) / 100, cz = (el.y + el.h / 2) / 100, poly = AL.planPoly(el), out = [], rect = !el.pts || (el.pts.length === 4 && el.pts.every(function (q) { return (q[0] === 0 || q[0] === 1) && (q[1] === 0 || q[1] === 1); }));
     (E.board.elements || []).forEach(function (s) {
       if (s.type !== 'widget' || s.kind !== 'plan' || !STAIR[s.ptype] || (s.lv | 0) !== (el.lv | 0) || (s.niv | 0) !== niv || !AL.inPoly({ x: s.x + s.w / 2, y: s.y + s.h / 2 }, poly)) return;
       const a = (s.rot || 0) * D2R, c = Math.cos(a), sn = Math.sin(a), hx = s.w / 200, hz = s.h / 200, sx = (s.x + s.w / 2) / 100, sz = (s.y + s.h / 2) / 100;
-      const pts = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(function (q) { return [sx + q[0] * c - q[1] * sn - cx, sz + q[0] * sn + q[1] * c - cz]; });
-      if (!pts.every(function (q) { return Math.abs(q[0]) < W / 2 - 0.01 && Math.abs(q[1]) < D / 2 - 0.01; })) return;
+      let pts = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(function (q) { return [sx + q[0] * c - q[1] * sn - cx, sz + q[0] * sn + q[1] * c - cz]; });
+      if (!pts.every(function (q) { return Math.abs(q[0]) < W / 2 - 0.01 && Math.abs(q[1]) < D / 2 - 0.01; })) {
+        /* escalier qui dépasse du plancher : trémie coupée à son bord */
+        if (!rect || Math.abs(Math.sin(2 * a)) > 0.02) return;
+        const xs = pts.map(function (q) { return q[0]; }), zs = pts.map(function (q) { return q[1]; }), ex = W / 2 - 0.02, ez = D / 2 - 0.02;
+        const x0 = Math.max(-ex, Math.min.apply(null, xs)), x1 = Math.min(ex, Math.max.apply(null, xs)), z0 = Math.max(-ez, Math.min.apply(null, zs)), z1 = Math.min(ez, Math.max.apply(null, zs));
+        if (x1 - x0 < 0.3 || z1 - z0 < 0.3) return;
+        pts = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+      }
       out.push(new THREE.Path(pts.map(function (q) { return new THREE.Vector2(q[0], -q[1]); })));
     });
     return out;
@@ -787,7 +852,7 @@
     return me;
   }
   /* pièce à étages sous un toit ou un escalier */
-  function etRoom(el) { return ET && STAIR[el.ptype] ? ET.roomAt(el.x + el.w / 2, el.y + el.h / 2, el.lv, el.niv) : null; }
+  function etRoom(el) { return ET && STAIR[el.ptype] ? ET.stair(el) : null; }
   function etBase(el) { return ET ? ET.base(el) / 100 : 0; }
   function buildObj(el) {
     let g;
@@ -796,7 +861,7 @@
     else if (el.ptype === 'batlog') g = batlogObj(el);
     else {
       /* escalier d'une pièce à étages : une volée par étage, chacune de la hauteur d'un étage */
-      g = bake(build(er ? Object.assign({}, el, { hz: er.P }) : el));
+      g = bake(build(er ? Object.assign({}, el, { hz: er.H }) : el));
       const MG = AL.MODELS && AL.MODELS[el.ptype];
       if (MG && MG.glb && WEB && !(MG.charge && el.load === false)) glbInto(g, el, MG);
       else if (AL.STO_GLB && AL.STO_GLB[el.ptype] && WEB && !LITE) stoGlb(g, el);
@@ -903,6 +968,7 @@
   }
 
   /* ---------- Mise à jour depuis le plan (seuls les objets modifiés sont reconstruits) ---------- */
+  function sansCouleur(el, sg) { return el.fill ? sg.replace('"fill":' + JSON.stringify(el.fill), '"fill":""') : sg; }
   V.sync = function () {
     if (!V.on || !E.board) return;
     const els = E.board.elements, seen = new Set();
@@ -919,11 +985,13 @@
       if (AL.PLAN_WALL[t] || AL.PLAN_OPEN[t] || t === 'portailcoul') ws += JSON.stringify(el) + '|';
       if (AL.PLAN_WALL[t] || (PT[t] || {}).c === 'ann') return;
       seen.add(el.id);
-      const sg = JSON.stringify(el) + (op.labels ? 'L' : '') + '@' + lvY(el) + (el.ptype === 'sol' && (el.lv | 0) > 0 ? '|' + (stSig[(el.lv | 0) - 1] || '') : '') + (t === 'sol' || ROOFK[t] || STAIR[t] || (el.niv | 0) > 0 ? etg : '');
+      const sg = JSON.stringify(el) + (op.labels ? 'L' : '') + '@' + lvY(el) + (el.ptype === 'sol' && (el.lv | 0) > 0 ? '|' + (stSig[(el.lv | 0) - 1] || '') : '') + (t === 'sol' || ROOFK[t] || STAIR[t] || (el.niv | 0) > 0 ? etg : '') + (t === 'batlog' ? JSON.stringify(batlogOpens(el)) : '');
       const o = objs.get(el.id);
       if (o && o.sig === sg) return;
+      /* modèle réaliste : seule sa couleur a changé */
+      if (o && o.g.userData.glbs && o.sf === sansCouleur(el, sg) && fichiersGlb(el, o.g.userData.glbT).join() === o.g.userData.glbs.map(function (q) { return q.f; }).join()) { o.sig = sg; repeindre(o.g, el); return; }
       if (o) { world.remove(o.g); freeGroup(o.g); }
-      const g = buildObj(el); world.add(g); objs.set(el.id, { g: g, sig: sg });
+      const g = buildObj(el); world.add(g); objs.set(el.id, { g: g, sig: sg, sf: sansCouleur(el, sg) });
     });
     objs.forEach(function (o, id) { if (!seen.has(id)) { world.remove(o.g); freeGroup(o.g); objs.delete(id); } });
     if (AL.planLevels(E.board)) ws += JSON.stringify(E.board.levels) + AL.planCur(E.board);
@@ -949,8 +1017,8 @@
       if (el.type !== 'widget' || el.kind !== 'plan') return;
       if (!lvCur(el)) return;
       /* escalier d'une pièce à étages : praticable en visite ; ailleurs il reste un obstacle, comme avant */
-      if (STAIR[el.ptype]) { const r = etRoom(el); if (r) { escaliers.push({ el: el, room: r, b: etBase(el), H: r.P / 100 }); return; } }
-      if (el.ptype === 'sol' && (el.niv | 0) > 0 && ET) planchersNiv.push({ poly: AL.planPoly(el), h: etBase(el) });
+      if (STAIR[el.ptype]) { const r = etRoom(el); if (r) { escaliers.push({ el: el, n: r.n, b: etBase(el), H: r.H / 100 }); return; } }
+      if (el.ptype === 'sol' && (el.niv | 0) > 0 && ET) planchersNiv.push({ poly: AL.planPoly(el), h: etBase(el), n: el.niv | 0 });
       if (el.ptype === 'batlog') { solids = solids.concat(batlogSolids(el)); return; }
       const c = (PT[el.ptype] || {}).c;
       if (!PICK[c] || (PT[el.ptype] || {}).flat || el.ptype === 'personne' || el.ptype === 'personne2' || el.ptype === 'visiteur' || el.ptype === 'sortie' || el.ptype === 'ria' || AL.planZ(el) < 30 || AL.planA(el) > 160) return;
@@ -1092,7 +1160,7 @@
     }
     if (V.mode === 'walk') {
       const cp = Math.cos(wk.pitch);
-      const ey = EYE + curY() + (wk.y || 0);
+      const ey = EYE + curY() + (wk.ye != null ? wk.ye : wk.y || 0);
       camera.position.set(wk.x, ey, wk.z);
       camera.lookAt(wk.x + Math.sin(wk.yaw) * cp, ey + Math.sin(wk.pitch), wk.z - Math.cos(wk.yaw) * cp);
       camera.near = 0.05;
@@ -1151,30 +1219,177 @@
     for (let k = 0; k < 3; k++) { const t = th + k * Math.PI * 2; if (t <= tot) out.push(Math.min(1, (t / da + 1) / n)); }
     return out;
   }
+  /* planchers au point : rez-de-chaussée (n 0) et étages, 20 cm de marge au bord (seuil d'une porte d'étage) */
+  function solsA(x, z) {
+    const c = [{ h: 0, n: 0 }]; if (!ET) return c;
+    const cur = AL.planCur(E.board), pt = { x: x * 100, y: z * 100 }, put = function (h, n) { if (!c.some(function (q) { return Math.abs(q.h - h) < 0.05; })) c.push({ h: h, n: n }); };
+    ET.rooms.forEach(function (r) { if (r.lv !== cur || !AL.surPoly(pt, r.poly, 20)) return; for (let i = 1; i <= r.et; i++) put((r.base + i * r.P) / 100, r.niv + i); });
+    planchersNiv.forEach(function (p) { if (AL.surPoly(pt, p.poly, 20)) put(p.h, p.n); });
+    return c;
+  }
+  /* hauteur où poser le pied au point, en venant de la hauteur y ; null : ni marche ni plancher à portée */
   function hauteurA(x, z, y) {
     if (!ET && !escaliers.length) return 0;
-    const c = [], hors = [];
+    const c = [], hors = [], ici = escaliers.filter(function (st) { return escalierT(st, wk.x, wk.z); });
     escaliers.forEach(function (st) {
       const ts = escalierT(st, x, z); if (!ts) return;
       hors.push(st.b, st.b + st.H);   /* ni le sol au pied de l'escalier, ni le plancher au-dessus (trémie) : on est sur les marches */
-      ts.forEach(function (t) { c.push(st.b + t * st.H); });
+      ts.forEach(function (t) {
+        const h = st.b + t * st.H, haut = Math.abs(y - st.b - st.H) < 0.06, bas = Math.abs(y - st.b) < 0.06;
+        c.push([h, haut ? 0.9 : bas ? 0.6 : PAS]);
+      });
     });
-    const sol = function (h) { if (!hors.some(function (v) { return Math.abs(v - h) < 0.05; })) c.push(h); };
-    sol(0);
-    if (ET) {
-      const cur = AL.planCur(E.board), pt = { x: x * 100, y: z * 100 };
-      ET.rooms.forEach(function (r) { if (r.lv !== cur || !AL.inPoly(pt, r.poly)) return; for (let i = 1; i <= r.et; i++) sol((r.base + i * r.P) / 100); });
-      planchersNiv.forEach(function (p) { if (AL.inPoly(pt, p.poly)) sol(p.h); });
-    }
+    solsA(x, z).forEach(function (q) {
+      if (hors.some(function (v) { return Math.abs(v - q.h) < 0.05; })) return;
+      /* des dernières marches au plancher de l'étage, des premières au sol : on quitte l'escalier aussi par le côté */
+      const m = ici.some(function (st) { return Math.abs(st.b + st.H - q.h) < 0.06; }) ? 0.9 : ici.some(function (st) { return Math.abs(st.b - q.h) < 0.06; }) ? 0.6 : PAS;
+      c.push([q.h, m]);
+    });
     let best = null;
-    c.forEach(function (h) { if (Math.abs(h - y) <= PAS && (best == null || Math.abs(h - y) < Math.abs(best - y))) best = h; });
+    c.forEach(function (q) { const d = Math.abs(q[0] - y); if (d <= q[1] && (best == null || d < Math.abs(best - y))) best = q[0]; });
     return best;
   }
+  /* étage où se trouve le visiteur */
+  function nivA() {
+    const y = wk.y || 0; let n = 0, bd = 1e9;
+    const put = function (h, k) { const d = Math.abs(h - y); if (d < bd - 0.001) { bd = d; n = k; } };
+    solsA(wk.x, wk.z).forEach(function (q) { put(q.h, q.n); });
+    escaliers.forEach(function (st) { if (escalierT(st, wk.x, wk.z)) { put(st.b, st.n); put(st.b + st.H, st.n + 1); } });
+    return n;
+  }
+  V.nivA = nivA;
+  /* le plancher de l'étage n au point, s'il existe et si la place est libre */
+  function surNiv(x, z, n) {
+    const q = solsA(x, z).find(function (v) { return v.n === n; }); if (!q) return null;
+    if (escaliers.some(function (st) { return (Math.abs(st.b - q.h) < 0.06 || Math.abs(st.b + st.H - q.h) < 0.06) && escalierT(st, x, z); })) return null;
+    return hits(x, z, false, q.h) ? null : q.h;
+  }
+  /* place libre la plus proche à l'étage n ; null si aucun plancher de cet étage à portée */
+  function placeNiv(x, z, n, max) {
+    let h = surNiv(x, z, n); if (h != null) return [x, z, h];
+    for (let r = 0.05; r < (max || 40); r += r < 2 ? 0.05 : 0.5) {
+      const m = Math.max(16, Math.min(96, Math.round(r * 40)));
+      for (let i = 0; i < m; i++) { const a = i / m * 2 * Math.PI, nx = x + Math.cos(a) * r, nz = z + Math.sin(a) * r; h = surNiv(nx, nz, n); if (h != null) return [nx, nz, h]; }
+    }
+    return null;
+  }
+  /* visiteur posé au point, à l'étage n (à défaut, au rez-de-chaussée) */
+  function poseA(x, z, n, max) {
+    const p = placeNiv(x, z, n | 0, max) || (n ? placeNiv(x, z, 0) : null); if (!p) { wk.x = x; wk.z = z; wk.y = 0; } else { wk.x = p[0]; wk.z = p[1]; wk.y = p[2]; }
+    wk.ye = wk.y; wk.goal = null; wk.path = null; suivre(); dirty = true;
+  }
+  /* la barre RDC · R+1… et le petit plan suivent l'étage du visiteur */
+  function suivre() { const n = nivA(); if (n !== wk.n) { wk.n = n; miniImg = null; } if (E.nivSuivi) E.nivSuivi(n); }
+  /* bouton RDC, R+1… pendant la visite : le visiteur change d'étage */
+  V.goNiv = function (n) { if (V.on && V.mode === 'walk' && nivA() !== n) poseA(wk.x, wk.z, n); };
   function walkTo(nx, nz) {
     const lb = planchers.length > 0 && !surPlancher(wk.x, wk.z), y = wk.y || 0;
     const essai = function (x, z) { const h = hauteurA(x, z, y); if (h == null || hits(x, z, lb, h)) return false; wk.x = x; wk.z = z; wk.y = h; return true; };
     if (!essai(nx, nz) && !essai(nx, wk.z)) essai(wk.x, nz);
+    if (ET) suivre();
     dirty = true;
+  }
+  /* Trajet par un escalier : du pied à la tête (ou l'inverse), avec un point de dégagement à chaque bout */
+  function trajetEsc(st) {
+    const el = st.el, a = (el.rot || 0) * D2R, c = Math.cos(a), s = Math.sin(a), cx = (el.x + el.w / 2) / 100, cz = (el.y + el.h / 2) / 100, W = el.w / 100, D = el.h / 100;
+    const P = function (q) { return { x: cx + q[0] * c - q[1] * s, z: cz + q[0] * s + q[1] * c }; };
+    let l, foot, head;
+    if (el.ptype === 'escalier') {
+      const hor = W >= D, L = hor ? W : D, q = function (u, v) { return hor ? [u, v] : [v, u]; }, S = (hor ? D : W) / 2 + 0.45;
+      l = [q(-L / 2 + 0.08, 0), q(L / 2 - 0.12, 0)];
+      foot = [q(-L / 2 - 0.5, 0), q(-L / 2 + 0.3, -S), q(-L / 2 + 0.3, S)]; head = [q(L / 2 + 0.5, 0), q(L / 2 - 0.45, -S), q(L / 2 - 0.45, S)];
+    } else if (el.ptype === 'escquart') {
+      const sw = Math.min(1.0, Math.min(W, D) * 0.33), zf = D / 2 - sw / 2, xr = W / 2 - sw / 2;
+      l = [[-W / 2 + 0.08, zf], [xr, zf], [xr, -D / 2 + 0.12]];
+      foot = [[-W / 2 - 0.5, zf], [-W / 2 + 0.3, zf - sw / 2 - 0.45], [-W / 2 + 0.3, zf + sw / 2 + 0.45]]; head = [[xr, -D / 2 - 0.5], [xr - sw / 2 - 0.45, -D / 2 + 0.45], [xr + sw / 2 + 0.45, -D / 2 + 0.45]];
+    } else {
+      const r = Math.min(W, D) / 2, n = Math.max(8, Math.ceil(st.H / 0.19)), tot = n * Math.PI * 2 * 0.95 / n * 1.2; l = [];
+      for (let i = 0; i <= 14; i++) { const t = 0.12 + (tot - 0.2) * i / 14; l.push([Math.cos(t) * r * 0.62, Math.sin(t) * r * 0.62]); }
+      const au = function (t) { return [[0, 1], [0.35, 1], [-0.35, 1], [0.8, 1], [-0.8, 1]].map(function (k) { return [Math.cos(t + k[0]) * (r + 0.45), Math.sin(t + k[0]) * (r + 0.45)]; }); };
+      foot = au(0.12); head = au(tot - 0.08);
+    }
+    const libre = function (list, n) { for (let i = 0; i < list.length; i++) { const p = P(list[i]); if (surNiv(p.x, p.z, n) != null) { p.i = i; return p; } } return null; };
+    const f = libre(foot, st.n), h = libre(head, st.n + 1);
+    /* sortie par le côté (palier, porte d'étage) : on s'arrête d'abord en face d'elle */
+    if (el.ptype === 'escalier') {
+      const hor = W >= D, L = hor ? W : D;
+      if (h && h.i) l[1] = hor ? [L / 2 - 0.45, 0] : [0, L / 2 - 0.45];
+      if (f && f.i) l[0] = hor ? [-L / 2 + 0.3, 0] : [0, -L / 2 + 0.3];
+    } else if (el.ptype === 'escquart' && h && h.i) l[2] = [l[2][0], -D / 2 + 0.45];
+    return { pts: l.map(P), foot: f, head: h };
+  }
+  /* point où l'on peut marcher à l'étage n : son plancher, ou les marches qui y arrivent ou en partent */
+  function passe(x, z, n) {
+    if (surNiv(x, z, n) != null) return true;
+    return escaliers.some(function (st) {
+      if (st.n !== n && st.n + 1 !== n) return false;
+      const ts = escalierT(st, x, z); if (!ts) return false;
+      return ts.some(function (t) { return (st.n === n ? t < 0.2 : t > 0.7) && !hits(x, z, false, st.b + t * st.H); });
+    });
+  }
+  function droit(a, b, n) {
+    const d = Math.hypot(b.x - a.x, b.z - a.z), m = Math.ceil(d / 0.1);
+    for (let i = 1; i <= m; i++) if (!passe(a.x + (b.x - a.x) * i / m, a.z + (b.z - a.z) * i / m, n)) return false;
+    return true;
+  }
+  /* chemin à pied sur un étage : tout droit si c'est libre, sinon en contournant les obstacles et par les portes ouvertes dans les murs */
+  function chemin(a, b, n) {
+    if (droit(a, b, n)) return [b];
+    let g = b; if (!passe(b.x, b.z, n)) { const q = placeNiv(b.x, b.z, n, 1.2); if (!q) return [b]; g = { x: q[0], z: q[1] }; }
+    const S = 0.2, key = function (i, j) { return i + ',' + j; }, gi = Math.round((g.x - a.x) / S), gj = Math.round((g.z - a.z) / S);
+    const open = [{ i: 0, j: 0, c: 0, f: Math.hypot(gi, gj) }], best = new Map([['0,0', 0]]), from = new Map(), vus = new Map();
+    const ok = function (i, j) { const k = key(i, j); let v = vus.get(k); if (v == null) { v = passe(a.x + i * S, a.z + j * S, n); vus.set(k, v); } return v; };
+    let fin = null, tours = 0;
+    while (open.length && tours++ < 9000) {
+      /* tas : le plus prometteur d'abord */
+      const top = open[0], der = open.pop(); if (open.length) { open[0] = der; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < open.length && open[l].f < open[m].f) m = l; if (r < open.length && open[r].f < open[m].f) m = r; if (m === i) break; const t = open[i]; open[i] = open[m]; open[m] = t; i = m; } }
+      if (Math.abs(top.i - gi) <= 1 && Math.abs(top.j - gj) <= 1) { fin = top; break; }
+      if (top.c > best.get(key(top.i, top.j)) + 1e-6) continue;
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
+        if (!di && !dj) continue;
+        const i = top.i + di, j = top.j + dj; if (!ok(i, j) || (di && dj && (!ok(top.i + di, top.j) || !ok(top.i, top.j + dj)))) continue;
+        const c = top.c + (di && dj ? 1.414 : 1), k = key(i, j); if (best.has(k) && best.get(k) <= c + 1e-6) continue;
+        best.set(k, c); from.set(k, top); open.push({ i: i, j: j, c: c, f: c + Math.hypot(gi - i, gj - j) });
+        let q = open.length - 1; while (q > 0) { const u = (q - 1) >> 1; if (open[u].f <= open[q].f) break; const t = open[u]; open[u] = open[q]; open[q] = t; q = u; }
+      }
+    }
+    if (!fin) return [b];
+    const pts = []; let c = fin; while (c) { pts.push({ x: a.x + c.i * S, z: a.z + c.j * S }); c = from.get(key(c.i, c.j)); }
+    pts.reverse(); if (droit(pts[pts.length - 1], g, n)) pts.push(g);
+    /* seulement les points où l'on tourne */
+    const out = []; let i = 0;
+    while (i < pts.length - 1) { let j = pts.length - 1; while (j > i + 1 && !droit(pts[i], pts[j], n)) j--; out.push(pts[j]); i = j; }
+    return out.length ? out : [b];
+  }
+  /* aller au point p de l'étage n : par les escaliers s'il faut changer d'étage */
+  function allerA(p, n) {
+    const dans = escaliers.find(function (st) { return wk.y > st.b + 0.05 && wk.y < st.b + st.H - 0.05 && escalierT(st, wk.x, wk.z); });
+    const n0 = dans ? (n > dans.n ? dans.n : dans.n + 1) : nivA(); wk.path = null;
+    if (n === n0) { if (p) { wk.path = chemin({ x: wk.x, z: wk.z }, p, n); wk.goal = wk.path.shift(); } dirty = true; return; }
+    const path = []; let k = n0, x = wk.x, z = wk.z, garde = 0;
+    while (k !== n && garde++ < 12) {
+      const up = n > k, premier = garde === 1; let best = null, bd = 1e9;
+      escaliers.forEach(function (st) {
+        if (st.n !== (up ? k : k - 1) || (premier && dans && st !== dans)) return;
+        const t = trajetEsc(st), a = up ? t.foot || t.pts[0] : t.head || t.pts[t.pts.length - 1], d = Math.hypot(a.x - x, a.z - z);
+        if (d < bd) { bd = d; best = t; }
+      });
+      if (!best) break;
+      let seq = best.pts.slice();
+      if (premier && dans) {
+        /* déjà sur les marches : seulement la suite du trajet */
+        const cum = [0]; for (let i = 1; i < seq.length; i++) cum.push(cum[i - 1] + Math.hypot(seq[i].x - seq[i - 1].x, seq[i].z - seq[i - 1].z));
+        const f = (wk.y - dans.b) / dans.H * cum[cum.length - 1]; seq = seq.filter(function (q, i) { return up ? cum[i] > f + 0.05 : cum[i] < f - 0.05; });
+        if (up ? best.head : best.foot) { if (up) seq.push(best.head); else seq.unshift(best.foot); }
+      } else { if (best.foot) seq.unshift(best.foot); if (best.head) seq.push(best.head); }
+      if (!up) seq.reverse(); if (!seq.length) break;
+      if (!(premier && dans)) { const v = seq.shift(); seq = chemin({ x: x, z: z }, v, k).concat(seq); }
+      seq.forEach(function (q) { path.push(q); });
+      const e = seq[seq.length - 1]; x = e.x; z = e.z; k += up ? 1 : -1;
+    }
+    if (!path.length) { wk.goal = p; dirty = true; return; }
+    if (p && k === n) chemin({ x: x, z: z }, p, n).forEach(function (q) { path.push(q); });
+    wk.goal = path.shift(); wk.path = path; dirty = true;
   }
   /* place libre la plus proche (départ posé contre un meuble : décalé de quelques centimètres seulement) */
   function freeSpot(x, z, wy) {
@@ -1218,31 +1433,32 @@
     return { x: p[0], z: p[1], yaw: yaw };
   }
   /* visite reprise là où on l'a quittée : même plan et rond rouge (départ) inchangé depuis */
-  V.pos = function () { return { x: wk.x, z: wk.z, y: wk.y || 0, yaw: wk.yaw }; };
+  V.pos = function () { return { x: wk.x, z: wk.z, y: wk.y || 0, n: nivA(), yaw: wk.yaw }; };
   V.reprise = function (bid, sig) { return !!(wk.set && wk.board === bid && boardId === bid && sig && wk.sig === sig); };
   function startWalk() {
-    if (wk.set && wk.board === boardId && hits(wk.x, wk.z)) { const q = freeSpot(wk.x, wk.z); wk.x = q[0]; wk.z = q[1]; }   /* objet posé entre-temps à cet endroit */
+    if (wk.set && wk.board === boardId && hits(wk.x, wk.z)) poseA(wk.x, wk.z, nivA());   /* objet posé entre-temps à cet endroit */
     if (!wk.set || wk.board !== boardId) {
-      /* point de départ placé sur le plan 2D, sinon juste après une porte */
+      /* point de départ placé sur le plan 2D (avec son étage), sinon juste après une porte */
       wk.y = 0;
-      const s = E.visitStart ? E.visitStart() : null, q = s ? freeSpot(s.x, s.z, 0) : null;
-      const p = q ? { x: q[0], z: q[1], yaw: s.yaw } : startPoint(); wk.x = p.x; wk.z = p.z; wk.y = 0; wk.yaw = p.yaw; wk.pitch = -0.04; wk.set = true; wk.board = boardId;
+      const d = E.visitStart ? E.visitStart() : null, p = d || startPoint();
+      wk.yaw = p.yaw; wk.pitch = -0.04; wk.set = true; wk.board = boardId; poseA(p.x, p.z, d ? d.n | 0 : 0);
     }
-    dirty = true;
+    if (wk.ye == null) wk.ye = wk.y || 0;
+    suivre(); dirty = true;
   }
   function step(dt) {
     let moved = false;
     if (wk.goal && V.mode === 'walk' && !held.size) {
       const dx = wk.goal.x - wk.x, dz = wk.goal.z - wk.z, d = Math.hypot(dx, dz);
-      if (d < 0.06) { wk.goal = null; return false; }
+      if (d < 0.06) { wk.goal = wk.path && wk.path.length ? wk.path.shift() : null; return !!wk.goal; }
       const sp = Math.min(d, 2.6 * dt * Math.min(1, d + 0.35)), ox = wk.x, oz = wk.z;
       walkTo(wk.x + dx / d * sp, wk.z + dz / d * sp);
-      if (Math.hypot(wk.x - ox, wk.z - oz) < sp * 0.25) wk.goal = null;
+      if (Math.hypot(wk.x - ox, wk.z - oz) < sp * 0.25) { wk.goal = null; wk.path = null; }
       let dy = Math.atan2(dx, -dz) - wk.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); if (d > 0.5) wk.yaw += dy * Math.min(1, dt * 2.5);
       return true;
     }
     if (!held.size) return false;
-    wk.goal = null;
+    wk.goal = null; wk.path = null;
     const run = held.has('Shift') ? 2.2 : 1;
     if (V.mode === 'walk') {
       const sp = 1.6 * run * dt, tr = 1.7 * dt, fx = Math.sin(wk.yaw), fz = -Math.cos(wk.yaw);
@@ -1271,7 +1487,9 @@
     if (!miniImg) {
       const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d');
       x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, w, h);
+      const nk = V.mode === 'walk' ? wk.n | 0 : null;
       planEls().forEach(function (el) {
+        if (nk != null && E.nivVu && !E.nivVu(el, nk)) return;
         const t = el.ptype, cat = (PT[t] || {}).c;
         x.save(); x.translate(ox + (el.x + el.w / 2) / 100 * k, oz + (el.y + el.h / 2) / 100 * k); x.rotate((el.rot || 0) * D2R);
         const ww = el.w / 100 * k, hh = el.h / 100 * k;
@@ -1298,6 +1516,7 @@
     if (!document.body.classList.contains('in-editor')) { V.close(); return; }
     const dt = Math.min(0.1, last ? (ts - last) / 1000 : 0.016); last = ts;
     if (step(dt)) dirty = true;
+    if (V.mode === 'walk' && wk.ye != null && wk.ye !== wk.y) { const q = (wk.y || 0) - wk.ye; wk.ye = Math.abs(q) < 0.004 ? wk.y || 0 : wk.ye + q * Math.min(1, dt * 12); dirty = true; }
     if (dirty && !document.hidden) {
       dirty = false; placeCam();
       if (selHelper) selBox();
@@ -1340,7 +1559,7 @@
     canvas.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (ptrs.size === 2) { const a = Array.from(ptrs.values()); drag = { mode: 'pinch', d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y), mx: (a[0].x + a[1].x) / 2, my: (a[0].y + a[1].y) / 2 }; return; }
     const base = { sx: e.clientX, sy: e.clientY, lx: e.clientX, ly: e.clientY, moved: false };
-    wk.goal = null;
+    wk.goal = null; wk.path = null;
     if (V.mode === 'walk') { drag = Object.assign(base, { mode: e.button === 2 || e.button === 1 ? 'stroll' : 'look' }); return; }
     if (e.button === 1 || e.button === 2 || (e.button === 0 && e.shiftKey)) { drag = Object.assign(base, { mode: 'pan' }); return; }
     const gh = e.button === 0 && gzHit(e);
@@ -1367,7 +1586,7 @@
     if (!drag) {
       if (e.pointerType !== 'mouse' || e.timeStamp - (onMove.t || 0) < 40) return;
       onMove.t = e.timeStamp;
-      if (V.mode === 'walk') { const p = floorAt(e, curY() + (wk.y || 0)); aimAt(p && Math.hypot(p.x - wk.x, p.z - wk.z) < 30 ? p : null); canvas.style.cursor = p ? 'pointer' : 'default'; }
+      if (V.mode === 'walk') { const p = solVise(e); aimAt(p && Math.hypot(p.x - wk.x, p.z - wk.z) < 30 ? p : null); canvas.style.cursor = p ? 'pointer' : 'default'; }
       else if (gz) { const gh = gzHit(e); canvas.style.cursor = gh ? (gh.userData.k === 'h' ? 'ns-resize' : gh.userData.k[0] === 'r' ? 'grab' : 'ew-resize') : ''; }
       else canvas.style.cursor = pickAt(e) ? 'pointer' : 'grab';
       return;
@@ -1411,17 +1630,40 @@
     }
     if (d.mode === 'look' && !d.moved && V.mode === 'walk' && e.type === 'pointerup') goTo(e);
   }
-  /* Visite : aller jusqu'au point cliqué au sol */
+  /* Visite : sol, marche ou plancher d'un autre étage sous le pointeur ; un mur devant cache ce qui est derrière */
+  function solVise(e) {
+    if (ET || escaliers.length) {
+      setNdc(e); placeCam(); ray.setFromCamera(ndc, cam());
+      const list = [], ids = new Map();
+      objs.forEach(function (o, id) { const el = E.get(id); if (el && (el.ptype === 'sol' || STAIR[el.ptype]) && lvCur(el) && o.g.visible) { list.push(o.g); ids.set(o.g, el); } });
+      const nm = new THREE.Vector3(), hit = ray.intersectObjects(list, true).find(function (h) {
+        if (h.object.userData.label || h.object.isSprite) return false;
+        let g = h.object; while (g && !ids.has(g)) g = g.parent; h.el = ids.get(g); if (!h.el) return false;
+        if (STAIR[h.el.ptype]) return true;
+        return !!h.face && nm.copy(h.face.normal).transformDirection(h.object.matrixWorld).y > 0.5;
+      });
+      const mur = hit && wallsG && !op.xray ? ray.intersectObjects(wallsG.children, true)[0] : null;
+      if (hit && !(mur && mur.distance < hit.distance - 0.05)) {
+        const q = hit.point, st = STAIR[hit.el.ptype] ? escaliers.find(function (v) { return v.el === hit.el; }) : null;
+        if (st) return { x: q.x, z: q.z, y: q.y, st: st };
+        const f = solsA(q.x, q.z).find(function (v) { return Math.abs(v.h - q.y) < 0.12; });
+        if (f) return { x: q.x, z: q.z, y: f.h, n: f.n };
+      }
+    }
+    const p = floorAt(e, curY() + (wk.y || 0)); return p ? { x: p.x, z: p.z, y: wk.y || 0, n: nivA() } : null;
+  }
+  /* Visite : aller jusqu'au point cliqué ; un clic sur un escalier le monte (ou le descend) */
   function goTo(e) {
-    const p = floorAt(e, curY() + (V.mode === 'walk' ? wk.y || 0 : 0)); if (!p) return;
-    const dx = p.x - wk.x, dz = p.z - wk.z, d = Math.hypot(dx, dz); if (d < 0.3) return;
-    const k = Math.min(1, 25 / d); wk.goal = { x: wk.x + dx * k, z: wk.z + dz * k }; dirty = true;
+    const p = solVise(e); if (!p) return;
+    if (p.st) { allerA(null, nivA() > p.st.n ? p.st.n : p.st.n + 1); return; }
+    const dx = p.x - wk.x, dz = p.z - wk.z, d = Math.hypot(dx, dz); if (d < 0.3 && p.n === nivA()) return;
+    const k = Math.min(1, 25 / d); allerA({ x: wk.x + dx * k, z: wk.z + dz * k }, p.n);
   }
   let aim = null;
   function aimAt(p) {
     if (!aim) { aim = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.28, 40), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.9, depthWrite: false })); aim.rotation.x = -Math.PI / 2; aim.renderOrder = 5; aim.visible = false; scene.add(aim); }
     const v = !!p && V.mode === 'walk';
-    if (v) aim.position.set(p.x, curY() + (wk.y || 0) + 0.02, p.z);
+    if (v) aim.position.set(p.x, (p.y != null ? p.y : wk.y || 0) + curY() + 0.02, p.z);
     if (v || aim.visible) { aim.visible = v; dirty = true; }
   }
   /* Stockages : double-clic sur un emplacement pour changer son état (chargé, palette vide, libre) */
@@ -1621,7 +1863,8 @@
         e.preventDefault(); e.stopPropagation();
         const r = mini.getBoundingClientRect(), w = mini.width, h = mini.height, sx = w / r.width, sy = h / r.height, bw = bnd.x1 - bnd.x0 || 1, bh = bnd.z1 - bnd.z0 || 1, k = Math.min((w - 16) / bw, (h - 16) / bh), ox = (w - bw * k) / 2 - bnd.x0 * k, oz = (h - bh * k) / 2 - bnd.z0 * k;
         const x = ((e.clientX - r.left) * sx - ox) / k, z = ((e.clientY - r.top) * sy - oz) / k;
-        if (V.mode === 'walk') { const p = freeSpot(x, z, 0); wk.x = p[0]; wk.z = p[1]; wk.y = 0; wk.goal = null; } else { st.tx = x; st.tz = z; }
+        /* point rouge : posé à l'étage affiché s'il a un plancher à cet endroit (1,50 m près), sinon au rez-de-chaussée */
+        if (V.mode === 'walk') poseA(x, z, nivA(), 1.5); else { st.tx = x; st.tz = z; }
         dirty = true;
       });
       if (window.ResizeObserver) new ResizeObserver(function () { resize(); }).observe(stage);
@@ -1690,18 +1933,18 @@
     if (boardId !== E.board.id) { clearAll(); boardId = E.board.id; wk.set = false; op.maq = E.board.pst === 'archi'; op.cut = false; op.labels = !op.maq; scene.background = op.maq ? studioBg : skyBg; renderer.toneMappingExposure = op.maq ? 1.08 : 1.0; V.sync(); frame(); }
     else V.sync();
     if (V.mode === 'walk' && start && isFinite(start.x) && isFinite(start.z)) {
-      wk.y = 0;
-      const p = freeSpot(start.x, start.z, 0); let x = p[0], z = p[1], yaw = isFinite(start.yaw) ? start.yaw : 0;
+      const n = start.n | 0, p = placeNiv(start.x, start.z, n) || placeNiv(start.x, start.z, 0) || [start.x, start.z, 0]; wk.y = p[2];
+      let x = p[0], z = p[1], yaw = isFinite(start.yaw) ? start.yaw : 0;
       if (Array.isArray(start.cands)) {
         /* pièce : depuis le coin le plus dégagé, regard vers le centre */
         let best = -1;
         start.cands.forEach(function (c) {
-          if (!c || !isFinite(c[0]) || !isFinite(c[1]) || hits(c[0], c[1])) return;
+          if (!c || !isFinite(c[0]) || !isFinite(c[1]) || surNiv(c[0], c[1], n) == null) return;
           const L = rayLen(c[0], c[1], c[2], Math.max(1, c[3]));
           if (L > best + 0.01) { best = L; x = c[0]; z = c[1]; yaw = c[2]; }
         });
       }
-      wk.x = x; wk.z = z; wk.y = 0; wk.yaw = yaw; wk.pitch = -0.04; wk.set = true; wk.board = boardId; wk.goal = null; wk.sig = start.sig || '';
+      wk.x = x; wk.z = z; wk.ye = wk.y; wk.yaw = yaw; wk.pitch = -0.04; wk.set = true; wk.board = boardId; wk.goal = null; wk.path = null; wk.sig = start.sig || '';
     }
     if (V.mode === 'walk') { startWalk(); if (E.visitAdopt) E.visitAdopt(wk); if (!wk.sig && E.visitSig) wk.sig = E.visitSig(); } else { wk.goal = null; if (aim) aim.visible = false; }
     resize(); updOpts(); E.markVmode(V.mode); E.renderProps();
@@ -1732,5 +1975,9 @@
     let tr = 0, rp = 0; objs.forEach(function (o, id) { const el = E.get(id); if (el && el.ptype === 'sol' && (el.lv | 0) > 0) tr += tremies(el).length; o.g.traverse(function (c) { if (c.isInstancedMesh && c.userData.rkpal) rp += c.count; }); });
     return { mode: V.mode, cam: Object.assign({}, st), walk: Object.assign({}, wk), objects: objs.size, solids: solids.length, walls: wallsG ? wallsG.children.length : 0, sel: selId, handles: h, ao: !!(comp && op.shadows), tremies: tr, lite: LITE, rkpal: rp };
   };
+  /* matières portées par chaque objet, dans l'ordre du plan (contrôle) */
+  V.couleurs = function () { return (E.board.elements || []).map(function (e) { const o = objs.get(e.id), t = []; if (o) o.g.traverse(function (m) { if (m.isMesh && !m.userData.label) (Array.isArray(m.material) ? m.material : [m.material]).forEach(function (x) { t.push(x.color.getHexString() + (x.map ? x.map.isCanvasTexture ? 'P' : 'T' : '')); }); }); return t.join(); }); };
+  /* murs percés par une porte ou une fenêtre d'étage (contrôle) */
+  V.percees = function () { let n = 0; world.traverse(function (o) { if (o.userData.wall && o.userData.percees) n++; }); return n; };
   V.screenOf = function (id) { const g = gOf(id); if (!g) return null; const b = new THREE.Box3().setFromObject(g); return b.isEmpty() ? null : scr(b.getCenter(new THREE.Vector3())); };
 })(window.AL);

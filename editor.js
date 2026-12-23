@@ -125,7 +125,7 @@
     commitText();
     if (AL.V3 && AL.V3.on) AL.V3.close();
     E.wall = null;
-    E.board = board; nivKnown = { b: board.id, ids: new Set((board.elements || []).map(function (e) { return e.id; })) }; E.sel = new Set(); E.hist = []; E.fut = []; E.hkey = null; E.drag = null; E.placeN = 0; E.visitLocal = null;
+    E.board = board; nivKnown = { b: board.id, ids: new Set((board.elements || []).map(function (e) { return e.id; })) }; E.sel = new Set(); E.hist = []; E.fut = []; E.hkey = null; E.drag = null; E.placeN = 0; E.visitLocal = null; E.nivClic = null;
     (board.elements || []).forEach(function (e) { if (e.type === 'icon' && !e.ifit) R.iconFit(e); });
     if (!board.elements) board.elements = [];
     syncPlanFlags();
@@ -162,7 +162,7 @@
       lb = document.createElement('div'); lb.id = 'al-levels'; lb.className = 'lvbar'; lb.setAttribute('role', 'toolbar'); lb.setAttribute('aria-label', 'Étages');
       lb.addEventListener('click', function (e) {
         const b = e.target.closest('[data-lv]'); if (b) { E.setLevel(+b.dataset.lv); return; }
-        const nb = e.target.closest('[data-niv]'); if (nb) { E.setNiv(+nb.dataset.niv); return; }
+        const nb = e.target.closest('[data-niv]'); if (nb) { E.setNiv(+nb.dataset.niv); E.nivClic = +nb.dataset.niv; if (AL.V3 && AL.V3.on && AL.V3.goNiv) AL.V3.goNiv(+nb.dataset.niv); return; }
         const a = e.target.closest('[data-lva]'); if (a) E.levelAct(a.dataset.lva);
       });
       stage.appendChild(lb);
@@ -220,36 +220,53 @@
   }
   function etEscaliers(list) {
     const B = E.board, I = AL.etInfo(B); if (!I) return;
-    const rs = list.map(function (q) { return I.roomOf(q.el); }).filter(Boolean);
-    const dans = function (e, r) { return (e.lv | 0) === r.lv && AL.inPoly({ x: e.x + e.w / 2, y: e.y + e.h / 2 }, r.poly); };
-    let trouve = false;
-    rs.forEach(function (r) { B.elements.forEach(function (e) { if (isPlan(e) && STAIRS[e.ptype] && dans(e, r)) { escHauteur(e, r.P); trouve = true; } }); });
-    if (trouve || !list.some(function (q) { return !q.was; })) return;
-    /* nouvel étage sans escalier : un escalier droit le long d'un mur de la plus grande pièce, le pied dans l'angle et
-       l'arrivée tournée vers la pièce, à déplacer ensuite */
-    const r = rs.reduce(function (a, b) { return AL.planArea(b.el) > AL.planArea(a.el) ? b : a; });
-    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; r.poly.forEach(function (q) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); });
-    const long = Math.round(Math.max(3, Math.ceil(r.P / 18)) * 28), lg = 100, m = 30, hor = x1 - x0 >= y1 - y0;
-    /* place devant la première marche et à l'arrivée : 1 m quand la pièce le permet */
-    const st = hor ? AL.mk.plan('escalier', Math.round(Math.max(x0 + m, Math.min(x0 + 100, x1 - long - 100))), Math.round(y1 - m - lg), long, lg)
-      : AL.mk.plan('escalier', Math.round(x1 - m - lg), Math.round(Math.max(y0 + m, Math.min(y0 + 100, y1 - long - 100))), lg, long);
-    st.name = 'Escalier'; st.hz = r.P; if (AL.planLevels(B)) st.lv = r.lv; if (r.niv) st.niv = r.niv;
-    const i = B.elements.findIndex(function (e) { return !(isPlan(e) && AL.PLAN_FLOOR[e.ptype]); });
-    B.elements.splice(i < 0 ? B.elements.length : i, 0, st);
-    AL.toast('Escalier ajouté dans « ' + (r.el.name || 'la pièce') + ' » : déplacez-le à sa place');
+    const rs = list.map(function (q) { return I.roomOf(q.el); }).filter(Boolean); if (!rs.length) return;
+    const was = Math.min.apply(null, list.map(function (q) { return q.was | 0; })), top = Math.max.apply(null, rs.map(function (r) { return r.et; }));
+    const esc = function (r, n) { return B.elements.find(function (e) { return isPlan(e) && STAIRS[e.ptype] && (e.lv | 0) === r.lv && (e.niv | 0) === n && AL.inPoly({ x: e.x + e.w / 2, y: e.y + e.h / 2 }, r.poly); }); };
+    rs.forEach(function (r) { for (let n = r.niv; n < r.niv + r.et; n++) { const e = esc(r, n); if (e) escHauteur(e, r.P); } });
+    /* étage gagné sans escalier pour y monter : un escalier par étage, l'un au-dessus de l'autre */
+    let nb = 0, r0 = null;
+    for (let i = was; i < top; i++) {
+      const cand = rs.filter(function (r) { return r.et > i; });
+      if (!cand.length || cand.some(function (r) { return esc(r, r.niv + i); })) continue;
+      const r = cand.reduce(function (a, b) { return AL.planArea(b.el) > AL.planArea(a.el) ? b : a; }), dessous = i > 0 ? esc(r, r.niv + i - 1) : null;
+      let st;
+      if (dessous) { st = JSON.parse(JSON.stringify(dessous)); st.id = AL.store.uid(); delete st.niv; }
+      else {
+        /* premier escalier : droit, le long d'un mur, le pied dans l'angle et l'arrivée tournée vers la pièce, 1 m libre devant et derrière quand la pièce le permet */
+        let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; r.poly.forEach(function (q) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); });
+        const long = Math.round(Math.max(3, Math.ceil(r.P / 18)) * 28), lg = 100, m = 30, hor = x1 - x0 >= y1 - y0;
+        st = hor ? AL.mk.plan('escalier', Math.round(Math.max(x0 + m, Math.min(x0 + 100, x1 - long - 100))), Math.round(y1 - m - lg), long, lg)
+          : AL.mk.plan('escalier', Math.round(x1 - m - lg), Math.round(Math.max(y0 + m, Math.min(y0 + 100, y1 - long - 100))), lg, long);
+        st.name = 'Escalier';
+      }
+      st.hz = r.P; if (AL.planLevels(B)) st.lv = r.lv; if (r.niv + i) st.niv = r.niv + i;
+      const k = B.elements.findIndex(function (e) { return !(isPlan(e) && AL.PLAN_FLOOR[e.ptype]); });
+      B.elements.splice(k < 0 ? B.elements.length : k, 0, st); if (nivKnown) nivKnown.ids.add(st.id); nb++; r0 = r0 || r;
+    }
+    if (nb) AL.toast(nb > 1 ? nb + ' escaliers ajoutés dans « ' + (r0.el.name || 'la pièce') + ' » (un par étage) : déplacez-les à leur place' : 'Escalier ajouté dans « ' + (r0.el.name || 'la pièce') + ' » : déplacez-le à sa place');
   }
   /* escalier posé ou déplacé dans une pièce à étages : il monte d'un étage */
   function escDansEtage(list) {
     const I = AL.etInfo(E.board); if (!I) return false;
     let ch = false;
-    list.forEach(function (e) { if (!isPlan(e) || !STAIRS[e.ptype]) return; const r = I.roomAt(e.x + e.w / 2, e.y + e.h / 2, e.lv, e.niv); if (r && e.hz !== r.P) { escHauteur(e, r.P); ch = true; } });
+    list.forEach(function (e) {
+      if (!isPlan(e) || !STAIRS[e.ptype]) return;
+      let r = I.stair(e);
+      /* posé au dernier étage, sans étage au-dessus : c'est l'escalier qui arrive ici, il part de l'étage du dessous */
+      if (!r && (e.niv | 0) > 0) {
+        const q = Object.assign({}, e, { niv: (e.niv | 0) - 1 }), r2 = I.stair(q);
+        if (r2) { if (q.niv) e.niv = q.niv; else delete e.niv; if (nivKnown) nivKnown.ids.add(e.id); r = r2; ch = true; AL.toast('Escalier : il monte ' + (e.niv ? 'de R+' + e.niv : 'du RDC') + ' à R+' + ((e.niv | 0) + 1)); }
+      }
+      if (r && e.hz !== Math.round(r.H)) { escHauteur(e, Math.round(r.H)); ch = true; }
+    });
     return ch;
   }
   /* ---------- Escaliers, rampes et toitures posés : ils se calent tout seuls, comme les portes et fenêtres ---------- */
   /* murs présents à l'étage f */
   function mursEtage(f, lv) {
     const c = nivCtx();
-    return E.board.elements.filter(function (w) { return isPlan(w, AL.PLAN_WALL) && (w.lv | 0) === (lv | 0) && ((w.niv | 0) === f || (c && (w.niv | 0) < f && (w.niv | 0) + c.I.wall(w) >= f)); });
+    return E.board.elements.filter(function (w) { return isPlan(w, AL.PLAN_WALL) && (w.lv | 0) === (lv | 0) && ((w.niv | 0) === f || (c && c.I.spans(w, f))); });
   }
   function murProche(el, max) {
     const cx = el.x + el.w / 2, cy = el.y + el.h / 2; let best = null, bd = max;
@@ -268,7 +285,10 @@
       if (el.h > el.w) { const w = el.w, cx = el.x + el.w / 2, cy = el.y + el.h / 2; el.w = el.h; el.h = w; el.rot = ((el.rot || 0) + 90) % 360; el.x = Math.round(cx - el.w / 2); el.y = Math.round(cy - el.h / 2); }
       const r0 = (el.rot || 0) * Math.PI / 180, up = Math.cos(r0) * A.u.x + Math.sin(r0) * A.u.y >= 0;
       const rot = (((A.deg + (up ? 0 : 180)) % 360) + 360) % 360; el.rot = Math.round(rot * 100) / 100; if (!el.rot) delete el.rot;
-      const lim = Math.max(0, A.half - el.w / 2), al = Math.max(-lim, Math.min(lim, m.al)), off = A.T / 2 + el.h / 2 + 1;
+      const lim = Math.max(0, A.half - el.w / 2), off = A.T / 2 + el.h / 2 + 1; let al = Math.max(-lim, Math.min(lim, m.al));
+      /* porte de l'étage au-dessus dans ce mur, à moins de 6 m : l'arrivée se place devant elle */
+      const up1 = (el.niv | 0) + 1, sg = up ? 1 : -1; let bp = 600;
+      E.board.elements.forEach(function (d) { if (!isPlan(d, PORTES) || (d.lv | 0) !== (el.lv | 0) || (d.niv | 0) !== up1) return; const r = onWallOf(d, m.w, 45); if (!r) return; const q = r.along - sg * (el.w / 2 - Math.max(d.w, d.h) / 2 - 5); if (Math.abs(q - m.al) < bp) { bp = Math.abs(q - m.al); al = q; } });
       el.x = Math.round(A.c.x + A.u.x * al + nx * off - el.w / 2); el.y = Math.round(A.c.y + A.u.y * al + ny * off - el.h / 2);
     } else {
       const ext = (Math.abs(nx) * el.w + Math.abs(ny) * el.h) / 2, off = A.T / 2 + ext + 1, cx = el.x + el.w / 2, cy = el.y + el.h / 2, pp = (cx - A.c.x) * nx + (cy - A.c.y) * ny;
@@ -404,9 +424,10 @@
     if (ROOFS.indexOf(e.ptype) >= 0) return 'on';
     if (!k) return n ? 'hide' : 'on';
     if (n === k) return 'on';
-    if (wall && n < k && n + c.I.wall(e) >= k) return 'on';
+    if (wall && n < k && c.I.spans(e, k)) return 'on';
     if (room && n < k) { const r = c.I.roomOf(e); if (r && n + r.et >= k) return 'on'; }
-    if (STAIRS[e.ptype] && n === k - 1) return 'ghost';
+    /* escalier qui arrive à cet étage : visible et modifiable ici aussi, grisé si un autre escalier repart du même endroit */
+    if (STAIRS[e.ptype] && n === k - 1) return E.board.elements.some(function (o) { return o !== e && isPlan(o) && STAIRS[o.ptype] && (o.niv | 0) === k && Math.abs(o.x + o.w / 2 - e.x - e.w / 2) < 60 && Math.abs(o.y + o.h / 2 - e.y - e.h / 2) < 60; }) ? 'ghost' : 'on';
     if ((wall || room || e.ptype === 'batlog') && n < k) return 'ghost';
     return 'hide';
   }
@@ -417,6 +438,9 @@
     E.sel = new Set(); E.render(); E.renderProps(); lvBar();
   };
   E.onLv = onLv;
+  /* visite : la barre RDC · R+1… suit l'étage du visiteur ; petit plan : éléments présents à l'étage k */
+  E.nivSuivi = function (n) { const c = nivCtx(); if (!c) return; const k = Math.max(0, Math.min(c.max, n | 0)); if (k === c.k) return; if (k) E.board.niv = k; else delete E.board.niv; E.queueRender(); lvBar(); };
+  E.nivVu = function (e, k) { const c = nivCtx(); return !c || nivState(e, { I: c.I, max: c.max, k: k }) === 'on'; };
   function mapEls() { return new Map(E.board.elements.map(function (e) { return [e.id, e]; })); }
   function isFrame(e) { return e.type === 'shape' && e.shape === 'frame'; }
   function inside(e, f) { return e.x >= f.x && e.y >= f.y && e.x + e.w <= f.x + f.w && e.y + e.h <= f.y + f.h; }
@@ -871,9 +895,9 @@
         if (arg === 'walk') {
           /* le départ placé sur le plan passe avant tout ; s'il n'a pas bougé depuis la dernière visite,
              la visite reprend là où on l'a quittée (après un passage en vue 3D ou en plan 2D) */
-          const vs = E.visitStart();
-          if (vs) { const sig = E.visitSig(); if (AL.V3 && AL.V3.reprise && AL.V3.reprise(E.board.id, sig)) AL.view3D('walk'); else AL.view3D('walk', Object.assign({ sig: sig }, vs)); break; }
-          const st = visitFromSel(); if (st) { AL.view3D('walk', st); break; }
+          const vs = E.visitStart(), nc = E.nivClic; E.nivClic = null;   /* étage choisi dans la barre RDC · R+1… : la visite y démarre */
+          if (vs) { const sig = E.visitSig(); if (AL.V3 && AL.V3.reprise && AL.V3.reprise(E.board.id, sig) && (nc == null || AL.V3.nivA() === nc)) AL.view3D('walk'); else AL.view3D('walk', Object.assign({ sig: sig }, vs, nc != null ? { n: nc } : {})); break; }
+          const st = visitFromSel(); if (st) { st.n = nivK(); AL.view3D('walk', st); break; }
           if (!(AL.V3 && AL.V3.on)) { visitPickStart(); break; }
         }
         AL.view3D(arg); break;
@@ -1285,7 +1309,7 @@
       } else h = R.renderEl(el, ctx);
       (el.type === 'link' ? b : a).push(h);
     });
-    if (R.planArchi && E.board.tool === 'plan') a.push(R.planLabels(LV >= 0 ? E.board.elements.filter(onLv) : E.board.elements));
+    if (R.planArchi && E.board.tool === 'plan') a.push(R.planLabels(LV >= 0 || NV ? E.board.elements.filter(onLv) : E.board.elements));
     const list = a.concat(b), kids = content.children;
     let patched = false;
     if (prevBoard === E.board && list.length === prevHTML.length && kids.length === list.length) {
@@ -2950,21 +2974,23 @@
   }
   /* le rond rouge montre toujours le départ, jamais l'endroit où la dernière visite s'est arrêtée */
   function visitShown() { return visitDrag || visitStored(); }
-  E.visitStart = function () { const v = visitStored(); return v ? { x: v.x / 100, z: v.y / 100, yaw: v.yaw } : null; };
-  E.visitSig = function () { const v = visitStored(); return v ? v.x + ',' + v.y + ',' + v.yaw : ''; };
+  E.visitStart = function () { const v = visitStored(); return v ? { x: v.x / 100, z: v.y / 100, yaw: v.yaw, n: Math.max(0, Math.min(9, v.n | 0)) } : null; };
+  E.visitSig = function () { const v = visitStored(); return v ? v.x + ',' + v.y + ',' + v.yaw + ',' + (v.n | 0) : ''; };
+  function nivK() { const c = nivCtx(); return c ? c.k : 0; }
   /* première visite lancée sans départ placé (depuis une pièce ou la vue 3D) : son départ devient le rond rouge */
-  E.visitAdopt = function (w) { if (!visitStored() && w && isFinite(w.x) && isFinite(w.z) && isFinite(w.yaw)) { visitSave({ x: w.x * 100, y: w.z * 100, yaw: w.yaw }); renderOverlay(); } };
+  E.visitAdopt = function (w) { if (!visitStored() && w && isFinite(w.x) && isFinite(w.z) && isFinite(w.yaw)) { visitSave({ x: w.x * 100, y: w.z * 100, yaw: w.yaw, n: w.n | 0 }); renderOverlay(); } };
   function visitSave(v) {
     const o = { x: Math.round(v.x), y: Math.round(v.y), yaw: Math.round(v.yaw * 1000) / 1000 };
+    if (v.n | 0) o.n = Math.max(0, Math.min(9, v.n | 0));   /* étage du départ */
     if (E.readonly) { E.visitLocal = o; return; }
     const w = E.board.visite;
-    if (w && w.x === o.x && w.y === o.y && w.yaw === o.yaw) return;
+    if (w && w.x === o.x && w.y === o.y && w.yaw === o.yaw && (w.n | 0) === (o.n | 0)) return;
     E.board.visite = o; E.changed();
   }
-  function visitPickStart() { E.visitPick = { x: null, y: null, yaw: 0 }; svg.classList.add('pick-visit'); E.markVmode('walk'); renderOverlay(); }
+  function visitPickStart() { E.visitPick = { x: null, y: null, yaw: 0, n: nivK() }; svg.classList.add('pick-visit'); E.markVmode('walk'); renderOverlay(); }
   function visitPickEnd(go) {
     const v = E.visitPick; E.visitPick = null; svg.classList.remove('pick-visit'); renderOverlay();
-    if (go && v && v.x != null) { visitSave(v); AL.view3D('walk', { x: v.x / 100, z: v.y / 100, yaw: v.yaw }); } else E.markVmode('2d');
+    if (go && v && v.x != null) { visitSave(v); AL.view3D('walk', { x: v.x / 100, z: v.y / 100, yaw: v.yaw, n: v.n | 0, sig: E.visitSig() }); } else E.markVmode('2d');
   }
   function visitHandlers() {
     /* rond rouge : déplacer le départ ; bout de la flèche ou bord du champ de vision : tourner le regard */
@@ -2974,7 +3000,7 @@
       const v = visitShown(); if (!v) return;
       e.preventDefault(); e.stopImmediatePropagation();
       const p = wpt(e);
-      visitDrag = { mode: t.getAttribute('data-visit'), x: v.x, y: v.y, yaw: v.yaw, dx: p.x - v.x, dy: p.y - v.y, moved: false };
+      visitDrag = { mode: t.getAttribute('data-visit'), x: v.x, y: v.y, yaw: v.yaw, n: nivK(), n0: v.n | 0, dx: p.x - v.x, dy: p.y - v.y, moved: false };
       try { svg.setPointerCapture(e.pointerId); } catch (err) { /* capture facultative */ }
       svg.classList.add(visitDrag.mode === 'turn' ? 'drag-visit-t' : 'drag-visit');
     }, true);
@@ -2990,7 +3016,8 @@
       const d = visitDrag; if (!d) return;
       e.preventDefault(); e.stopImmediatePropagation();
       visitDrag = null; svg.classList.remove('drag-visit', 'drag-visit-t');
-      if (d.moved) visitSave(d);
+      /* déplacé ou cliqué sur un autre étage : le départ passe à l'étage affiché */
+      if (d.moved || d.n !== d.n0) { visitSave(d); E.nivClic = null; }
       renderOverlay();
     };
     svg.addEventListener('pointerup', visitUp, true);
@@ -3024,9 +3051,11 @@
   function visitOverlay(z) {
     const v = E.visitPick;
     if (v && v.x != null) return visitMark(v.x, v.y, v.yaw, z, true);
-    if (!AL.V3 || AL.V3.on || !E.board || !(AL.TOOLS[E.board.tool] || {}).metric) return '';
+    if ((AL.V3 && AL.V3.on) || !E.board || !(AL.TOOLS[E.board.tool] || {}).metric) return '';
     const s = visitShown();
-    return s ? visitMark(s.x, s.y, s.yaw, z, false) : '';
+    if (!s) return '';
+    const autre = !visitDrag && (s.n | 0) !== nivK();
+    return autre ? visitMark(s.x, s.y, s.yaw, z, false).replace('<g class="ov-visit"', '<g class="ov-visit" opacity="0.35"') : visitMark(s.x, s.y, s.yaw, z, false);
   }
 
   /* ================= Plan : murs, ouvrants, sols ================= */
@@ -3048,7 +3077,7 @@
     if (!gate && !isPlan(el, AL.PLAN_OPEN)) return false;
     let best = null;
     /* étages : la porte ou la fenêtre s'accroche à un mur présent à son étage */
-    const c = nivCtx(), f = el.niv != null ? el.niv | 0 : (c ? c.k : 0), span = function (w) { const n = w.niv | 0; return n === f || (c && AL.PLAN_WALL[w.ptype] && n < f && n + c.I.wall(w) >= f); };
+    const c = nivCtx(), f = el.niv != null ? el.niv | 0 : (c ? c.k : 0), span = function (w) { return (w.niv | 0) === f || (c && AL.PLAN_WALL[w.ptype] && c.I.spans(w, f)); };
     E.board.elements.forEach(function (w) { if (w !== el && (isPlan(w, AL.PLAN_WALL) || (gate && isPlan(w, COUPE))) && (w.lv | 0) === (el.lv | 0) && span(w)) { const r = onWallOf(el, w, 45); if (r && (!best || Math.abs(r.perp) < Math.abs(best.perp))) best = r; } });
     if (!best) return false;
     const A = best.A, lim = Math.max(0, A.half - el.w / 2 + A.T / 2), al = Math.max(-lim, Math.min(lim, best.along));
@@ -3168,7 +3197,7 @@
     if (poser([el])) ch = true;
     if (STAIRS[k] && escalierAjuste(el, AL.planCur(E.board))) ch = true;
     if (STAIRS[k] && escCale(el)) ch = true;
-    if (STAIRS[k] && escDansEtage([el])) ch = true;
+    if (STAIRS[k] && escDansEtage([el])) { escCale(el); ch = true; }
     if (k === 'rampe' && rampeCale(el)) ch = true;
     if (ROOFS.indexOf(k) >= 0 && toitCale(el)) ch = true;
     if (ch) { E.changed(); E.renderProps(); }
@@ -3590,7 +3619,9 @@
         if (el.ptype === 'palette') ex += F.chk('Palette chargée', 'load', el.load !== false);
         else if (d.load) ex += F.chk('Avec chargement', 'load', el.load !== false);
         return F.sec(el.zs ? 'Zone de sol' : d.t || 'Objet', (isW ? '' : F.txt('Nom', 'name', el.name, 'facultatif')) + '<div class="pp-grid">' + g + '</div>' + ex +
-          F.chk('Afficher les cotes', 'showDim', el.showDim !== false) + F.color('Couleur', 'fill', el.fill || (AL.PLAN_STYLE[el.ptype] || AL.PLAN_STYLE.vide)[0])) +
+          F.chk('Afficher les cotes', 'showDim', el.showDim !== false) + (AL.MODELS && AL.MODELS[el.ptype] || el.ptype === 'modele3d'
+            ? F.color('Couleur', 'fill', AL.couleurOk(el.fill) ? el.fill : 'none', true).replace('title="Aucun"', 'title="Couleur d’origine" aria-label="Couleur d’origine"')
+            : F.color('Couleur', 'fill', el.fill || (AL.PLAN_STYLE[el.ptype] || AL.PLAN_STYLE.vide)[0]))) +
           F.sec('Mesures', '<div id="pp-mes">' + kpis(mes) + '</div>');
       }
       case 'vsm-timeline':
@@ -3701,6 +3732,7 @@
       if (k === 'iw' && el.type === 'image') { if (!(v > 0)) return; const r = el.h / el.w, cx = el.x + el.w / 2, cy = el.y + el.h / 2; el.w = Math.round(v * 100); el.h = Math.round(el.w * r); el.x = Math.round(cx - el.w / 2); el.y = Math.round(cy - el.h / 2); return; }
       if (k === 'fs' && v === '' && el.kind === 'plan') { delete el.fs; return; }
       if (k === 'fill' && el.type !== 'shape' && !(el.type === 'widget' && (el.kind === 'vsm-actor' || el.kind === 'plan'))) return;
+      if (k === 'fill' && v === 'none' && el.type === 'widget' && el.kind === 'plan') { delete el.fill; return; }   /* couleur d'origine */
       if (k === 'rot') { if (v === '' || el.type === 'link') return; el.rot = ((Math.round(+v) % 360) + 360) % 360; return; }
       if (k === 'x' || k === 'y' || k === 'w' || k === 'h') { if (v === '' || el.type === 'link') return; el[k] = (k === 'w' || k === 'h') ? Math.max(8, v) : v; if (k === 'w' && el.type === 'icon' && el.ifit && !el.bg) el.h = R.iconFitH(el); return; }
       if (el.type === 'link' && (k === 'color' || k === 'style' || k === 'width')) el.flow = '';

@@ -494,7 +494,8 @@
     };
     if (t === 'modele3d') {
       const hr = /^data:image\/(webp|png|jpe?g);base64,[A-Za-z0-9+/=]+$/.test(el.href || '') ? el.href : '';
-      o += hr ? '<image href="' + hr + '" x="' + r1(x) + '" y="' + r1(y) + '" width="' + r1(w) + '" height="' + r1(h) + '" preserveAspectRatio="none"/>' : rect(x, y, w, h, 4, ' fill="#E5E7EB" stroke="#6B7280" stroke-width="2" stroke-dasharray="10 6"');
+      const hc = hr && el.mid && AL.dessusPeint && AL.couleurOk(el.fill) ? AL.dessusPeint('idb:' + el.mid, hr, el.fill) : hr;
+      o += hr ? '<image href="' + hc + '" x="' + r1(x) + '" y="' + r1(y) + '" width="' + r1(w) + '" height="' + r1(h) + '" preserveAspectRatio="none"/>' : rect(x, y, w, h, 4, ' fill="#E5E7EB" stroke="#6B7280" stroke-width="2" stroke-dasharray="10 6"');
       const lb = nameDims();
       return lb ? o + '<g stroke="#FFFFFF" stroke-width="' + r1(Math.max(2, fs * 0.22)) + '" stroke-linejoin="round" paint-order="stroke">' + lb + '</g>' : o;
     }
@@ -708,7 +709,7 @@
         const n = Math.max(2, Math.round(L / 28));
         for (let i = 1; i < n; i++) o += hor ? ln(x + i * L / n, y, x + i * L / n, y + h, s, 1.4) : ln(x, y + i * L / n, x + w, y + i * L / n, s, 1.4);
         return o + (hor ? ln(x + 10, cy, x + w - 26, cy, '#1F2937', 2.5) + poly([[x + w - 10, cy], [x + w - 30, cy - 10], [x + w - 30, cy + 10]], ' fill="#1F2937"')
-          : ln(cx, y + h - 10, cx, y + 26, '#1F2937', 2.5) + poly([[cx, y + 10], [cx - 10, y + 30], [cx + 10, y + 30]], ' fill="#1F2937"'));
+          : ln(cx, y + 10, cx, y + h - 26, '#1F2937', 2.5) + poly([[cx, y + h - 10], [cx - 10, y + h - 30], [cx + 10, y + h - 30]], ' fill="#1F2937"'));
       }
       case 'quai':
         o += rect(x, y, w, h, 0, ' fill="' + f + '" stroke="' + sF + '" stroke-width="2"');
@@ -1242,6 +1243,16 @@
     return false;
   }
   function covers(pt, P) { return AL.inPoly(pt, P) || nearEdge(pt, P, 40); }
+  AL.surPoly = function (pt, P, tol) { return AL.inPoly(pt, P) || nearEdge(pt, P, tol || 0); };
+  /* tête d'un escalier (dernières marches) : points autour de l'arrivée où chercher un plancher, en cm */
+  AL.escTete = function (e, d) {
+    const a = (e.rot || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), cx = e.x + e.w / 2, cy = e.y + e.h / 2, W = e.w, D = e.h; d = d || 40;
+    let q;
+    if (e.ptype === 'escalier') q = W >= D ? [[W / 2 + d, 0], [W / 2 - 45, -D / 2 - d], [W / 2 - 45, D / 2 + d]] : [[0, D / 2 + d], [-W / 2 - d, D / 2 - 45], [W / 2 + d, D / 2 - 45]];
+    else if (e.ptype === 'escquart') { const sw = Math.min(100, Math.min(W, D) * 0.33), x = W / 2 - sw / 2; q = [[x, -D / 2 - d], [W / 2 + d, -D / 2 + 45], [W / 2 - sw - d, -D / 2 + 45]]; }
+    else { q = []; const r = Math.min(W, D) / 2 + d; for (let i = 0; i < 12; i++) q.push([Math.cos(i * Math.PI / 6) * r, Math.sin(i * Math.PI / 6) * r]); }
+    return q.map(function (p) { return { x: cx + p[0] * c - p[1] * s, y: cy + p[0] * s + p[1] * c }; });
+  };
   /* extrémités de l'axe d'un mur */
   AL.wallEnds = function (w) {
     const L = Math.max(w.w, w.h), S = Math.min(w.w, w.h), a = ((w.rot || 0) + (w.h > w.w ? 90 : 0)) * Math.PI / 180, cx = w.x + w.w / 2, cy = w.y + w.h / 2, hl = (L - S) / 2, ux = Math.cos(a), uy = Math.sin(a);
@@ -1267,11 +1278,32 @@
     rooms.slice().sort(function (a, b) { return a.niv - b.niv; }).forEach(function (r) { if (r.niv) r.base = baseAt(r.el.x + r.el.w / 2, r.el.y + r.el.h / 2, r.lv, r.niv); });
     const wallEt = function (w) { let et = Math.min(AL.ET_MAX, w.et | 0); rooms.forEach(function (r) { if (r.et > et && onRoom(w, r)) et = r.et; }); return et; };
     const wallBase = function (w) { return baseAt(w.x + w.w / 2, w.y + w.h / 2, w.lv, w.niv | 0); };
+    /* hauteur courante du plancher de l'étage f */
+    const nivBase = function (f) { let h = null; rooms.forEach(function (r) { if (r.niv < f && r.niv + r.et >= f) { const v = r.base + (f - r.niv) * r.P; if (h == null || v < h) h = v; } }); return h == null ? f * Pdef : h; };
+    /* mur présent à l'étage f : mur de cet étage, mur qui monte jusqu'à lui, ou grand mur (bâtiment) assez haut pour y recevoir une fenêtre */
+    const spans = function (w, f) { const n = w.niv | 0; return n === f || (n < f && (n + wallEt(w) >= f || wallBase(w) + AL.planZ(w) >= nivBase(f) + 120)); };
+    const sols = els.filter(function (e) { return isP(e) && e.ptype === 'sol' && !e.zs && (e.niv | 0) > 0; }).map(function (e) { return { el: e, n: e.niv | 0, lv: e.lv | 0, poly: AL.planPoly(e) }; });
+    /* plancher de l'étage f au point (à tol cm près), en cm ; null s'il n'y en a pas */
+    const plancher = function (x, y, lv, f, tol) {
+      let h = null; if (!f) return 0;
+      rooms.forEach(function (r) { if (h == null && r.lv === (lv | 0) && r.niv < f && r.niv + r.et >= f && AL.surPoly({ x: x, y: y }, r.poly, tol)) h = r.base + (f - r.niv) * r.P; });
+      sols.forEach(function (q) { if (h == null && q.lv === (lv | 0) && q.n === f && AL.surPoly({ x: x, y: y }, q.poly, tol)) h = baseAt(q.el.x + q.el.w / 2, q.el.y + q.el.h / 2, q.lv, f); });
+      return h;
+    };
+    const roomUp = function (x, y, lv, niv) { niv = niv | 0; let best = null; rooms.forEach(function (r) { if (r.lv === (lv | 0) && r.niv <= niv && r.niv + r.et > niv && AL.inPoly({ x: x, y: y }, r.poly) && (!best || r.et > best.et)) best = r; }); return best; };
+    /* escalier praticable : b = son plancher de départ, H = hauteur jusqu'au plancher de l'étage au-dessus (dans la pièce, ou à côté de lui) */
+    const stair = function (e) {
+      const cx = e.x + e.w / 2, cy = e.y + e.h / 2, f = e.niv | 0, b = baseAt(cx, cy, e.lv, f), r = roomUp(cx, cy, e.lv, f);
+      if (r) return { b: b, H: r.P, n: f, room: r };
+      let h = plancher(cx, cy, e.lv, f + 1, 0);
+      if (h == null) AL.escTete(e, 40).forEach(function (p) { if (h == null) h = plancher(p.x, p.y, e.lv, f + 1, 20); });
+      return h != null && h - b >= 100 && h - b <= 1200 ? { b: b, H: h - b, n: f, room: null } : null;
+    };
     /* mur qui porte une porte ou une fenêtre à son étage */
     const host = function (o) {
       const f = o.niv | 0, cx = o.x + o.w / 2, cy = o.y + o.h / 2; let best = null, bd = 1e9;
       walls.forEach(function (w) {
-        if ((w.lv | 0) !== (o.lv | 0) || (w.niv | 0) > f || (w.niv | 0) + wallEt(w) < f) return;
+        if ((w.lv | 0) !== (o.lv | 0) || !spans(w, f)) return;
         const A = AL.wallEnds(w), dx = A[1].x - A[0].x, dy = A[1].y - A[0].y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, px = cx - A[0].x, py = cy - A[0].y, al = px * ux + py * uy, pp = Math.abs(-px * uy + py * ux);
         if (al < -20 || al > L + 20 || pp > Math.max(30, Math.min(w.w, w.h)) || pp >= bd) return;
         bd = pp; best = w;
@@ -1280,19 +1312,20 @@
     };
     return {
       rooms: rooms, Pdef: Pdef,
-      wall: wallEt, wallBase: wallBase, host: host,
+      wall: wallEt, wallBase: wallBase, host: host, spans: spans, plancher: plancher, stair: stair, sols: sols,
       /* hauteur du plancher d'un élément (son étage), en cm */
       base: function (el) {
         const f = el.niv | 0;
-        if (AL.PLAN_OPEN[el.ptype] && f) { const w = host(el); if (w) return wallBase(w) + (f - (w.niv | 0)) * (AL.planZ(w) + SL); }
+        if (AL.PLAN_OPEN[el.ptype] && f) {
+          const w = host(el);
+          if (w && (w.niv | 0) + wallEt(w) >= f) return wallBase(w) + (f - (w.niv | 0)) * (AL.planZ(w) + SL);
+          /* fenêtre d'un étage posée dans le grand mur du bâtiment : à la hauteur du plancher de cet étage */
+          if (w) { const x = el.x + el.w / 2, y = el.y + el.h / 2, h = plancher(x, y, el.lv, f, 60); return h != null ? h : nivBase(f); }
+        }
         return baseAt(el.x + el.w / 2, el.y + el.h / 2, el.lv, f);
       },
       /* pièce à étages au point, dont l'étage niv a un étage au-dessus (pour un escalier) */
-      roomAt: function (x, y, lv, niv) {
-        niv = niv | 0; let best = null;
-        rooms.forEach(function (r) { if (r.lv === (lv | 0) && r.niv <= niv && r.niv + r.et > niv && AL.inPoly({ x: x, y: y }, r.poly) && (!best || r.et > best.et)) best = r; });
-        return best;
-      },
+      roomAt: roomUp,
       roomOf: function (el) { for (let i = 0; i < rooms.length; i++) if (rooms[i].el === el) return rooms[i]; return null; },
       /* toiture posée sur une pièce ou une maison à étages : relevée au-dessus du dernier étage */
       roofLift: function (el) {
@@ -1302,7 +1335,7 @@
       },
       /* dernier étage du plan (pour le sélecteur RDC, R+1…) */
       maxNiv: function (lv) { let m = 0; rooms.forEach(function (r) { if (r.lv === (lv | 0)) m = Math.max(m, r.niv + r.et); }); els.forEach(function (e) { if (isP(e) && (e.lv | 0) === (lv | 0)) m = Math.max(m, e.niv | 0); }); return Math.min(AL.ET_MAX, m); },
-      sig: JSON.stringify(rooms.map(function (r) { return [r.el.id, r.et, r.P, r.niv, r.el.x, r.el.y, r.el.w, r.el.h, r.el.rot || 0]; }))
+      sig: JSON.stringify(rooms.map(function (r) { return [r.el.id, r.et, r.P, r.niv, r.el.x, r.el.y, r.el.w, r.el.h, r.el.rot || 0]; }).concat(sols.map(function (q) { return [q.el.id, q.n, q.el.x, q.el.y, q.el.w, q.el.h, q.el.rot || 0]; })))
     };
   };
   AL.planLvName = function (board, i) { const L = AL.planLevels(board), q = L && L[i], n = q && String(q.name || '').trim(); return n || (i ? 'Étage ' + i : 'Rez-de-chaussée'); };

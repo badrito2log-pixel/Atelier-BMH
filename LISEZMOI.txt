@@ -558,6 +558,32 @@ Actualité :
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
 
+DÉPART DE LA VISITE À L'ÉTAGE, ESCALIERS JUSQU'AUX ÉTAGES, FENÊTRES D'ÉTAGE VUES DE DEHORS,
+COULEUR DES OBJETS, VÉHICULES ET ENGINS (version 61, sans changement des serveurs)
+- Rond rouge (départ de la visite) : il a maintenant son étage. Choisir R+1 dans la barre, puis
+  glisser le rond (ou cliquer dessus) : il passe à cet étage. Sur les autres étages il est grisé.
+  Il s'affiche dès l'ouverture du plan. La visite démarre à son étage, ou à l'étage que l'on
+  vient de choisir dans la barre.
+- Pendant la visite : les boutons RDC · R+1 · R+2 font changer d'étage, et suivent le visiteur
+  quand il prend l'escalier. Le petit plan montre l'étage du visiteur ; un clic dessus le
+  déplace en restant à cet étage (au rez-de-chaussée s'il n'y a pas de plancher à cet endroit).
+- Escaliers : un clic sur un escalier pendant la visite le monte ou le descend. Au clavier, il
+  suffit d'avancer. Un clic sur un point plus loin contourne les murs et les objets et passe par
+  les portes.
+- Une pièce réglée sur 2 étages ou plus reçoit un escalier par étage, l'un au-dessus de l'autre.
+- Un escalier posé hors de la pièce monte aussi, s'il arrive contre un plancher d'étage : bureau
+  à étage avec une porte à R+1 (l'arrivée se place devant la porte), ou pièce tracée à R+1.
+- Escalier posé alors que le dernier étage est affiché : il part de l'étage du dessous et arrive
+  à celui-ci. À chaque étage, l'escalier qui y arrive est affiché et se modifie.
+- Flèche d'un escalier vertical sur le plan 2D : corrigée, elle montre le même sens que la 3D.
+- Fenêtres et portes d'étage : elles traversent tous les murs superposés, par exemple la cloison
+  du bureau et le mur du bâtiment (ou du bâtiment logistique). On les voit de dehors. Une fenêtre
+  de R+1 peut aussi se poser directement dans le grand mur du bâtiment.
+- Couleur : la case Couleur des propriétés agit maintenant sur tous les objets, en 2D et en 3D :
+  véhicules, chariots, engins, robots, mobilier, stockages, personnages (vêtements), modèles 3D
+  importés. Seule la peinture change : vitres, pneus, visages et chargements restent. La pastille
+  barrée de rouge remet la couleur d'origine.
+
 ÉTAGE AFFICHÉ SUR LE MÊME PLAN, PORTES, FENÊTRES, ESCALIERS, RAMPES ET TOITS QUI SE POSENT
 SEULS, VRAIES PALETTES ET VRAIS CARTONS DANS TOUS LES STOCKAGES (version 60, sans changement des serveurs)
 - Plan 2D / 3D : dès qu'une pièce a des étages (réglage « Étages » de la version 59), une barre

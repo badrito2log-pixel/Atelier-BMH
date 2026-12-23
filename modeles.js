@@ -1478,6 +1478,21 @@
   /* stockages : protections posées d'office (racks à palettes, cantilevers) ou au choix (rayonnages) */
   const STO_PROT = { rack: 1, rack2: 1, rackdyn: 1, drivein: 1, canti1: 1, canti2: 1, rayonnage: 0, rayonmi: 0, etagerebac: 0, picking: 0 };
   AL.STO_PROT = STO_PROT;
+  /* Couleur : pièces repeintes pour les objets dont les matières sont fixes */
+  const REPEINT = { rayonnage: ['#CBD5E1', '#9CA3AF'], convoyeur: ['#94A3B8'], etabli: ['#C89B67'], poste: ['#E5E7EB'], extincteur: ['#DC2626'], ria: ['#DC2626'], sortie: ['#15803D', '#14532D'], douche: ['#16A34A'], barriere: ['#F5B30F'],
+    auvent: ['acier'], lanterneau: ['grisC', 'alu'], rackdyn: ['bleu'], drivein: ['bleu'], grillage: ['acier'], rollcont: ['acier'], touret: ['bois', 'boisF'], pilepal: ['palette'], convbande: ['alu', 'bleu'], bascule: ['acier'], niveleur: ['acier'], voie: ['ballast'],
+    tabsoud: ['anthra'], assemblage: ['#9CA3AF'], controle: ['grisC'], marbre: ['anthra'], emballage: ['boisC'], copieur: ['blanc'], tableaublanc: ['alu'], plante: ['anthra'], fontaine: ['blanc'], lampadaire: ['creme'], cheminee: ['pierre'],
+    baignoire: ['ceram'], douchei: ['ceram'], wc: ['ceram', 'blanc'], arbre: ['plante', 'planteC'], arbuste: ['plante', 'planteC'], haie: ['plante', 'planteC'], rinceoeil: ['jaune'], cone: ['orange'] };
+  function repeint(el, p) {
+    const L = REPEINT[el.ptype]; if (!L || !/^#[0-9a-f]{6}$/i.test(el.fill || '')) return p;
+    const h0 = matOf(L[0])[0].toLowerCase(), l0 = (function (c) { return c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; }), r0 = Math.max(20, l0(rgb(h0)));
+    p.forEach(function (q) {
+      const n = Array.isArray(q[1]) ? q[1][0] : q[1]; if (L.indexOf(n) < 0) return;
+      const m = matOf(q[1]), k = Math.max(0.6, Math.min(1.35, l0(rgb(m[0])) / r0));   /* deux tons du même objet : même écart de clarté */
+      q[1] = [Math.abs(k - 1) < 0.02 ? el.fill : shade(el.fill, k), m[1], m[2], m[3] == null ? null : m[3]];
+    });
+    return p;
+  }
   function optSig(el) { return (el.toit ? 't' : '') + (el.galva ? 'g' : '') + (el.prot === false ? 'n' : el.prot ? 'p' : ''); }
   function opts(T, el, seed) { const f = /^#[0-9a-f]{6}$/i.test(el.fill || '') && el.fill !== T.old ? el.fill : ''; return { rev: REV[el.rev] ? el.rev : T.rev, lev: el.lev || T.lev, bay: el.bay, load: !!T.load && el.load !== false, col: f || T.col || '#94A3B8', rnd: rng(hash(seed)), slots: el.slots && typeof el.slots === 'object' ? el.slots : null, trous: Array.isArray(el.trous) ? el.trous : null, toit: !!el.toit, galva: !!el.galva, prot: el.prot === false ? false : el.prot ? true : !!STO_PROT[el.ptype] }; }
   /* mode : rien pour le plan 2D ; 'r' en 3D (détails) ; 'rs' en 3D sans les palettes chargées, remplacées par le modèle réel */
@@ -1486,7 +1501,7 @@
     const H = AL.planZ(el) / 100, key = [el.ptype, el.w, el.h, H, el.lev || '', el.bay || '', el.load === false ? 0 : 1, el.fill || '', el.rev || '', el.id, el.slots ? JSON.stringify(el.slots) : '', el.trous ? JSON.stringify(el.trous) : '', optSig(el), mode || ''].join('|');
     let p = PCACHE.get(key);
     if (!p) {
-      const b = new Rec(), o = opts(T, el, el.id || el.ptype); o.riche = !!mode; o.sansC = mode === 'rs'; T.f(b, el.w / 100, el.h / 100, H, o); p = b.p;
+      const b = new Rec(), o = opts(T, el, el.id || el.ptype); o.riche = !!mode; o.sansC = mode === 'rs'; T.f(b, el.w / 100, el.h / 100, H, o); p = repeint(el, b.p);
       if (PCACHE.size > 600) PCACHE.clear();
       PCACHE.set(key, p);
     }
@@ -1569,7 +1584,8 @@
     /* toiture d'un rack ou d'un cantilever : contour en tirets, pour voir la structure dessous */
     const roofV = [];
     const list = parts.filter(function (q) { if (!ROOFM.has(q[1])) return true; if (q[1] === TOLE) verts(q, shapeOf(q)).forEach(function (p) { roofV.push([p[0] * 100 + ox, p[2] * 100 + oz]); }); return false; }).map(function (q) {
-      const m = matOf(q[1], col);
+      /* revêtement (bois, béton…) : sa couleur, ou celle choisie */
+      const m = typeof q[1] === 'string' && q[1].slice(0, 3) === 'tx:' && /^#[0-9a-f]{6}$/i.test(el.fill || '') ? [el.fill, 0.85, 0] : matOf(q[1], col);
       if (q[0] === 's') return { top: q[3] + q[6] / 2, svg: function (fill, st) { return '<ellipse cx="' + f1(q[2] * 100 + ox) + '" cy="' + f1(q[4] * 100 + oz) + '" rx="' + f1(q[5] * 50) + '" ry="' + f1(q[7] * 50) + '"' + fill + st + '/>'; }, m: m };
       const sh = shapeOf(q), v = verts(q, sh);
       let top = -1e9; v.forEach(function (p) { if (p[1] > top) top = p[1]; });
@@ -1686,7 +1702,8 @@
       if (!/^[\w-]+\.glb$/.test(d.f || '') || !/^[\w-]+\.webp$/.test(d.iso || '') || !/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(d.top || '')) return;
       const F = MODELS[d.fb] || MODELS.machine;
       const T = MODELS[d.k] = { t: d.t, c: d.c, w: d.w, h: d.h, z: d.z, a: d.a, glb: d.f, fb: d.fb, isoImg: AL.ASSET + d.iso, real: 1, xr: d.xr, fit: d.fit === 'xz' ? 'xz' : '', col: F.col, lev: F.lev, load: F.load, nd: HOUSE[d.c] ? 1 : 0, f: F.f };
-      T.top = function (w, h) { return '<image href="' + d.top + '" x="0" y="0" width="' + w + '" height="' + h + '" preserveAspectRatio="none"/>'; };
+      if (AL.vueDessus) AL.vueDessus(d.f, d.top);
+      T.top = function (w, h, el) { return '<image href="' + (el && el.fill && AL.dessusPeint ? AL.dessusPeint(d.f, d.top, el.fill) : d.top) + '" x="0" y="0" width="' + w + '" height="' + h + '" preserveAspectRatio="none"/>'; };
       PT[d.k] = { t: T.t, c: T.c, w: T.w, h: T.h, z: T.z, a: T.a, model: 1, nd: T.nd, glb: T.glb, real: 1, xr: T.xr };
       PS[d.k] = [T.col || '#CBD5E1', '#334155'];
     });
@@ -1726,17 +1743,18 @@
       const parts = d.multi ? d.multi.map(function (k) { const q = by[k]; return q && okF(q.f) && okI(q.top) && q.w ? { f: q.f, top: q.top, l: q.w, d: q.h } : null; }) : [{ f: d.f, top: d.top, l: 1, d: 1 }];
       if (parts.some(function (p) { return !p || !okF(p.f) || !okI(p.top); })) return;
       const pa = d.fit === 'xz' || d.fit === 'u' ? 'xMidYMid meet' : 'none', Lt = parts.reduce(function (a, p) { return a + p.l; }, 0), Dm = Math.max.apply(null, parts.map(function (p) { return p.d; }));
-      const body = function (w, h) {
+      if (AL.vueDessus) parts.forEach(function (p) { AL.vueDessus(p.f, p.top); });
+      const body = function (w, h, col) {
         let x = 0;
-        return parts.map(function (p) { const pw = w * p.l / Lt, ph = h * p.d / Dm, o = '<image href="' + p.top + '" x="' + r1(x) + '" y="' + r1((h - ph) / 2) + '" width="' + r1(pw) + '" height="' + r1(ph) + '" preserveAspectRatio="' + pa + '"/>'; x += pw; return o; }).join('');
+        return parts.map(function (p) { const pw = w * p.l / Lt, ph = h * p.d / Dm, o = '<image href="' + (col && AL.dessusPeint ? AL.dessusPeint(p.f, p.top, col) : p.top) + '" x="' + r1(x) + '" y="' + r1((h - ph) / 2) + '" width="' + r1(pw) + '" height="' + r1(ph) + '" preserveAspectRatio="' + pa + '"/>'; x += pw; return o; }).join('');
       };
       T.glb = parts[0].f; T.multi = d.multi ? parts.map(function (p) { return p.f; }) : null; T.ax = 1; T.fit = d.fit || ''; T.charge = d.charge ? 1 : 0;
       if (/^[\w-]+\.webp$/.test(d.iso || '')) T.isoImg = AL.ASSET + d.iso;
       if (d.w > 0 && d.h > 0 && d.z > 0) { T.w = d.w; T.h = d.h; T.z = d.z; }
       T.top = function (w, h, el) {
         if (T.charge && el && el.load === false) return null;
-        if (h > w) return '<g transform="translate(' + w + ' 0) rotate(90)">' + body(h, w) + '</g>';
-        return body(w, h);
+        if (h > w) return '<g transform="translate(' + w + ' 0) rotate(90)">' + body(h, w, el && el.fill) + '</g>';
+        return body(w, h, el && el.fill);
       };
       if (d.hide) T.hide = 1;
       const P = PT[d.k];
