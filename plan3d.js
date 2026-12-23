@@ -17,7 +17,7 @@
   /* Rendu maquette (plan au style architecte) : murs blancs à arase sombre, socle clair, fond de studio */
   const CUT_H = 1.2;
   function cam() { return op.iso && V.mode !== 'walk' ? ortho : camera; }
-  let solids = [], planchers = [], escaliers = [], ET = null, bnd = { x0: 0, z0: 0, x1: 10, z1: 10 };
+  let solids = [], planchers = [], escaliers = [], planchersNiv = [], ET = null, bnd = { x0: 0, z0: 0, x1: 10, z1: 10 };
 
   /* ---------- Matières et formes partagées ---------- */
   const BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 22), SPH = new THREE.SphereGeometry(0.5, 22, 16);
@@ -164,21 +164,18 @@
     return el.ptype === 'mur' ? '#ECE8E1' : '#F4F5F7';
   }
   /* un mur, découpé aux portes et fenêtres posées dessus */
-  /* fenêtres répétées à chaque étage d'une pièce à étages (les portes restent au rez-de-chaussée) */
-  const ET_REP = { fenetre: 1, baie: 1 };
+  /* mur d'une pièce à étages : il monte d'autant d'étages ; chaque porte ou fenêtre l'ouvre à son étage */
   function wallG(el, opens, sol) {
-    const A = axisOf(el), H1 = AL.planZ(el) / 100, ne = ET ? ET.wall(el) : 0, Ht = H1 + ne * (H1 + AL.LV_SLAB / 100);
+    const A = axisOf(el), H1 = AL.planZ(el) / 100, ne = ET ? ET.wall(el) : 0, Ht = H1 + ne * (H1 + AL.LV_SLAB / 100), wb = ET ? ET.wallBase(el) / 100 : 0, wn = el.niv | 0;
     const H = op.cut ? Math.min(CUT_H, Ht) : Ht, b = new Bd(), glass = el.ptype === 'vitree';
     const cut = [];
     opens.forEach(function (o) {
       const dx = (o.x + o.w / 2) / 100 - A.cx, dz = (o.y + o.h / 2) / 100 - A.cz, al = dx * A.ux + dz * A.uz, pp = -dx * A.uz + dz * A.ux;
       const oa = ((o.rot || 0) + (o.h > o.w ? 90 : 0)) * D2R, par = Math.abs(Math.sin(oa - A.a)) < 0.26;
       if (!par || Math.abs(pp) > Math.max(0.3, A.T) || Math.abs(al) > A.L / 2 + 0.1) return;
-      const half = Math.max(o.w, o.h) / 200, y0 = AL.planA(o) / 100, y1 = o.ptype === 'portailcoul' ? H : y0 + AL.planZ(o) / 100;   /* portail : mur ouvert sur toute sa hauteur */
-      for (let f = 0; f <= (ET_REP[o.ptype] ? ne : 0); f++) {
-        const dy = f * (H1 + AL.LV_SLAB / 100);
-        if (y0 + dy < H) cut.push([Math.max(-A.L / 2, al - half), Math.min(A.L / 2, al + half), y0 + dy, Math.min(H, y1 + dy)]);
-      }
+      const on = (o.niv | 0) - wn; if (on < 0 || on > ne) return;
+      const dy = on * (H1 + AL.LV_SLAB / 100), half = Math.max(o.w, o.h) / 200, y0 = AL.planA(o) / 100 + dy, y1 = o.ptype === 'portailcoul' ? H : y0 + AL.planZ(o) / 100;   /* portail : mur ouvert sur toute sa hauteur */
+      if (y0 < H) cut.push([Math.max(-A.L / 2, al - half), Math.min(A.L / 2, al + half), y0, Math.min(H, y1)]);
     });
     cut.sort(function (p, q) { return p[0] - q[0]; });
     const rv = AL.REV && AL.REV[el.rev] ? el.rev : (el.ptype === 'mur' && H1 >= 4 ? 'bardage' : 'enduit');
@@ -194,7 +191,7 @@
         b.box((u0 + u1) / 2, y0, 0, u1 - u0, y1 - y0, A.T, m);
         if (y1 >= H - 0.001 && (el.ptype === 'mur' || op.maq || op.cut)) b.box((u0 + u1) / 2, H, 0, u1 - u0, op.maq || op.cut ? 0.02 : 0.025, A.T + 0.004, cap);
       }
-      if (sol) solids.push({ wall: true, cx: A.cx + A.ux * (u0 + u1) / 2, cz: A.cz + A.uz * (u0 + u1) / 2, a: A.a, hw: (u1 - u0) / 2, hd: A.T / 2 + 0.02, y0: y0, y1: y1 });
+      if (sol) solids.push({ wall: true, cx: A.cx + A.ux * (u0 + u1) / 2, cz: A.cz + A.uz * (u0 + u1) / 2, a: A.a, hw: (u1 - u0) / 2, hd: A.T / 2 + 0.02, y0: y0 + wb, y1: y1 + wb });
     };
     /* bandes verticales entre les bords des ouvertures ; dans chaque bande, le mur remplit la hauteur hors des ouvertures */
     const us = [-A.L / 2, A.L / 2];
@@ -207,7 +204,7 @@
       gaps.forEach(function (c) { if (c[2] > y) piece(u0, u1, y, c[2]); y = Math.max(y, c[3]); });
       piece(u0, u1, y, H);
     }
-    const g = bake(b); g.position.set(A.cx, lvY(el), A.cz); g.rotation.y = -A.a; g.userData.wall = true; g.userData.id = el.id; g.userData.pick = true;
+    const g = bake(b); g.position.set(A.cx, lvY(el) + wb, A.cz); g.rotation.y = -A.a; g.userData.wall = true; g.userData.id = el.id; g.userData.pick = true;
     return g;
   }
   function buildWalls() {
@@ -700,28 +697,35 @@
       if (selId === el.id) selShow();
     });
   }
-  /* Racks : les palettes chargées des emplacements sont la même palette réelle que celle posée au sol (une seule géométrie, répétée) */
-  const RKPAL = 'r-palette-rk.glb', _rkM = new THREE.Matrix4(), _rkS = new THREE.Matrix4(), _rkT = new THREE.Matrix4(), _rkR = new THREE.Matrix4();
-  function rackPal(g, el) {
-    const lay = AL.rackPallets ? AL.rackPallets(el) : null, pals = lay ? lay.list.filter(function (p) { return p.st === 'c'; }) : [];
-    if (!pals.length) return;
-    glbGet(RKPAL).then(function (src) {
-      if (!src || g.userData.gone) return;
-      let mesh = null; src.updateMatrixWorld(true); src.traverse(function (o) { if (o.isMesh && !mesh) mesh = o; });
-      if (!mesh) return;
-      const box = new THREE.Box3().setFromObject(src), sz = box.getSize(new THREE.Vector3()), lg = sz.x >= sz.z;
-      const base = new THREE.Matrix4().makeTranslation(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2).multiply(mesh.matrixWorld);
-      const im = new THREE.InstancedMesh(mesh.geometry, mesh.material, pals.length);
-      /* la longueur de la palette va dans la profondeur du rack */
-      _rkR.makeRotationY(lg ? Math.PI / 2 : 0);
-      pals.forEach(function (p, i) {
-        _rkS.makeScale((lg ? p.d : p.w) / Math.max(1e-3, sz.x), p.h / Math.max(1e-3, sz.y), (lg ? p.w : p.d) / Math.max(1e-3, sz.z));
-        _rkT.makeTranslation(p.x, p.y, p.z || 0);
-        _rkM.copy(_rkT).multiply(_rkR).multiply(_rkS).multiply(base); im.setMatrixAt(i, _rkM);
+  /* Stockages : palettes chargées et cartons posés avec les vrais modèles 3D (la palette posée au sol, le carton du catalogue),
+     une seule géométrie répétée par modèle */
+  const _rkM = new THREE.Matrix4(), _rkS = new THREE.Matrix4(), _rkT = new THREE.Matrix4(), _rkR = new THREE.Matrix4(), _rkY = new THREE.Matrix4(), _rkX = new THREE.Matrix4();
+  function stoGlb(g, el) {
+    const list = AL.stoInst ? AL.stoInst(el) : []; if (!list.length) return;
+    const files = {}; list.forEach(function (p) { (files[p.f] = files[p.f] || []).push(p); });
+    const ks = Object.keys(files);
+    Promise.all(ks.map(function (k) { return glbGet(k); })).then(function (srcs) {
+      if (g.userData.gone || srcs.some(function (x) { return !x; })) return;
+      const hold = new THREE.Group();
+      srcs.forEach(function (src, i) {
+        const ps = files[ks[i]]; src.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(src), sz = box.getSize(new THREE.Vector3()), lg = sz.x >= sz.z;
+        const ctr = new THREE.Matrix4().makeTranslation(-(box.min.x + box.max.x) / 2, -box.min.y, -(box.min.z + box.max.z) / 2);
+        src.traverse(function (m) {
+          if (!m.isMesh) return;
+          const base = ctr.clone().multiply(m.matrixWorld), im = new THREE.InstancedMesh(m.geometry, m.material, ps.length);
+          ps.forEach(function (p, j) {
+            /* le grand côté du modèle suit le grand côté de l'emplacement */
+            const pl = Math.max(p.w, p.d), pc = Math.min(p.w, p.d), alongZ = p.d >= p.w;
+            _rkR.makeRotationY((lg ? alongZ : !alongZ) ? Math.PI / 2 : 0);
+            _rkS.makeScale((lg ? pl : pc) / Math.max(1e-3, sz.x), p.h / Math.max(1e-3, sz.y), (lg ? pc : pl) / Math.max(1e-3, sz.z));
+            _rkT.makeTranslation(p.x, p.y, p.z); _rkY.makeRotationY(p.yaw || 0); _rkX.makeRotationX(p.tilt || 0);
+            _rkM.copy(_rkT).multiply(_rkY).multiply(_rkX).multiply(_rkR).multiply(_rkS).multiply(base); im.setMatrixAt(j, _rkM);
+          });
+          im.castShadow = true; im.receiveShadow = true; im.userData.rkpal = 1; im.computeBoundingSphere(); hold.add(im);
+        });
       });
-      im.castShadow = true; im.receiveShadow = true; im.userData.rkpal = 1; im.computeBoundingSphere();
-      const hold = new THREE.Group(); if (lay.turn) hold.rotation.y = -Math.PI / 2; hold.add(im);
-      const body = bake(modelBuild(el, AL.MODELS[el.ptype] || AL.MODELS.rack, 'rs'));
+      const body = bake(modelBuild(el, AL.MODELS[el.ptype], 'rs'));
       const old = g.children.filter(function (c) { return !c.isSprite; }), tmp = new THREE.Group();
       old.forEach(function (c) { g.remove(c); tmp.add(c); }); freeGroup(tmp);
       g.add(body); g.add(hold); dirty = true;
@@ -751,11 +755,11 @@
   }
   /* planchers des étages d'une pièce : sol et dalle à chaque niveau, ouverts au-dessus de ses escaliers */
   const ROOFK = { toit: 1, toit4: 1, toit1: 1, toitplat: 1, toitshed: 1 };
-  function etHoles(el) {
+  function etHoles(el, niv) {
     if (el.rot) return [];
     const W = el.w / 100, D = el.h / 100, cx = (el.x + el.w / 2) / 100, cz = (el.y + el.h / 2) / 100, poly = AL.planPoly(el), out = [];
     (E.board.elements || []).forEach(function (s) {
-      if (s.type !== 'widget' || s.kind !== 'plan' || !STAIR[s.ptype] || (s.lv | 0) !== (el.lv | 0) || !AL.inPoly({ x: s.x + s.w / 2, y: s.y + s.h / 2 }, poly)) return;
+      if (s.type !== 'widget' || s.kind !== 'plan' || !STAIR[s.ptype] || (s.lv | 0) !== (el.lv | 0) || (s.niv | 0) !== niv || !AL.inPoly({ x: s.x + s.w / 2, y: s.y + s.h / 2 }, poly)) return;
       const a = (s.rot || 0) * D2R, c = Math.cos(a), sn = Math.sin(a), hx = s.w / 200, hz = s.h / 200, sx = (s.x + s.w / 2) / 100, sz = (s.y + s.h / 2) / 100;
       const pts = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]].map(function (q) { return [sx + q[0] * c - q[1] * sn - cx, sz + q[0] * sn + q[1] * c - cz]; });
       if (!pts.every(function (q) { return Math.abs(q[0]) < W / 2 - 0.01 && Math.abs(q[1]) < D / 2 - 0.01; })) return;
@@ -764,11 +768,11 @@
     return out;
   }
   function etFloors(g, el, r) {
-    const W = el.w / 100, D = el.h / 100, t = AL.LV_SLAB / 100, fm = g.children[0] && g.children[0].material, sh = new THREE.Shape((el.pts || [[0, 0], [1, 0], [1, 1], [0, 1]]).map(function (q) { return new THREE.Vector2(q[0] * W - W / 2, -(q[1] * D - D / 2)); }));
-    sh.holes = etHoles(el);
+    const W = el.w / 100, D = el.h / 100, t = AL.LV_SLAB / 100, fm = g.children[0] && g.children[0].material;
     const sm = WEB ? mat('#E4E1DB', { r: 0.9, tx: 'banche' }) : mat('#D9D6D0', { r: 0.9 });
     for (let i = 1; i <= r.et; i++) {
-      const y = i * r.P / 100;
+      const y = i * r.P / 100, sh = new THREE.Shape((el.pts || [[0, 0], [1, 0], [1, 1], [0, 1]]).map(function (q) { return new THREE.Vector2(q[0] * W - W / 2, -(q[1] * D - D / 2)); }));
+      sh.holes = etHoles(el, r.niv + i - 1);
       if (fm) { const ge = new THREE.ShapeGeometry(sh); ge.rotateX(-Math.PI / 2); const me = new THREE.Mesh(ge, fm); me.position.y = y + 0.006; me.receiveShadow = true; me.userData.ownGeo = true; g.add(me); }
       const gs = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }); gs.rotateX(-Math.PI / 2);
       const ms = new THREE.Mesh(gs, sm); ms.position.y = y - t + 0.004; ms.castShadow = true; ms.receiveShadow = true; ms.userData.ownGeo = true; g.add(ms);
@@ -783,7 +787,8 @@
     return me;
   }
   /* pièce à étages sous un toit ou un escalier */
-  function etRoom(el) { return ET && (ROOFK[el.ptype] || STAIR[el.ptype]) ? ET.roomAt(el.x + el.w / 2, el.y + el.h / 2, el.lv) : null; }
+  function etRoom(el) { return ET && STAIR[el.ptype] ? ET.roomAt(el.x + el.w / 2, el.y + el.h / 2, el.lv, el.niv) : null; }
+  function etBase(el) { return ET ? ET.base(el) / 100 : 0; }
   function buildObj(el) {
     let g;
     const er = etRoom(el);
@@ -791,17 +796,19 @@
     else if (el.ptype === 'batlog') g = batlogObj(el);
     else {
       /* escalier d'une pièce à étages : une volée par étage, chacune de la hauteur d'un étage */
-      g = bake(build(er && STAIR[el.ptype] ? Object.assign({}, el, { hz: er.P }) : el));
-      if (er && STAIR[el.ptype] && er.et > 1) { const kids = g.children.slice(); for (let i = 1; i < er.et; i++) kids.forEach(function (c) { const k = c.clone(); k.position.y += i * er.P / 100; g.add(k); }); }
+      g = bake(build(er ? Object.assign({}, el, { hz: er.P }) : el));
       const MG = AL.MODELS && AL.MODELS[el.ptype];
       if (MG && MG.glb && WEB && !(MG.charge && el.load === false)) glbInto(g, el, MG);
-      else if ((el.ptype === 'rack' || el.ptype === 'rack2') && WEB && !LITE) rackPal(g, el);
+      else if (AL.STO_GLB && AL.STO_GLB[el.ptype] && WEB && !LITE) stoGlb(g, el);
       else if (el.ptype === 'modele3d' && el.mid && /^[\w-]{1,64}$/.test(el.mid)) glbInto(g, el, { glb: 'idb:' + el.mid });
       const nm = el.name, H = AL.planZ(el) / 100 + AL.planA(el) / 100;
       if (nm && op.labels && !AL.PLAN_OPEN[el.ptype] && !AL.PLAN_WALL[el.ptype]) { const s = sprite(nm, H + 0.45 - AL.planA(el) / 100, 0.32); g.add(s); }
     }
-    g.position.set((el.x + el.w / 2) / 100, (AL.PLAN_FLOOR[el.ptype] ? 0 : AL.planA(el) / 100) + lvY(el) + (er && ROOFK[el.ptype] ? er.et * er.P / 100 : 0), (el.y + el.h / 2) / 100);
+    const eb = etBase(el);
+    g.position.set((el.x + el.w / 2) / 100, (AL.PLAN_FLOOR[el.ptype] ? (eb ? 0.008 : 0) : AL.planA(el) / 100) + lvY(el) + eb + (ET && ROOFK[el.ptype] ? ET.roofLift(el) / 100 : 0), (el.y + el.h / 2) / 100);
     if (el.ptype === 'sol' && lvY(el) > 0) g.add(slabOf(el));
+    /* pièce tracée à un étage hors d'une pièce à étages (mezzanine) : sa propre dalle */
+    if (el.ptype === 'sol' && eb && ET && !ET.roomAt(el.x + el.w / 2, el.y + el.h / 2, el.lv, (el.niv | 0) - 1)) g.add(slabOf(el));
     if (el.ptype === 'sol' && ET) { const r = ET.roomOf(el); if (r) etFloors(g, el, r); }
     g.rotation.y = -(el.rot || 0) * D2R;
     const pt = PT[el.ptype] || {};
@@ -912,7 +919,7 @@
       if (AL.PLAN_WALL[t] || AL.PLAN_OPEN[t] || t === 'portailcoul') ws += JSON.stringify(el) + '|';
       if (AL.PLAN_WALL[t] || (PT[t] || {}).c === 'ann') return;
       seen.add(el.id);
-      const sg = JSON.stringify(el) + (op.labels ? 'L' : '') + '@' + lvY(el) + (el.ptype === 'sol' && (el.lv | 0) > 0 ? '|' + (stSig[(el.lv | 0) - 1] || '') : '') + (t === 'sol' || ROOFK[t] || STAIR[t] ? etg : '');
+      const sg = JSON.stringify(el) + (op.labels ? 'L' : '') + '@' + lvY(el) + (el.ptype === 'sol' && (el.lv | 0) > 0 ? '|' + (stSig[(el.lv | 0) - 1] || '') : '') + (t === 'sol' || ROOFK[t] || STAIR[t] || (el.niv | 0) > 0 ? etg : '');
       const o = objs.get(el.id);
       if (o && o.sig === sg) return;
       if (o) { world.remove(o.g); freeGroup(o.g); }
@@ -937,16 +944,18 @@
       const p = el.pts || [[0, 0], [1, 0], [1, 1], [0, 1]], a = (el.rot || 0) * D2R, c = Math.cos(a), s = Math.sin(a), cx = (el.x + el.w / 2) / 100, cz = (el.y + el.h / 2) / 100;
       planchers.push(p.map(function (q) { const dx = (q[0] - 0.5) * el.w / 100, dz = (q[1] - 0.5) * el.h / 100; return [cx + dx * c - dz * s, cz + dx * s + dz * c]; }));
     });
-    escaliers = [];
+    escaliers = []; planchersNiv = [];
     els.forEach(function (el) {
       if (el.type !== 'widget' || el.kind !== 'plan') return;
       if (!lvCur(el)) return;
       /* escalier d'une pièce à étages : praticable en visite ; ailleurs il reste un obstacle, comme avant */
-      if (STAIR[el.ptype]) { const r = etRoom(el); if (r) { escaliers.push({ el: el, room: r, n: r.et, H: r.P / 100 }); return; } }
+      if (STAIR[el.ptype]) { const r = etRoom(el); if (r) { escaliers.push({ el: el, room: r, b: etBase(el), H: r.P / 100 }); return; } }
+      if (el.ptype === 'sol' && (el.niv | 0) > 0 && ET) planchersNiv.push({ poly: AL.planPoly(el), h: etBase(el) });
       if (el.ptype === 'batlog') { solids = solids.concat(batlogSolids(el)); return; }
       const c = (PT[el.ptype] || {}).c;
       if (!PICK[c] || (PT[el.ptype] || {}).flat || el.ptype === 'personne' || el.ptype === 'personne2' || el.ptype === 'visiteur' || el.ptype === 'sortie' || el.ptype === 'ria' || AL.planZ(el) < 30 || AL.planA(el) > 160) return;
-      solids.push({ cx: (el.x + el.w / 2) / 100, cz: (el.y + el.h / 2) / 100, a: (el.rot || 0) * D2R, hw: el.w / 200, hd: el.h / 200, y0: AL.planA(el) / 100, y1: (AL.planA(el) + AL.planZ(el)) / 100 });
+      const eb = etBase(el);
+      solids.push({ cx: (el.x + el.w / 2) / 100, cz: (el.y + el.h / 2) / 100, a: (el.rot || 0) * D2R, hw: el.w / 200, hd: el.h / 200, y0: eb + AL.planA(el) / 100, y1: eb + (AL.planA(el) + AL.planZ(el)) / 100 });
     });
     selShow();
     dirty = true;
@@ -1144,18 +1153,19 @@
   }
   function hauteurA(x, z, y) {
     if (!ET && !escaliers.length) return 0;
-    const c = [], sous = new Set();
-    let surEsc = false;
+    const c = [], hors = [];
     escaliers.forEach(function (st) {
       const ts = escalierT(st, x, z); if (!ts) return;
-      surEsc = true; if (st.room) sous.add(st.room);
-      ts.forEach(function (t) { for (let f = 0; f < st.n; f++) c.push(f * st.H + t * st.H); });
+      hors.push(st.b, st.b + st.H);   /* ni le sol au pied de l'escalier, ni le plancher au-dessus (trémie) : on est sur les marches */
+      ts.forEach(function (t) { c.push(st.b + t * st.H); });
     });
-    if (!surEsc) c.push(0);
-    if (ET) ET.rooms.forEach(function (r) {
-      if (sous.has(r) || r.lv !== AL.planCur(E.board) || !AL.inPoly({ x: x * 100, y: z * 100 }, r.poly)) return;
-      for (let i = 1; i <= r.et; i++) c.push(i * r.P / 100);
-    });
+    const sol = function (h) { if (!hors.some(function (v) { return Math.abs(v - h) < 0.05; })) c.push(h); };
+    sol(0);
+    if (ET) {
+      const cur = AL.planCur(E.board), pt = { x: x * 100, y: z * 100 };
+      ET.rooms.forEach(function (r) { if (r.lv !== cur || !AL.inPoly(pt, r.poly)) return; for (let i = 1; i <= r.et; i++) sol((r.base + i * r.P) / 100); });
+      planchersNiv.forEach(function (p) { if (AL.inPoly(pt, p.poly)) sol(p.h); });
+    }
     let best = null;
     c.forEach(function (h) { if (Math.abs(h - y) <= PAS && (best == null || Math.abs(h - y) < Math.abs(best - y))) best = h; });
     return best;

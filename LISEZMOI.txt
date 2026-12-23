@@ -558,6 +558,33 @@ Actualité :
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
 
+ÉTAGE AFFICHÉ SUR LE MÊME PLAN, PORTES, FENÊTRES, ESCALIERS, RAMPES ET TOITS QUI SE POSENT
+SEULS, VRAIES PALETTES ET VRAIS CARTONS DANS TOUS LES STOCKAGES (version 60, sans changement des serveurs)
+- Plan 2D / 3D : dès qu'une pièce a des étages (réglage « Étages » de la version 59), une barre
+  RDC · R+1 · R+2… apparaît en haut à gauche. Elle choisit l'étage affiché, toujours sur le
+  même plan : les murs et pièces de cet étage sont nets, ceux du dessous sont grisés pour
+  servir de repère, le reste est caché. Les toits restent toujours affichés.
+- Tout ce qu'on ajoute (porte, fenêtre, escalier, rampe, meuble, objet, pièce, mur) se pose
+  sur l'étage affiché. On peut tracer une pièce directement à R+1 (une mezzanine, un bureau à
+  l'étage) : elle reçoit son propre plancher en 3D.
+- Portes et fenêtres : elles se calent sur le mur le plus proche de l'étage affiché.
+- Escaliers : posés, ils se calent d'eux-mêmes le long du mur le plus proche, dans la pièce, et
+  montent de l'étage affiché à l'étage suivant (hauteur d'un étage). À R+1, l'escalier du
+  rez-de-chaussée reste visible en grisé pour placer l'arrivée.
+- Rampes : posées près d'une porte, elles se placent devant elle, centrées, du côté du mur où
+  on les pose, le haut contre le mur.
+- Toits : posés dans une pièce ou une maison, ils prennent d'eux-mêmes la forme des murs qui se
+  touchent et ont le même nombre d'étages, et se placent au-dessus du dernier étage. Une maison
+  avec une partie à étage et une partie de plain-pied reçoit ainsi deux toits, un par partie.
+  Le bouton Toiture de la barre, sans rien de sélectionné, couvre la maison au centre de l'écran.
+- En 3D : chaque étage a ses propres fenêtres et portes (elles ne sont plus recopiées d'un
+  étage à l'autre) ; un plancher par étage, ouvert seulement au-dessus de l'escalier de cet
+  étage. En visite, on monte par l'escalier et on marche à l'étage.
+- Stockages : les vraies palettes chargées en 3D (celles des racks à palettes) sont maintenant
+  aussi dans le rack dynamique et le rack par accumulation ; les vrais cartons
+  dans le rayonnage mi-lourd et le rack de picking. Les palettes et cartons dessinés
+  auparavant ne servent plus qu'en vue allégée.
+
 ÉTAGES RÉGLÉS SUR LA PIÈCE, ESCALIERS PRATICABLES, EMPLACEMENTS DE TOUS LES STOCKAGES,
 SÉLECTION TOURNÉE ET AGRANDIE ENSEMBLE (version 59, sans changement des serveurs)
 - Étages (remplace la barre RDC / R+1 et la fenêtre « Ajouter un étage » de la version 58) :

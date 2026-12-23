@@ -186,7 +186,12 @@
   }
   AL.safeEls = function (els) {
     return (Array.isArray(els) ? els : []).filter(function (e) { return e && typeof e === 'object' && TYPES[e.type]; })
-      .map(function (e) { const o = clean(e, '', false, 0); if (!/^[\w-]{1,64}$/.test(o.id || '')) o.id = S.uid(); return o; });
+      .map(function (e) {
+        const o = clean(e, '', false, 0); if (!/^[\w-]{1,64}$/.test(o.id || '')) o.id = S.uid();
+        /* étage d'un élément et nombre d'étages d'une pièce : entiers de 0 à 9 */
+        ['niv', 'et'].forEach(function (k) { if (k in o) { const n = Math.max(0, Math.min(9, Number(o[k]) | 0)); if (n) o[k] = n; else delete o[k]; } });
+        return o;
+      });
   };
   AL.safeBoard = function (b) {
     if (!b || typeof b !== 'object' || !/^[\w-]{1,64}$/.test(String(b.id || ''))) return null;

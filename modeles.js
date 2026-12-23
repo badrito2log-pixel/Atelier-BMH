@@ -106,6 +106,13 @@
     const T = b.T, c = Math.cos(T[3]), s = Math.sin(T[3]);
     b.sl.push({ k: key, st: st, x: T[0] + x * c + z * s, y: T[1] + y, z: T[2] - x * s + z * c });
   }
+  /* charges dessinées en 3D avec les vrais modèles (palette chargée, carton) : notées ici, posées par la vue 3D */
+  const PAL_GLB = 'r-palette-rk.glb', CARTON_GLB = 'ph-carton.glb';
+  function instRec(b, f, x, y, z, w, d, h, tilt) {
+    if (!b || !b.gl) return;
+    const T = b.T, c = Math.cos(T[3]), s = Math.sin(T[3]);
+    b.gl.push({ f: f, x: T[0] + x * c + z * s, y: T[1] + y, z: T[2] - x * s + z * c, yaw: T[3], w: w, d: d, h: h, tilt: tilt || 0 });
+  }
   function slotSt(b, o, key, def, x, y, z) {
     const st = o.slots ? (SLOT_OK[o.slots[key]] ? o.slots[key] : 'c') : def;
     slotRec(b, key, st, x, y, z);
@@ -397,6 +404,7 @@
             const zc = D / 2 - 0.7 - p * 1.25, yy = y + 0.03 + (D / 2 - zc) * 0.09 / D;
             const st = slotSt(b, o, 's' + k + '_' + (i * nl + l) + '_' + p, p === np - 1 && o.rnd() < 0.4 ? '0' : 'c', xl, yy + 0.5, zc);
             if (st === '0') continue;
+            if (st === 'c' && o.sansC) { instRec(b, PAL_GLB, xl, yy, zc, 0.8, 1.2, ph - 0.006); continue; }
             pallet(b, xl, yy, zc, 0.8, 1.2); if (st !== 'v') goods(b, xl, yy + 0.144, zc, 0.78, 1.15, ph - 0.15);
           }
         }
@@ -422,6 +430,7 @@
         for (let p = 0; p < np; p++) {
           const zc = -D / 2 + 0.6 + p * 1.05, st = slotSt(b, o, 's' + k + '_' + i + '_' + p, p < n ? 'c' : '0', xc, y + 0.6, zc);
           if (st === '0') continue;
+          if (st === 'c' && o.sansC) { instRec(b, PAL_GLB, xc, y, zc, 1.2, 1.0, ph - 0.006); continue; }
           pallet(b, xc, y, zc, 1.2, 1.0); if (st !== 'v') goods(b, xc, y + 0.144, zc, 1.15, 0.98, ph - 0.15);
         }
       }
@@ -466,7 +475,7 @@
       const gap = ys[i + 1] - y - 0.08, n = Math.max(1, Math.floor((W - 0.12) / 0.45)), cw = (W - 0.12) / n;
       for (let j = 0; j < n; j++) {
         const h = Math.min(gap, 0.2 + o.rnd() * 0.3), x = -W / 2 + 0.06 + cw * (j + 0.5), st = slotSt(b, o, 's' + i + '_' + j + '_0', o.rnd() > 0.15 ? 'c' : '0', x, y + 0.1, 0);
-        if (st !== '0') b.box(x, y + 0.025, 0.02, cw - 0.02, h, D - 0.12, 'carton');
+        if (st !== '0') { if (o.sansC) instRec(b, CARTON_GLB, x, y + 0.025, 0.02, cw - 0.02, D - 0.12, h); else b.box(x, y + 0.025, 0.02, cw - 0.02, h, D - 0.12, 'carton'); }
       }
     });
     stoAcc(b, W, D, H, o);
@@ -483,7 +492,7 @@
       const y = 0.3 + k * (H - 0.6) / Math.max(1, L - 1);
       b.seg(0, y + 0.14, -D / 2, 0, y, D / 2, W - 0.08, 'acier', 0.02);
       b.box(0, y - 0.06, D / 2 - 0.01, W - 0.08, 0.05, 0.02, 'jaune');
-      if (o.load) for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const z = D / 2 - 0.23 - j * 0.42, yy = y + 0.02 + (D / 2 - z) * 0.14 / D; if (slotSt(b, o, 's' + k + '_' + i + '_' + j, j === nz - 1 && o.rnd() < 0.3 ? '0' : 'c', -W / 2 + 0.05 + cw * (i + 0.5), yy + 0.1, z) === '0') continue; b.box(-W / 2 + 0.05 + cw * (i + 0.5), yy, z, cw - 0.04, 0.22, 0.38, 'carton', 0, sl); }
+      if (o.load) for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const z = D / 2 - 0.23 - j * 0.42, yy = y + 0.02 + (D / 2 - z) * 0.14 / D; if (slotSt(b, o, 's' + k + '_' + i + '_' + j, j === nz - 1 && o.rnd() < 0.3 ? '0' : 'c', -W / 2 + 0.05 + cw * (i + 0.5), yy + 0.1, z) === '0') continue; if (o.sansC) instRec(b, CARTON_GLB, -W / 2 + 0.05 + cw * (i + 0.5), yy, z, cw - 0.04, 0.38, 0.22, sl); else b.box(-W / 2 + 0.05 + cw * (i + 0.5), yy, z, cw - 0.04, 0.22, 0.38, 'carton', 0, sl); }
     }
     stoAcc(b, W, D, H, o);
   }, { lev: 4, load: true, col: '#1F4E79' });
@@ -1198,14 +1207,13 @@
   /* Rack double (dos à dos) : deux rangées séparées d'un vide de 20 cm, reliées par des entretoises */
   const RK2_VIDE = 0.2;
   function rack2Runs(S) { const s1 = Math.max(0.4, (S - RK2_VIDE) / 2); return { s1: s1, zc: (s1 + RK2_VIDE) / 2 }; }
-  AL.rackPallets = function (el) {
-    const T = MODELS[el.ptype] || MODELS.rack, W = el.w / 100, D = el.h / 100, H = AL.planZ(el) / 100, L = Math.max(W, D), S = Math.min(W, D), o = opts(T, el, el.id || el.ptype);
-    if (el.ptype === 'rack2') {
-      const r = rack2Runs(S); let list = [];
-      [-1, 1].forEach(function (s, ix) { list = list.concat(rackLay(L, r.s1, H, o, ix ? 'b' : 's').filter(function (p) { return p.st !== '0'; }).map(function (p) { p.z = s * r.zc; return p; })); });
-      return { turn: D > W, list: list };
-    }
-    return { turn: D > W, list: rackLay(L, S, H, o).filter(function (p) { return p.st !== '0'; }).map(function (p) { p.z = 0; return p; }) };
+  /* charges d'un stockage à poser avec les vrais modèles 3D (palettes chargées, cartons), dans le repère de l'objet */
+  AL.STO_GLB = { rack: 1, rack2: 1, rackdyn: 1, drivein: 1, rayonmi: 1, picking: 1 };
+  AL.stoInst = function (el) {
+    const T = MODELS[el.ptype]; if (!T || !AL.STO_GLB[el.ptype]) return [];
+    const b = new Rec(), o = opts(T, el, el.id || el.ptype); b.gl = []; o.riche = true; o.sansC = true;
+    T.f(b, el.w / 100, el.h / 100, AL.planZ(el) / 100, o);
+    return b.gl;
   };
   function rackBays(L, o) { const nb = Math.max(1, Math.round(L * 100 / (o.bay || 270))); return { nb: nb, bl: L / nb }; }
   /* une rangée centrée en zc, de profondeur S : échelles, lisses et diagonales */
@@ -1249,7 +1257,7 @@
       slotRec(b, p.k, p.st, p.x, p.y + 0.5, zc);
       if (p.st === '0') return;
       if (!o.riche) { b.box(p.x, p.y, zc, 0.8, 0.144, p.d, wd); if (p.st === 'c') b.box(p.x, p.y + 0.144, zc, 0.76, p.h - 0.144, p.d - 0.04, cards[p.hs % 3]); return; }
-      if (p.st === 'c' && o.sansC) return;
+      if (p.st === 'c' && o.sansC) { instRec(b, PAL_GLB, p.x, p.y, zc, p.w, p.d, p.h); return; }
       pallet(b, p.x, p.y, zc, p.w, p.d);
       if (p.st === 'c') goods(b, p.x, p.y + 0.144, zc, p.w - 0.02, p.d - 0.04, p.h - 0.144);
     });

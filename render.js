@@ -1247,21 +1247,62 @@
     const L = Math.max(w.w, w.h), S = Math.min(w.w, w.h), a = ((w.rot || 0) + (w.h > w.w ? 90 : 0)) * Math.PI / 180, cx = w.x + w.w / 2, cy = w.y + w.h / 2, hl = (L - S) / 2, ux = Math.cos(a), uy = Math.sin(a);
     return [{ x: cx - ux * hl, y: cy - uy * hl }, { x: cx + ux * hl, y: cy + uy * hl }];
   };
+  /* Étages : chaque élément du plan porte son étage (niv : 0 rez-de-chaussée, 1 pour R+1…) ; une pièce réglée sur
+     « Étages » monte ses murs et pose un plancher à chaque étage. Hauteurs en cm. */
   AL.etInfo = function (board) {
-    const els = (board && board.elements) || [], isP = function (e) { return e.type === 'widget' && e.kind === 'plan'; };
+    const els = (board && board.elements) || [], isP = function (e) { return e.type === 'widget' && e.kind === 'plan'; }, SL = AL.LV_SLAB;
     const rooms = [], walls = els.filter(function (e) { return isP(e) && AL.PLAN_WALL[e.ptype]; });
-    els.forEach(function (e) { if (isP(e) && e.ptype === 'sol' && !e.zs && (e.et | 0) > 0) rooms.push({ el: e, et: Math.min(AL.ET_MAX, e.et | 0), poly: AL.planPoly(e), lv: e.lv | 0 }); });
-    if (!rooms.length && !walls.some(function (w) { return (w.et | 0) > 0; })) return null;
-    const onRoom = function (w, r) { if ((w.lv | 0) !== r.lv) return false; const A = AL.wallEnds(w); return covers(A[0], r.poly) && covers(A[1], r.poly); };
-    rooms.forEach(function (r) { let h = 0; walls.forEach(function (w) { if (onRoom(w, r)) h = Math.max(h, AL.planZ(w)); }); r.h = h || 300; r.P = r.h + AL.LV_SLAB; });
+    els.forEach(function (e) { if (isP(e) && e.ptype === 'sol' && !e.zs && (e.et | 0) > 0) rooms.push({ el: e, et: Math.min(AL.ET_MAX, e.et | 0), poly: AL.planPoly(e), lv: e.lv | 0, niv: e.niv | 0 }); });
+    if (!rooms.length && !walls.some(function (w) { return (w.et | 0) > 0; }) && !els.some(function (e) { return isP(e) && (e.niv | 0) > 0; })) return null;
+    const onRoom = function (w, r) { if ((w.lv | 0) !== r.lv || (w.niv | 0) !== r.niv) return false; const A = AL.wallEnds(w); return covers(A[0], r.poly) && covers(A[1], r.poly); };
+    rooms.forEach(function (r) { let h = 0; walls.forEach(function (w) { if (onRoom(w, r)) h = Math.max(h, AL.planZ(w)); }); r.h = h || 300; r.P = r.h + SL; r.base = 0; });
+    const Pdef = rooms.length ? Math.max.apply(null, rooms.map(function (r) { return r.P; })) : 320;
+    /* pièce à étages qui porte l'étage niv au point (x, y) */
+    const parent = function (x, y, lv, niv) {
+      let best = null;
+      rooms.forEach(function (r) { if (r.lv === (lv | 0) && r.niv < niv && r.niv + r.et >= niv && covers({ x: x, y: y }, r.poly) && (!best || r.et > best.et)) best = r; });
+      return best;
+    };
+    const baseAt = function (x, y, lv, niv) { if (!niv) return 0; const r = parent(x, y, lv, niv); return r ? r.base + (niv - r.niv) * r.P : niv * Pdef; };
+    rooms.slice().sort(function (a, b) { return a.niv - b.niv; }).forEach(function (r) { if (r.niv) r.base = baseAt(r.el.x + r.el.w / 2, r.el.y + r.el.h / 2, r.lv, r.niv); });
+    const wallEt = function (w) { let et = Math.min(AL.ET_MAX, w.et | 0); rooms.forEach(function (r) { if (r.et > et && onRoom(w, r)) et = r.et; }); return et; };
+    const wallBase = function (w) { return baseAt(w.x + w.w / 2, w.y + w.h / 2, w.lv, w.niv | 0); };
+    /* mur qui porte une porte ou une fenêtre à son étage */
+    const host = function (o) {
+      const f = o.niv | 0, cx = o.x + o.w / 2, cy = o.y + o.h / 2; let best = null, bd = 1e9;
+      walls.forEach(function (w) {
+        if ((w.lv | 0) !== (o.lv | 0) || (w.niv | 0) > f || (w.niv | 0) + wallEt(w) < f) return;
+        const A = AL.wallEnds(w), dx = A[1].x - A[0].x, dy = A[1].y - A[0].y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, px = cx - A[0].x, py = cy - A[0].y, al = px * ux + py * uy, pp = Math.abs(-px * uy + py * ux);
+        if (al < -20 || al > L + 20 || pp > Math.max(30, Math.min(w.w, w.h)) || pp >= bd) return;
+        bd = pp; best = w;
+      });
+      return best;
+    };
     return {
-      rooms: rooms,
-      /* nombre d'étages d'un mur : le sien, ou celui de la pièce la plus haute qu'il borde */
-      wall: function (w) { let et = Math.min(AL.ET_MAX, w.et | 0); rooms.forEach(function (r) { if (r.et > et && onRoom(w, r)) et = r.et; }); return et; },
-      /* pièce à étages sous un point du plan (la plus haute s'il y en a plusieurs) */
-      roomAt: function (x, y, lv) { let best = null; rooms.forEach(function (r) { if (r.lv === (lv | 0) && AL.inPoly({ x: x, y: y }, r.poly) && (!best || r.et > best.et)) best = r; }); return best; },
+      rooms: rooms, Pdef: Pdef,
+      wall: wallEt, wallBase: wallBase, host: host,
+      /* hauteur du plancher d'un élément (son étage), en cm */
+      base: function (el) {
+        const f = el.niv | 0;
+        if (AL.PLAN_OPEN[el.ptype] && f) { const w = host(el); if (w) return wallBase(w) + (f - (w.niv | 0)) * (AL.planZ(w) + SL); }
+        return baseAt(el.x + el.w / 2, el.y + el.h / 2, el.lv, f);
+      },
+      /* pièce à étages au point, dont l'étage niv a un étage au-dessus (pour un escalier) */
+      roomAt: function (x, y, lv, niv) {
+        niv = niv | 0; let best = null;
+        rooms.forEach(function (r) { if (r.lv === (lv | 0) && r.niv <= niv && r.niv + r.et > niv && AL.inPoly({ x: x, y: y }, r.poly) && (!best || r.et > best.et)) best = r; });
+        return best;
+      },
       roomOf: function (el) { for (let i = 0; i < rooms.length; i++) if (rooms[i].el === el) return rooms[i]; return null; },
-      sig: JSON.stringify(rooms.map(function (r) { return [r.el.id, r.et, r.P, r.el.x, r.el.y, r.el.w, r.el.h, r.el.rot || 0]; }))
+      /* toiture posée sur une pièce ou une maison à étages : relevée au-dessus du dernier étage */
+      roofLift: function (el) {
+        const b = elBounds(el), lv = el.lv | 0; let top = 0;
+        rooms.forEach(function (r) { const c = { x: r.el.x + r.el.w / 2, y: r.el.y + r.el.h / 2 }; if (r.lv === lv && c.x >= b.x && c.x <= b.x + b.w && c.y >= b.y && c.y <= b.y + b.h) top = Math.max(top, r.base + r.et * r.P); });
+        return Math.max(0, top - baseAt(el.x + el.w / 2, el.y + el.h / 2, lv, el.niv | 0));
+      },
+      /* dernier étage du plan (pour le sélecteur RDC, R+1…) */
+      maxNiv: function (lv) { let m = 0; rooms.forEach(function (r) { if (r.lv === (lv | 0)) m = Math.max(m, r.niv + r.et); }); els.forEach(function (e) { if (isP(e) && (e.lv | 0) === (lv | 0)) m = Math.max(m, e.niv | 0); }); return Math.min(AL.ET_MAX, m); },
+      sig: JSON.stringify(rooms.map(function (r) { return [r.el.id, r.et, r.P, r.niv, r.el.x, r.el.y, r.el.w, r.el.h, r.el.rot || 0]; }))
     };
   };
   AL.planLvName = function (board, i) { const L = AL.planLevels(board), q = L && L[i], n = q && String(q.name || '').trim(); return n || (i ? 'Étage ' + i : 'Rez-de-chaussée'); };
