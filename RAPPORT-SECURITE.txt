@@ -1,6 +1,6 @@
 ATELIER BMH LEAN — RAPPORT DE SÉCURITÉ
 Auteur : MOULID HUSSEIN Badri — SNCF Réseau / EIV Bourgogne / Méthodes industrielles
-Date : 22/12/2026 — Site version 57, serveur Apps Script version 28, serveur Node.js version 5
+Date : 23/12/2026 — Site version 58, serveur Apps Script version 28, serveur Node.js version 5
 =====================================================================================
 
 1. ARCHITECTURE CONTRÔLÉE
@@ -210,6 +210,11 @@ Ajouts version 7 :
     script, lien, image externe ou style ; affichées comme images (inertes).
   - Jeton de session émis avec une durée plus longue que 6 minutes : refusé (sauf jetons d'un an
     de la version 54, acceptés jusqu'au 22/12/2027 le temps de passer à la clé de reconnexion).
+
+Ajouts version 58 (sans changement des serveurs) :
+- Étage sur une zone tracée ou des pièces choisies : traitement dans le navigateur seulement,
+  sur le plan déjà ouvert ; aucune donnée nouvelle envoyée, aucun nouveau secret. Les noms des
+  pièces affichés dans la fenêtre sont échappés (pas de code HTML repris).
 
 Ajouts version 57 (sans changement des serveurs) :
 - Visite reprise, noms des menus, menu Exporter : affichage seulement, aucune donnée nouvelle.

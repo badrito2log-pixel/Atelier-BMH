@@ -495,6 +495,10 @@ svg.drag-visit, svg.drag-visit * { cursor: move !important; } svg.drag-visit-t, 
 .fld input:focus { outline: none; border-color: #0F4C81; box-shadow: 0 0 0 3px rgba(15, 76, 129, .15); }
 .chk { display: flex; align-items: center; gap: 8px; font-size: 14px; margin-bottom: 10px; cursor: pointer; }
 .chk input { width: 16px; height: 16px; accent-color: #0F4C81; }
+.lv-rooms { margin: -4px 0 10px 24px; max-height: 190px; overflow: auto; }
+.lv-rooms .chk { font-size: 13.5px; margin-bottom: 7px; }
+.lv-opts { border-top: 1px solid var(--line-2); padding-top: 12px; margin-top: 4px; }
+.lv-opts .chk:has(input:disabled) { opacity: .5; cursor: default; }
 .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px 16px; }
 
 /* Notifications */

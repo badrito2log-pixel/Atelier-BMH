@@ -17,7 +17,7 @@
   /* Rendu maquette (plan au style architecte) : murs blancs à arase sombre, socle clair, fond de studio */
   const CUT_H = 1.2;
   function cam() { return op.iso && V.mode !== 'walk' ? ortho : camera; }
-  let solids = [], bnd = { x0: 0, z0: 0, x1: 10, z1: 10 };
+  let solids = [], planchers = [], bnd = { x0: 0, z0: 0, x1: 10, z1: 10 };
 
   /* ---------- Matières et formes partagées ---------- */
   const BOX = new THREE.BoxGeometry(1, 1, 1), CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 22), SPH = new THREE.SphereGeometry(0.5, 22, 16);
@@ -887,6 +887,13 @@
       if (k !== envKey) { envKey = k; buildEnv(); }
     }
     solids = solids.filter(function (s) { return s.wall && !s.bl; });
+    /* visite à l'étage : on marche sur les planchers de cet étage, pas dans le vide */
+    planchers = [];
+    if (AL.planCur(E.board) > 0) els.forEach(function (el) {
+      if (el.type !== 'widget' || el.kind !== 'plan' || el.ptype !== 'sol' || !lvCur(el)) return;
+      const p = el.pts || [[0, 0], [1, 0], [1, 1], [0, 1]], a = (el.rot || 0) * D2R, c = Math.cos(a), s = Math.sin(a), cx = (el.x + el.w / 2) / 100, cz = (el.y + el.h / 2) / 100;
+      planchers.push(p.map(function (q) { const dx = (q[0] - 0.5) * el.w / 100, dz = (q[1] - 0.5) * el.h / 100; return [cx + dx * c - dz * s, cz + dx * s + dz * c]; }));
+    });
     els.forEach(function (el) {
       if (el.type !== 'widget' || el.kind !== 'plan') return;
       if (!lvCur(el)) return;
@@ -1046,7 +1053,17 @@
     if (scene.fog) { const sz = Math.max(bnd.x1 - bnd.x0, bnd.z1 - bnd.z0, 10), d = V.mode === 'walk' ? 0 : st.r; scene.fog.near = d + sz * 0.6 + 15; scene.fog.far = d + sz * 2.6 + 110; }
   }
   function pan(dx, dz) { const c = Math.cos(st.th), s = Math.sin(st.th); st.tx += c * dx - s * dz; st.tz += -s * dx - c * dz; dirty = true; }
-  function hits(x, z) {
+  function surPlancher(x, z) {
+    for (let k = 0; k < planchers.length; k++) {
+      const P = planchers[k]; let ins = false;
+      for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) ins = !ins;
+      if (ins) return true;
+    }
+    return false;
+  }
+  /* libre : déjà hors des planchers (étage changé pendant la visite), on peut revenir dessus */
+  function hits(x, z, libre) {
+    if (planchers.length && !libre && !surPlancher(x, z)) return true;
     for (let i = 0; i < solids.length; i++) {
       const o = solids[i], c = Math.cos(o.a), s = Math.sin(o.a), dx = x - o.cx, dz = z - o.cz, lx = dx * c + dz * s, lz = -dx * s + dz * c;
       const qx = Math.max(-o.hw, Math.min(o.hw, lx)), qz = Math.max(-o.hd, Math.min(o.hd, lz));
@@ -1055,9 +1072,10 @@
     return false;
   }
   function walkTo(nx, nz) {
-    if (!hits(nx, nz)) { wk.x = nx; wk.z = nz; }
-    else if (!hits(nx, wk.z)) wk.x = nx;
-    else if (!hits(wk.x, nz)) wk.z = nz;
+    const lb = planchers.length > 0 && !surPlancher(wk.x, wk.z);
+    if (!hits(nx, nz, lb)) { wk.x = nx; wk.z = nz; }
+    else if (!hits(nx, wk.z, lb)) wk.x = nx;
+    else if (!hits(wk.x, nz, lb)) wk.z = nz;
     dirty = true;
   }
   /* place libre la plus proche (départ posé contre un meuble : décalé de quelques centimètres seulement) */

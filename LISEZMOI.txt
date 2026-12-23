@@ -558,6 +558,35 @@ Actualité :
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
 
+ÉTAGE SUR UNE ZONE TRACÉE OU SUR DES PIÈCES CHOISIES
+(version 58, sans changement des serveurs)
+- Plan 2D / 3D, bouton « + » de la barre des étages : la fenêtre « Ajouter un étage » propose
+  quatre choix :
+  · Tracer la zone : l'étage s'ouvre et l'on dessine son contour sur le plan (un clic par
+    angle, puis clic sur le premier point ou Entrée ; Échap annule et retire l'étage vide).
+    Le tracé s'accroche aux angles des murs du dessous, visibles en transparence, comme le
+    contour du bâtiment logistique.
+  · Choisir des pièces : liste des pièces du niveau du dessous (nom et surface) et des
+    bâtiments logistiques, à cocher. Une pièce sélectionnée sur le plan avant de cliquer
+    sur « + » est cochée d'avance.
+  · Tout le niveau : comme avant (sans les zones de sol extérieures : herbe, parking…).
+  · Étage vide : comme avant.
+  Cases « Avec les murs » (murs, poteaux et fenêtres de la pièce repris, ou murs tracés
+  autour de la zone) et « Ajouter un escalier jusqu'au nouvel étage ».
+- Zone tracée ou pièces choisies : le plancher de l'étage ne couvre que cette surface, en 2D
+  et en 3D. Il repose sur les murs de la pièce du dessous : par exemple, un bureau de 3 m de
+  haut dans un bâtiment logistique reçoit son étage à 3,20 m (dalle comprise), et non au
+  niveau du toit du bâtiment. Seuls la toiture posée sur cette pièce et ses escaliers
+  suivent ; le toit du bâtiment logistique ne bouge pas. L'escalier proposé est posé dans
+  la pièce, avec son ouverture dans le plancher.
+- Plusieurs pièces cochées ensemble reçoivent le même étage, posé sur les murs les plus hauts
+  (un étage garde une seule hauteur, réglable avec la roue dentée de la barre des étages).
+  Le bouton « + » ajoute toujours un étage au-dessus du dernier : pour agrandir R+1 ensuite,
+  on y trace une pièce (outil Pièce).
+- Visite à l'étage : on marche sur les planchers de l'étage affiché, sans pouvoir avancer
+  dans le vide au-delà de leur bord.
+- Annuler (Ctrl+Z) retire l'étage ajouté et tout ce qu'il a repris, en une fois.
+
 VISITE REPRISE OÙ ON L'A QUITTÉE, MENUS AUX NOMS COURTS, MENU EXPORTER SANS TITRE
 (version 57, sans changement des serveurs)
 - Visite : en revenant sur « Visite » après la vue 3D ou le plan 2D, on repart de la dernière
