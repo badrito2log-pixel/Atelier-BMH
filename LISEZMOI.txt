@@ -558,6 +558,46 @@ Actualité :
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
 
+ÉTAGES RÉGLÉS SUR LA PIÈCE, ESCALIERS PRATICABLES, EMPLACEMENTS DE TOUS LES STOCKAGES,
+SÉLECTION TOURNÉE ET AGRANDIE ENSEMBLE (version 59, sans changement des serveurs)
+- Étages (remplace la barre RDC / R+1 et la fenêtre « Ajouter un étage » de la version 58) :
+  tout reste sur un seul plan 2D. Sélectionner une pièce, puis régler « Étages » dans ses
+  propriétés : 0 pour un plain-pied, 1 pour R+1, 2 pour R+2… (9 au plus). Pour toute une
+  maison : sélectionner ses pièces (et ses murs), le réglage « Étages » apparaît dans le
+  panneau de la sélection. Un mur seul a aussi son réglage « Étages ».
+- En 3D : les murs de la pièce montent d'autant d'étages, ses fenêtres sont répétées à chaque
+  étage (les portes restent au rez-de-chaussée), un plancher est posé à chaque étage avec
+  son ouverture au-dessus de l'escalier, et la toiture posée sur la pièce est relevée.
+  Hauteur d'un étage : celle des murs de la pièce, plus 20 cm de dalle (murs de 2,70 m :
+  étage tous les 2,90 m).
+- Escalier : une pièce qui passe à l'étage sans escalier en reçoit un (un seul pour toute
+  la sélection), le long d'un mur, le pied dans un angle et l'arrivée tournée vers la pièce,
+  avec 1 m de passage devant et derrière quand la pièce le permet ; à déplacer ensuite.
+  Un escalier posé ou déplacé dans une pièce à étages prend la hauteur d'un étage. En 3D,
+  une volée par étage.
+- Plan 2D : « R+1 », « R+2 »… s'affiche avec la surface de la pièce.
+- Visite : on monte et on descend les escaliers des pièces à étages en marchant (droit,
+  quart tournant ou hélicoïdal), puis on marche sur le plancher de l'étage. Pas plus de
+  40 cm d'une marche à l'autre : on ne passe ni sous l'escalier ni par son côté en hauteur,
+  et on ne tombe pas d'un étage. Murs et objets bloquent seulement à leur hauteur.
+- Anciens plans faits avec les étages RDC / R+1 (versions 40 à 58) : la barre RDC / R+1 reste
+  affichée pour eux (sans bouton « + »), rien n'est perdu.
+- Stockages, grille « Emplacements » (clic sur une case pour changer son état ; boutons
+  Tout charger, Palettes vides, Tout libérer ; double-clic sur un emplacement en vue 3D) :
+  · Rack double : une grille par face (Face 1, Face 2).
+  · Rack dynamique, rack par accumulation : par couloir et par palette en profondeur
+    (chargée, vide ou libre).
+  · Cantilevers simple et double face : par niveau de bras et par face (chargé ou libre).
+  · Rayonnage, rayonnage mi-lourd, étagère à bacs, rack de picking : par case, bac ou carton.
+- Stockages, cases Toiture, Galvanisé et Protections pour tous ces stockages. Protections :
+  protège-montants jaunes au pied des montants côté allées et protections d'extrémité ;
+  posées d'office sur les racks à palettes et les cantilevers (case à décocher, par exemple
+  pour coller deux racks), au choix sur les rayonnages et étagères.
+- Sélection de plusieurs objets : un cadre en pointillés les entoure. Poignée ronde en bas à
+  droite : les tourner ensemble sur 360° (Maj : par pas de 15°), autour du centre commun ;
+  poignées d'angle : les agrandir ou réduire ensemble, dans les mêmes proportions (les murs
+  gardent leur épaisseur, les textes suivent). Annuler (Ctrl+Z) revient en une fois.
+
 ÉTAGE SUR UNE ZONE TRACÉE OU SUR DES PIÈCES CHOISIES
 (version 58, sans changement des serveurs)
 - Plan 2D / 3D, bouton « + » de la barre des étages : la fenêtre « Ajouter un étage » propose

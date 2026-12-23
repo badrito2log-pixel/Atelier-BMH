@@ -98,6 +98,19 @@
     this.T = [T[0] + x * c + z * s, T[1] + (y || 0), T[2] - x * s + z * c, T[3] + (yaw || 0)];
     fn(); this.T = old; return this;
   };
+  /* Emplacements de stockage : état choisi (o.slots : c chargé, v palette vide, 0 libre) ou tiré au hasard ;
+     noté avec sa position pour la grille « Emplacements » et le double-clic en 3D */
+  const SLOT_OK = { c: 1, v: 1, '0': 1 };
+  function slotRec(b, key, st, x, y, z) {
+    if (!b || !b.sl) return;
+    const T = b.T, c = Math.cos(T[3]), s = Math.sin(T[3]);
+    b.sl.push({ k: key, st: st, x: T[0] + x * c + z * s, y: T[1] + y, z: T[2] - x * s + z * c });
+  }
+  function slotSt(b, o, key, def, x, y, z) {
+    const st = o.slots ? (SLOT_OK[o.slots[key]] ? o.slots[key] : 'c') : def;
+    slotRec(b, key, st, x, y, z);
+    return st;
+  }
   function rng(seed) { let s = (seed >>> 0) || 1; return function () { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
   function hash(s) { let h = 2166136261; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 
@@ -368,44 +381,53 @@
 
   /* Stockage */
   def('rackdyn', 'Rack dynamique (palettes)', 'sto', 280, 400, 450, function (b, W, D, H, o) {
-    const nb = Math.max(1, Math.round(W / 2.8)), L = o.lev, lh = (H - 0.35) / L, nz = Math.max(1, Math.ceil((D - 0.1) / 1.3)), zs = [];
+    const nb = Math.max(1, Math.round(W / 2.8)), L = o.lev, lh = (H - 0.35) / L, nz = Math.max(1, Math.ceil((D - 0.1) / 1.3)), zs = [], up = o.galva ? GALVA : 'bleu', bm = o.galva ? GALVA_D : 'orange', xs = [], posts = [];
     for (let j = 0; j <= nz; j++) zs.push(-D / 2 + 0.035 + j * (D - 0.07) / nz);
-    for (let i = 0; i <= nb; i++) frameRow(b, -W / 2 + 0.045 + i * (W - 0.09) / nb, zs, H);
+    for (let i = 0; i <= nb; i++) { const x = -W / 2 + 0.045 + i * (W - 0.09) / nb; xs.push(x); frameRow(b, x, zs, H, up); zs.forEach(function (z) { posts.push([x, z, H]); }); }
     const bw = (W - 0.09) / nb, np = Math.max(1, Math.floor((D - 0.1) / 1.25)), ph = Math.min(lh - 0.3, 1.3);
     for (let i = 0; i < nb; i++) {
       const xc = -W / 2 + 0.045 + bw * (i + 0.5), nl = Math.max(1, Math.floor((bw - 0.1) / 0.95));
       for (let k = 0; k < L; k++) {
         const y = 0.25 + k * lh;
-        if (k) [-1, 1].forEach(function (s) { b.box(xc, y - 0.14, s * (D / 2 - 0.035), bw - 0.09, 0.12, 0.05, 'orange'); });
+        if (k) [-1, 1].forEach(function (s) { b.box(xc, y - 0.14, s * (D / 2 - 0.035), bw - 0.09, 0.12, 0.05, bm); });
         for (let l = 0; l < nl; l++) {
           const xl = xc - bw / 2 + (bw / nl) * (l + 0.5);
           [-0.3, 0.3].forEach(function (d) { b.seg(xl + d, y + 0.09, -D / 2 + 0.05, xl + d, y, D / 2 - 0.05, 0.06, 'acier', 0.04); });
           if (o.load) for (let p = 0; p < np; p++) {
-            if (p === np - 1 && o.rnd() < 0.4) continue;
             const zc = D / 2 - 0.7 - p * 1.25, yy = y + 0.03 + (D / 2 - zc) * 0.09 / D;
-            pallet(b, xl, yy, zc, 0.8, 1.2); goods(b, xl, yy + 0.144, zc, 0.78, 1.15, ph - 0.15);
+            const st = slotSt(b, o, 's' + k + '_' + (i * nl + l) + '_' + p, p === np - 1 && o.rnd() < 0.4 ? '0' : 'c', xl, yy + 0.5, zc);
+            if (st === '0') continue;
+            pallet(b, xl, yy, zc, 0.8, 1.2); if (st !== 'v') goods(b, xl, yy + 0.144, zc, 0.78, 1.15, ph - 0.15);
           }
         }
       }
     }
+    if (o.prot) protG(b, xs, W - 0.09, [[D / 2, 1], [-D / 2, -1]], D);
+    if (o.toit) toitG(b, W, -D / 2 - 0.6, D / 2 + 0.6, H + 0.3, true, posts);
   }, { lev: 3, load: true, n: 'Dynamique' });
   def('drivein', 'Rack par accumulation', 'sto', 420, 600, 600, function (b, W, D, H, o) {
-    const nb = Math.max(1, Math.round(W / 1.45)), L = o.lev, lh = (H - 0.2) / L, nz = Math.max(1, Math.ceil(D / 1.4)), zs = [], bw = (W - 0.09) / nb;
+    const nb = Math.max(1, Math.round(W / 1.45)), L = o.lev, lh = (H - 0.2) / L, nz = Math.max(1, Math.ceil(D / 1.4)), zs = [], bw = (W - 0.09) / nb, up = o.galva ? GALVA : 'bleu', bm = o.galva ? GALVA_D : 'orange', xs = [], posts = [];
     for (let j = 0; j <= nz; j++) zs.push(-D / 2 + 0.035 + j * (D - 0.07) / nz);
     for (let i = 0; i <= nb; i++) {
-      const x = -W / 2 + 0.045 + i * bw;
-      zs.forEach(function (z) { b.box(x, 0, z, 0.09, H, 0.07, 'bleu'); });
-      for (let k = 1; k < L; k++) { if (i > 0) b.box(x - 0.08, k * lh - 0.06, 0, 0.08, 0.05, D - 0.07, 'orange'); if (i < nb) b.box(x + 0.08, k * lh - 0.06, 0, 0.08, 0.05, D - 0.07, 'orange'); }
+      const x = -W / 2 + 0.045 + i * bw; xs.push(x);
+      zs.forEach(function (z) { b.box(x, 0, z, 0.09, H, 0.07, up); posts.push([x, z, H]); });
+      for (let k = 1; k < L; k++) { if (i > 0) b.box(x - 0.08, k * lh - 0.06, 0, 0.08, 0.05, D - 0.07, bm); if (i < nb) b.box(x + 0.08, k * lh - 0.06, 0, 0.08, 0.05, D - 0.07, bm); }
     }
-    b.box(0, H - 0.12, -D / 2 + 0.035, W - 0.09, 0.12, 0.05, 'orange').box(0, H - 0.12, D / 2 - 0.035, W - 0.09, 0.12, 0.05, 'orange');
+    b.box(0, H - 0.12, -D / 2 + 0.035, W - 0.09, 0.12, 0.05, bm).box(0, H - 0.12, D / 2 - 0.035, W - 0.09, 0.12, 0.05, bm);
     const np = Math.max(1, Math.floor((D - 0.1) / 1.05)), ph = Math.min(lh - 0.25, 1.3);
     if (o.load) for (let i = 0; i < nb; i++) {
       const xc = -W / 2 + 0.045 + bw * (i + 0.5);
       for (let k = 0; k < L; k++) {
         const y = k ? k * lh - 0.01 : 0.01, n = Math.max(1, np - Math.floor(o.rnd() * 3));
-        for (let p = 0; p < n; p++) { const zc = -D / 2 + 0.6 + p * 1.05; pallet(b, xc, y, zc, 1.2, 1.0); goods(b, xc, y + 0.144, zc, 1.15, 0.98, ph - 0.15); }
+        for (let p = 0; p < np; p++) {
+          const zc = -D / 2 + 0.6 + p * 1.05, st = slotSt(b, o, 's' + k + '_' + i + '_' + p, p < n ? 'c' : '0', xc, y + 0.6, zc);
+          if (st === '0') continue;
+          pallet(b, xc, y, zc, 1.2, 1.0); if (st !== 'v') goods(b, xc, y + 0.144, zc, 1.15, 0.98, ph - 0.15);
+        }
       }
     }
+    if (o.prot) protG(b, xs, W - 0.09, [[D / 2, 1], [-D / 2, -1]], D);
+    if (o.toit) toitG(b, W, -D / 2 - 0.6, D / 2 + 0.6, H + 0.3, true, posts);
   }, { lev: 4, load: true, n: 'Accumulation' });
   function canti(b, W, D, H, o, dbl) {
     const n = Math.max(2, Math.round(W / 1.3) + 1), L = o.lev, cz = dbl ? 0 : -D / 2 + 0.09, arm = dbl ? D / 2 - 0.12 : D - 0.22, sides = dbl ? [-1, 1] : [1], step = (H - 0.3) / L;
@@ -421,11 +443,14 @@
     }
     /* toiture : bras de toiture en tête de colonne, au-dessus des bras de charge, débord de 50 cm */
     if (o.toit) toitG(b, W - 0.16, dbl ? -(arm + 0.59) : cz - 0.3, cz + arm + 0.59, H + 0.2, dbl, posts, dbl ? [-1, 1] : [1]);
+    /* protections d'extrémité sur toute la longueur des bras */
+    if (o.prot) protG(b, [], W - 0.16, [], dbl ? 2 * arm + 0.18 : arm + 0.18, dbl ? 0 : cz + (arm + 0.09) / 2);
     if (!o.load) return;
-    sides.forEach(function (s) {
+    sides.forEach(function (s, si) {
       for (let k = 0; k <= L; k++) {
         const y = k ? 0.27 + k * step : 0.16, ty = o.rnd(), fill = 0.45 + o.rnd() * 0.45, z0 = cz + s * 0.12;
-        if (k === L && o.rnd() < 0.5) continue;
+        const st = slotSt(b, o, (si ? 'b' : 's') + k + '_0_0', k === L && o.rnd() < 0.5 ? '0' : 'c', 0, y + 0.1, z0 + s * arm / 2);
+        if (st === '0') continue;
         if (ty < 0.4) { const r = 0.045, m = Math.floor(arm * fill / (r * 2.1)); for (let j = 0; j < m; j++) b.cyl(0, y + r, z0 + s * (r + j * r * 2.1), r, W + 0.3, 'acier', 'x'); }
         else if (ty < 0.7) { const m = Math.floor(arm * fill / 0.13); for (let j = 0; j < m; j++) b.box(0, y, z0 + s * (0.06 + j * 0.13), W + 0.4, 0.1, 0.12, 'boisC'); }
         else { const m = Math.floor(arm * fill / 0.16); for (let j = 0; j < m; j++) b.box(0, y, z0 + s * (0.08 + j * 0.16), W + 0.2, 0.14, 0.12, j % 2 ? 'gris' : 'acier'); }
@@ -435,23 +460,39 @@
   def('canti1', 'Cantilever simple face', 'sto', 520, 150, 400, function (b, W, D, H, o) { canti(b, W, D, H, o, false); }, { lev: 3, load: true, col: '#1F4E79', n: 'Cantilever' });
   def('canti2', 'Cantilever double face', 'sto', 520, 300, 400, function (b, W, D, H, o) { canti(b, W, D, H, o, true); }, { lev: 3, load: true, col: '#1F4E79', n: 'Cantilever' });
   def('rayonmi', 'Rayonnage mi-lourd (cartons)', 'sto', 250, 80, 250, function (b, W, D, H, o) {
-    const ys = shelves(b, W, D, H, o.lev, 'main', 'grisC');
-    ys.forEach(function (y, i) { b.box(0, y - 0.07, D / 2 - 0.02, W - 0.08, 0.07, 0.04, 'orange'); if (!o.load || i === ys.length - 1) return; const gap = ys[i + 1] - y - 0.08; let x = -W / 2 + 0.06; while (x < W / 2 - 0.3) { const w = 0.3 + o.rnd() * 0.3, h = Math.min(gap, 0.2 + o.rnd() * 0.3); if (x + w > W / 2 - 0.05) break; if (o.rnd() > 0.15) b.box(x + w / 2, y + 0.025, 0.02, w - 0.02, h, D - 0.12, 'carton'); x += w; } });
+    const ys = shelves(b, W, D, H, o.lev, o.galva ? GALVA : 'main', 'grisC');
+    ys.forEach(function (y, i) {
+      b.box(0, y - 0.07, D / 2 - 0.02, W - 0.08, 0.07, 0.04, o.galva ? GALVA_D : 'orange'); if (!o.load || i === ys.length - 1) return;
+      const gap = ys[i + 1] - y - 0.08, n = Math.max(1, Math.floor((W - 0.12) / 0.45)), cw = (W - 0.12) / n;
+      for (let j = 0; j < n; j++) {
+        const h = Math.min(gap, 0.2 + o.rnd() * 0.3), x = -W / 2 + 0.06 + cw * (j + 0.5), st = slotSt(b, o, 's' + i + '_' + j + '_0', o.rnd() > 0.15 ? 'c' : '0', x, y + 0.1, 0);
+        if (st !== '0') b.box(x, y + 0.025, 0.02, cw - 0.02, h, D - 0.12, 'carton');
+      }
+    });
+    stoAcc(b, W, D, H, o);
   }, { lev: 4, load: true, col: '#1F4E79' });
   def('etagerebac', 'Étagère à bacs', 'sto', 120, 50, 200, function (b, W, D, H, o) {
-    const ys = shelves(b, W, D, H, o.lev, 'acier', 'grisC');
-    ys.forEach(function (y, i) { if (i === ys.length - 1) return; const n = Math.max(1, Math.floor((W - 0.06) / 0.23)), cw = (W - 0.06) / n, h = Math.min(0.16, ys[i + 1] - y - 0.06); for (let j = 0; j < n; j++) { const x = -W / 2 + 0.03 + cw * (j + 0.5); b.box(x, y + 0.025, 0, cw - 0.02, h, D - 0.06, 'main').box(x, y + 0.025, D / 2 - 0.035, cw - 0.03, h * 0.55, 0.012, 'mainD').box(x, y + 0.03 + h * 0.6, D / 2 - 0.03, cw * 0.5, 0.04, 0.006, 'blanc'); } });
+    const ys = shelves(b, W, D, H, o.lev, o.galva ? GALVA : 'acier', 'grisC');
+    ys.forEach(function (y, i) { if (i === ys.length - 1) return; const n = Math.max(1, Math.floor((W - 0.06) / 0.23)), cw = (W - 0.06) / n, h = Math.min(0.16, ys[i + 1] - y - 0.06); for (let j = 0; j < n; j++) { const x = -W / 2 + 0.03 + cw * (j + 0.5); if (slotSt(b, o, 's' + i + '_' + j + '_0', 'c', x, y + 0.1, 0) === '0') continue; b.box(x, y + 0.025, 0, cw - 0.02, h, D - 0.06, 'main').box(x, y + 0.025, D / 2 - 0.035, cw - 0.03, h * 0.55, 0.012, 'mainD').box(x, y + 0.03 + h * 0.6, D / 2 - 0.03, cw * 0.5, 0.04, 0.006, 'blanc'); } });
+    stoAcc(b, W, D, H, o);
   }, { lev: 6, col: '#2563EB' });
   def('picking', 'Rack de picking dynamique', 'sto', 270, 120, 220, function (b, W, D, H, o) {
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) { b.box(s[0] * (W / 2 - 0.04), 0, s[1] * (D / 2 - 0.035), 0.08, H, 0.07, 'main'); });
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s) { b.box(s[0] * (W / 2 - 0.04), 0, s[1] * (D / 2 - 0.035), 0.08, H, 0.07, o.galva ? GALVA : 'main'); });
     const L = o.lev, sl = Math.atan2(0.14, D), nx = Math.max(1, Math.floor((W - 0.1) / 0.42)), cw = (W - 0.1) / nx, nz = Math.max(1, Math.floor((D - 0.06) / 0.42));
     for (let k = 0; k < L; k++) {
       const y = 0.3 + k * (H - 0.6) / Math.max(1, L - 1);
       b.seg(0, y + 0.14, -D / 2, 0, y, D / 2, W - 0.08, 'acier', 0.02);
       b.box(0, y - 0.06, D / 2 - 0.01, W - 0.08, 0.05, 0.02, 'jaune');
-      if (o.load) for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { if (j === nz - 1 && o.rnd() < 0.3) continue; const z = D / 2 - 0.23 - j * 0.42, yy = y + 0.02 + (D / 2 - z) * 0.14 / D; b.box(-W / 2 + 0.05 + cw * (i + 0.5), yy, z, cw - 0.04, 0.22, 0.38, 'carton', 0, sl); }
+      if (o.load) for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const z = D / 2 - 0.23 - j * 0.42, yy = y + 0.02 + (D / 2 - z) * 0.14 / D; if (slotSt(b, o, 's' + k + '_' + i + '_' + j, j === nz - 1 && o.rnd() < 0.3 ? '0' : 'c', -W / 2 + 0.05 + cw * (i + 0.5), yy + 0.1, z) === '0') continue; b.box(-W / 2 + 0.05 + cw * (i + 0.5), yy, z, cw - 0.04, 0.22, 0.38, 'carton', 0, sl); }
     }
+    stoAcc(b, W, D, H, o);
   }, { lev: 4, load: true, col: '#1F4E79' });
+  /* rayonnages et étagères (4 montants d'angle) : protections et toiture au choix */
+  function stoAcc(b, W, D, H, o) {
+    const xs = [-W / 2 + 0.04, W / 2 - 0.04];
+    if (o.prot) protG(b, xs, W - 0.08, [[D / 2, 1], [-D / 2, -1]], D);
+    if (o.toit) toitG(b, W, -D / 2 - 0.6, D / 2 + 0.6, H + 0.3, false, [[xs[0], -D / 2 + 0.04, H], [xs[1], -D / 2 + 0.04, H], [xs[0], D / 2 - 0.04, H], [xs[1], D / 2 - 0.04, H]]);
+  }
   def('mezzanine', 'Mezzanine avec escalier', 'sto', 600, 400, 410, function (b, W, D, H) {
     const dy = Math.max(2.2, H - 1.1), sd = 1.15, dd = D - sd, dz = -D / 2 + dd / 2, nx = Math.max(1, Math.round(W / 3)), nz = Math.max(1, Math.round(dd / 3));
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) b.box(-W / 2 + 0.08 + i * (W - 0.16) / nx, 0, -D / 2 + 0.08 + j * (dd - 0.16) / nz, 0.15, dy - 0.25, 0.15, 'main');
@@ -1144,13 +1185,13 @@
   function long(b, W, D, fn) { if (D > W) b.at(0, 0, -PI / 2, function () { fn(D, W); }); else fn(W, D); }
   const L0 = function (k, f, x) { const P0 = AL.PLAN_TYPES[k]; MODELS[k] = Object.assign({ t: P0.t, c: P0.c, w: P0.w, h: P0.h, z: P0.z, a: P0.a, n: P0.n, f: f }, x || {}); };
   /* Racks : un emplacement par palette (niveaux × travées × palettes par travée), dans le repère du rack (longueur en x) */
-  function rackLay(L, S, H, o) {
+  /* f : face du rack (s, ou b pour la seconde rangée d'un rack double) ; les emplacements libres sont rendus aussi (st 0) */
+  function rackLay(L, S, H, o, f) {
     const nb = Math.max(1, Math.round(L * 100 / (o.bay || 270))), bl = L / nb, n = o.lev || Math.max(2, Math.round(H / 1.5)), gp = H / n;
     const np = Math.max(1, Math.floor((bl - 0.1) / 0.85)), pd = Math.min(1.2, S - 0.05), lh = Math.max(0.3, Math.min(1.15, gp - 0.12 - 0.144 - 0.15)), out = [];
     for (let j = 0; j < n; j++) for (let i = 0; i < nb; i++) for (let k = 0; k < np; k++) {
-      const hs = Math.floor(o.rnd() * 1000), st = o.slots ? (o.slots['s' + j + '_' + i + '_' + k] || 'c') : (hs % 10 > 7 ? '0' : 'c');
-      if (st === '0') continue;
-      out.push({ st: st, hs: hs, x: -L / 2 + i * bl + (k + 0.5) * bl / np, y: j ? j * gp + 0.12 : 0, w: 0.8, d: pd, h: st === 'c' ? 0.144 + lh * (0.8 + (hs % 5) * 0.05) : 0.144 });
+      const hs = Math.floor(o.rnd() * 1000), key = (f || 's') + j + '_' + i + '_' + k, st = o.slots ? (SLOT_OK[o.slots[key]] ? o.slots[key] : 'c') : (hs % 10 > 7 ? '0' : 'c');
+      out.push({ k: key, st: st, hs: hs, x: -L / 2 + i * bl + (k + 0.5) * bl / np, y: j ? j * gp + 0.12 : 0, w: 0.8, d: pd, h: st === 'c' ? 0.144 + lh * (0.8 + (hs % 5) * 0.05) : 0.144 });
     }
     return out;
   }
@@ -1161,10 +1202,10 @@
     const T = MODELS[el.ptype] || MODELS.rack, W = el.w / 100, D = el.h / 100, H = AL.planZ(el) / 100, L = Math.max(W, D), S = Math.min(W, D), o = opts(T, el, el.id || el.ptype);
     if (el.ptype === 'rack2') {
       const r = rack2Runs(S); let list = [];
-      [-1, 1].forEach(function (s) { list = list.concat(rackLay(L, r.s1, H, o).map(function (p) { p.z = s * r.zc; return p; })); });
+      [-1, 1].forEach(function (s, ix) { list = list.concat(rackLay(L, r.s1, H, o, ix ? 'b' : 's').filter(function (p) { return p.st !== '0'; }).map(function (p) { p.z = s * r.zc; return p; })); });
       return { turn: D > W, list: list };
     }
-    return { turn: D > W, list: rackLay(L, S, H, o).map(function (p) { p.z = 0; return p; }) };
+    return { turn: D > W, list: rackLay(L, S, H, o).filter(function (p) { return p.st !== '0'; }).map(function (p) { p.z = 0; return p; }) };
   };
   function rackBays(L, o) { const nb = Math.max(1, Math.round(L * 100 / (o.bay || 270))); return { nb: nb, bl: L / nb }; }
   /* une rangée centrée en zc, de profondeur S : échelles, lisses et diagonales */
@@ -1176,30 +1217,37 @@
   /* protections posées d'office et recalculées avec le rack : protège-montant jaune au pied de chaque montant des faces côté allée,
      protection d'extrémité à chaque bout de la rangée, sur toute la profondeur De */
   function rackProt(b, L, o, faces, De) {
-    const y0 = rackBays(L, o), nb = y0.nb, bl = y0.bl, pj = LM(LC.yel, { r: 0.55, m: 0.1 }), pn = LM(LC.black, { r: 0.6 });
-    for (let i = 0; i <= nb; i++) {
-      const x = Math.max(-L / 2 + 0.04, Math.min(L / 2 - 0.04, -L / 2 + i * bl));
+    const y0 = rackBays(L, o), xs = [];
+    for (let i = 0; i <= y0.nb; i++) xs.push(Math.max(-L / 2 + 0.04, Math.min(L / 2 - 0.04, -L / 2 + i * y0.bl)));
+    protG(b, xs, L, faces, De);
+  }
+  /* protections d'un stockage : xs, abscisses des montants ; faces, [z de la face, sens vers l'allée] ; bouts à ±(L/2 + 16 cm) sur la profondeur De */
+  function protG(b, xs, L, faces, De, z0) {
+    const pj = LM(LC.yel, { r: 0.55, m: 0.1 }), pn = LM(LC.black, { r: 0.6 }); z0 = z0 || 0;
+    xs.forEach(function (x) {
       faces.forEach(function (f) {
         const e = f[0], s = f[1], zf = e + s * 0.02;
         b.box(x, 0, zf, 0.17, 0.4, 0.04, pj);
         [-1, 1].forEach(function (t) { b.box(x + t * 0.08, 0, e - s * 0.03, 0.012, 0.4, 0.1, pj); });
         [0.1, 0.25].forEach(function (y) { b.box(x, y, zf, 0.172, 0.05, 0.042, pn); });
       });
-    }
+    });
     [-1, 1].forEach(function (s) {
       const xe = s * (L / 2 + 0.16), de = De + 0.1;
-      [-1, 1].forEach(function (t) { b.box(xe, 0, t * (de / 2 - 0.05), 0.1, 0.42, 0.1, pj).box(xe, 0, t * (de / 2 - 0.05), 0.2, 0.012, 0.2, pj); });
+      [-1, 1].forEach(function (t) { b.box(xe, 0, z0 + t * (de / 2 - 0.05), 0.1, 0.42, 0.1, pj).box(xe, 0, z0 + t * (de / 2 - 0.05), 0.2, 0.012, 0.2, pj); });
       [0.12, 0.3].forEach(function (y) {
-        b.box(xe, y, 0, 0.08, 0.1, de, pj);
+        b.box(xe, y, z0, 0.08, 0.1, de, pj);
         const nr = Math.max(2, Math.round(de / 0.2));
-        for (let k = 1; k < nr; k += 2) b.box(xe, y, -de / 2 + (k + 0.5) * de / nr, 0.082, 0.102, de / nr, pn);
+        for (let k = 1; k < nr; k += 2) b.box(xe, y, z0 - de / 2 + (k + 0.5) * de / nr, 0.082, 0.102, de / nr, pn);
       });
     });
   }
   /* emplacements : palette chargée (c), palette vide (v) ou libre (0) ; en 3D, vraies palettes en bois et cartons comme au sol */
-  function rackPals(b, L, S, H, o, zc) {
+  function rackPals(b, L, S, H, o, zc, f) {
     const wd = LM(LC.wood, { r: 0.9 }), cards = [LM('#C8A27A', { r: 0.9 }), LM('#B98E61', { r: 0.9 }), LM('#D7B993', { r: 0.9 })];
-    rackLay(L, S, H, o).forEach(function (p) {
+    rackLay(L, S, H, o, f).forEach(function (p) {
+      slotRec(b, p.k, p.st, p.x, p.y + 0.5, zc);
+      if (p.st === '0') return;
       if (!o.riche) { b.box(p.x, p.y, zc, 0.8, 0.144, p.d, wd); if (p.st === 'c') b.box(p.x, p.y + 0.144, zc, 0.76, p.h - 0.144, p.d - 0.04, cards[p.hs % 3]); return; }
       if (p.st === 'c' && o.sansC) return;
       pallet(b, p.x, p.y, zc, p.w, p.d);
@@ -1211,7 +1259,7 @@
   L0('rack', function (b, W0, D0, H, o) {
     long(b, W0, D0, function (L, S) {
       rackRun(b, L, S, H, o, 0);
-      rackProt(b, L, o, [[S / 2, 1], [-S / 2, -1]], S);
+      if (o.prot) rackProt(b, L, o, [[S / 2, 1], [-S / 2, -1]], S);
       rackPals(b, L, S, H, o, 0);
       if (o.toit) toitG(b, L, -S / 2 - 0.6, S / 2 + 0.6, H + 0.3, false, rackPosts(L, S, H, o, 0));
     });
@@ -1223,20 +1271,22 @@
       /* entretoises dos à dos entre les montants des deux rangées */
       for (let i = 0; i <= y0.nb; i++) { const x = Math.max(-L / 2 + 0.04, Math.min(L / 2 - 0.04, -L / 2 + i * y0.bl)); [0.3, 0.6, 0.9].forEach(function (k) { b.box(x, k * H - 0.02, 0, 0.05, 0.04, RK2_VIDE + 0.08, up); }); }
       /* protège-montants seulement sur les deux faces extérieures (côtés allées) */
-      rackProt(b, L, o, [[r.zc + r.s1 / 2, 1], [-(r.zc + r.s1 / 2), -1]], S);
-      [-1, 1].forEach(function (s) { rackPals(b, L, r.s1, H, o, s * r.zc); });
+      if (o.prot) rackProt(b, L, o, [[r.zc + r.s1 / 2, 1], [-(r.zc + r.s1 / 2), -1]], S);
+      [-1, 1].forEach(function (s, ix) { rackPals(b, L, r.s1, H, o, s * r.zc, ix ? 'b' : 's'); });
       if (o.toit) toitG(b, L, -S / 2 - 0.6, S / 2 + 0.6, H + 0.3, true, rackPosts(L, r.s1, H, o, -r.zc).concat(rackPosts(L, r.s1, H, o, r.zc)));
     });
   }, { col: '#1F4E79', old: '#DCE6F2' });
   L0('rayonnage', function (b, W0, D0, H, o) {
     long(b, W0, D0, function (L, S) {
-      const ns = Math.max(1, Math.round(L)), sl = L / ns, gm = LM('#9CA3AF', { r: 0.5, m: 0.4 }), sh = LM('#CBD5E1', { r: 0.6, m: 0.2 }), bins = [LM('#2563EB', { r: 0.6 }), LM('#F28C1A', { r: 0.6 }), LM('#16A34A', { r: 0.6 })];
-      for (let i = 0; i <= ns; i++) { const x = Math.max(-L / 2 + 0.02, Math.min(L / 2 - 0.02, -L / 2 + i * sl)); b.box(x, 0, -S / 2 + 0.02, 0.04, H, 0.04, gm).box(x, 0, S / 2 - 0.02, 0.04, H, 0.04, gm); }
+      const ns = Math.max(1, Math.round(L)), sl = L / ns, gm = o.galva ? GALVA : LM('#9CA3AF', { r: 0.5, m: 0.4 }), sh = LM('#CBD5E1', { r: 0.6, m: 0.2 }), bins = [LM('#2563EB', { r: 0.6 }), LM('#F28C1A', { r: 0.6 }), LM('#16A34A', { r: 0.6 })], xs = [], posts = [];
+      for (let i = 0; i <= ns; i++) { const x = Math.max(-L / 2 + 0.02, Math.min(L / 2 - 0.02, -L / 2 + i * sl)); xs.push(x); posts.push([x, -S / 2 + 0.02, H], [x, S / 2 - 0.02, H]); b.box(x, 0, -S / 2 + 0.02, 0.04, H, 0.04, gm).box(x, 0, S / 2 - 0.02, 0.04, H, 0.04, gm); }
       const lv = Math.max(3, Math.round(H / 0.45));
       for (let j = 0; j < lv; j++) {
         const y = 0.1 + j * (H - 0.15) / (lv - 1); b.box(0, y, 0, L, 0.02, S, sh);
-        if (j < lv - 1) for (let i = 0; i < ns; i++) for (let k = 0; k < 3; k++) { const hs = Math.floor(o.rnd() * 1000); if (hs % 4 === 0) continue; b.box(-L / 2 + i * sl + (k + 0.5) * sl / 3, y + 0.02, 0, sl / 3 - 0.06, Math.min(0.25, (H - 0.15) / (lv - 1) - 0.1), S * 0.8, bins[hs % 3]); }
+        if (j < lv - 1) for (let i = 0; i < ns; i++) for (let k = 0; k < 3; k++) { const hs = Math.floor(o.rnd() * 1000), xk = -L / 2 + i * sl + (k + 0.5) * sl / 3; if (slotSt(b, o, 's' + j + '_' + i + '_' + k, hs % 4 === 0 ? '0' : 'c', xk, y + 0.1, 0) === '0') continue; b.box(xk, y + 0.02, 0, sl / 3 - 0.06, Math.min(0.25, (H - 0.15) / (lv - 1) - 0.1), S * 0.8, bins[hs % 3]); }
       }
+      if (o.prot) protG(b, xs, L - 0.04, [[S / 2, 1], [-S / 2, -1]], S);
+      if (o.toit) toitG(b, L, -S / 2 - 0.6, S / 2 + 0.6, H + 0.3, false, posts);
     });
   }, { col: '#9CA3AF', old: '#E5E7EB' });
   L0('palette', function (b, W, D, H, o) {
@@ -1417,11 +1467,15 @@
 
   /* ---------- Pièces d'un objet du plan ---------- */
   const PCACHE = new Map();
-  function opts(T, el, seed) { const f = /^#[0-9a-f]{6}$/i.test(el.fill || '') && el.fill !== T.old ? el.fill : ''; return { rev: REV[el.rev] ? el.rev : T.rev, lev: el.lev || T.lev, bay: el.bay, load: !!T.load && el.load !== false, col: f || T.col || '#94A3B8', rnd: rng(hash(seed)), slots: el.slots && typeof el.slots === 'object' ? el.slots : null, trous: Array.isArray(el.trous) ? el.trous : null, toit: !!el.toit, galva: !!el.galva }; }
+  /* stockages : protections posées d'office (racks à palettes, cantilevers) ou au choix (rayonnages) */
+  const STO_PROT = { rack: 1, rack2: 1, rackdyn: 1, drivein: 1, canti1: 1, canti2: 1, rayonnage: 0, rayonmi: 0, etagerebac: 0, picking: 0 };
+  AL.STO_PROT = STO_PROT;
+  function optSig(el) { return (el.toit ? 't' : '') + (el.galva ? 'g' : '') + (el.prot === false ? 'n' : el.prot ? 'p' : ''); }
+  function opts(T, el, seed) { const f = /^#[0-9a-f]{6}$/i.test(el.fill || '') && el.fill !== T.old ? el.fill : ''; return { rev: REV[el.rev] ? el.rev : T.rev, lev: el.lev || T.lev, bay: el.bay, load: !!T.load && el.load !== false, col: f || T.col || '#94A3B8', rnd: rng(hash(seed)), slots: el.slots && typeof el.slots === 'object' ? el.slots : null, trous: Array.isArray(el.trous) ? el.trous : null, toit: !!el.toit, galva: !!el.galva, prot: el.prot === false ? false : el.prot ? true : !!STO_PROT[el.ptype] }; }
   /* mode : rien pour le plan 2D ; 'r' en 3D (détails) ; 'rs' en 3D sans les palettes chargées, remplacées par le modèle réel */
   AL.modelParts = function (el, mode) {
     const T = MODELS[el.ptype]; if (!T) return [];
-    const H = AL.planZ(el) / 100, key = [el.ptype, el.w, el.h, H, el.lev || '', el.bay || '', el.load === false ? 0 : 1, el.fill || '', el.rev || '', el.id, el.slots ? JSON.stringify(el.slots) : '', el.trous ? JSON.stringify(el.trous) : '', (el.toit ? 't' : '') + (el.galva ? 'g' : ''), mode || ''].join('|');
+    const H = AL.planZ(el) / 100, key = [el.ptype, el.w, el.h, H, el.lev || '', el.bay || '', el.load === false ? 0 : 1, el.fill || '', el.rev || '', el.id, el.slots ? JSON.stringify(el.slots) : '', el.trous ? JSON.stringify(el.trous) : '', optSig(el), mode || ''].join('|');
     let p = PCACHE.get(key);
     if (!p) {
       const b = new Rec(), o = opts(T, el, el.id || el.ptype); o.riche = !!mode; o.sansC = mode === 'rs'; T.f(b, el.w / 100, el.h / 100, H, o); p = b.p;
@@ -1436,13 +1490,17 @@
     const L = Math.max(el.w, el.h) / 100, H = AL.planZ(el) / 100, nb = Math.max(1, Math.round(L * 100 / (el.bay || 270))), bl = L / nb;
     return { nb: nb, np: Math.max(1, Math.floor((bl - 0.1) / 0.85)), n: el.lev || Math.max(2, Math.round(H / 1.5)), bl: bl, L: L, H: H };
   };
-  AL.rackSlotMap = function (el) {
-    const g = AL.rackGrid(el), out = {};
-    if (el.slots && typeof el.slots === 'object') { for (let j = 0; j < g.n; j++) for (let i = 0; i < g.nb; i++) for (let k = 0; k < g.np; k++) { const key = 's' + j + '_' + i + '_' + k; out[key] = el.slots[key] || 'c'; } return out; }
-    const r = rng(hash(el.id || el.ptype));
-    for (let j = 0; j < g.n; j++) for (let i = 0; i < g.nb; i++) for (let k = 0; k < g.np; k++) { const hs = Math.floor(r() * 1000); out['s' + j + '_' + i + '_' + k] = hs % 10 > 7 ? '0' : 'c'; }
-    return out;
+  /* Emplacements d'un stockage : chaque emplacement (clé, état, position en m dans le repère de l'objet), tel que dessiné en 3D */
+  AL.STO_SLOTS = { rack: 1, rack2: 1, rackdyn: 1, drivein: 1, canti1: 1, canti2: 1, rayonnage: 1, rayonmi: 1, etagerebac: 1, picking: 1 };
+  AL.STO_PAL = { rack: 1, rack2: 1, rackdyn: 1, drivein: 1 };
+  AL.stoSlots = function (el) {
+    const T = MODELS[el.ptype]; if (!T || !AL.STO_SLOTS[el.ptype]) return null;
+    const b = new Rec(), o = opts(T, el, el.id || el.ptype); b.sl = [];
+    T.f(b, el.w / 100, el.h / 100, AL.planZ(el) / 100, o);
+    const map = {}; b.sl.forEach(function (q) { map[q.k] = q.st; });
+    return { list: b.sl, map: map, pal: !!AL.STO_PAL[el.ptype] };
   };
+  AL.rackSlotMap = function (el) { const r = AL.stoSlots(el); return r ? r.map : {}; };
 
   /* ---------- Géométrie : sommets et faces de chaque forme, dans son repère ---------- */
   const NS = 14;
@@ -1497,7 +1555,7 @@
   AL.modelTop = function (el) {
     const T = MODELS[el.ptype]; if (!T) return '';
     if (T.top) { const r = T.top(el.w, el.h, el); if (r != null) return r; }
-    const parts = AL.modelParts(el), key = el.ptype + '|' + el.w + '|' + el.h + '|' + AL.planZ(el) + '|' + (el.lev || '') + '|' + (el.bay || '') + '|' + (el.load === false ? 0 : 1) + '|' + (el.fill || '') + '|' + (el.rev || '') + '|' + el.id + '|' + (el.slots ? JSON.stringify(el.slots) : '') + '|' + (el.trous ? JSON.stringify(el.trous) : '') + '|' + (el.toit ? 't' : '') + (el.galva ? 'g' : '');
+    const parts = AL.modelParts(el), key = el.ptype + '|' + el.w + '|' + el.h + '|' + AL.planZ(el) + '|' + (el.lev || '') + '|' + (el.bay || '') + '|' + (el.load === false ? 0 : 1) + '|' + (el.fill || '') + '|' + (el.rev || '') + '|' + el.id + '|' + (el.slots ? JSON.stringify(el.slots) : '') + '|' + (el.trous ? JSON.stringify(el.trous) : '') + '|' + optSig(el);
     if (TCACHE.has(key)) return TCACHE.get(key);
     const col = el.fill && el.fill !== T.old ? el.fill : T.col, ox = el.w / 2, oz = el.h / 2, Hm = Math.max(0.1, AL.planZ(el) / 100), sw = f1(Math.max(0.6, Math.min(2, Math.max(el.w, el.h) * 0.006)));
     /* toiture d'un rack ou d'un cantilever : contour en tirets, pour voir la structure dessous */
@@ -1528,7 +1586,7 @@
   AL.modelTopMono = function (el) {
     const T = MODELS[el.ptype]; if (!T) return '';
     if (T.topMono) return T.topMono(el.w, el.h);
-    const key = el.ptype + '|' + el.w + '|' + el.h + '|' + AL.planZ(el) + '|' + (el.lev || '') + '|' + (el.bay || '') + '|' + (el.load === false ? 0 : 1) + '|' + el.id + '|' + (el.slots ? JSON.stringify(el.slots) : '') + '|' + (el.trous ? JSON.stringify(el.trous) : '') + '|' + (el.toit ? 't' : '');
+    const key = el.ptype + '|' + el.w + '|' + el.h + '|' + AL.planZ(el) + '|' + (el.lev || '') + '|' + (el.bay || '') + '|' + (el.load === false ? 0 : 1) + '|' + el.id + '|' + (el.slots ? JSON.stringify(el.slots) : '') + '|' + (el.trous ? JSON.stringify(el.trous) : '') + '|' + optSig(el);
     if (MCACHE.has(key)) return MCACHE.get(key);
     const parts = AL.modelParts(el), ox = el.w / 2, oz = el.h / 2, Hm = Math.max(0.1, AL.planZ(el) / 100), area = el.w * el.h;
     const list = [], roofV = [];

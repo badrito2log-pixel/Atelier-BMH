@@ -526,9 +526,10 @@
         if (AR) return o;   /* noms et surfaces : dessinés au-dessus du mobilier (planLabels) */
         if (el.zs ? nm || el.showDim === true : nm || dimOn) {
           const lf = el.fs || Math.max(14, Math.min(40, S * 0.07));
-          o += textAt([nm || (el.zs ? m1(polyArea(el)) + ' m²' : 'Pièce')], x + 24, y + 24 + lf * 0.9, lf, { bold: !el.zs || !!nm, color: '#4B5563' });
+          const et = !el.zs && (el.et | 0) > 0 ? 'R+' + Math.min(AL.ET_MAX || 9, el.et | 0) : '';
+          o += textAt([(nm || (el.zs ? m1(polyArea(el)) + ' m²' : 'Pièce')) + (et && !dimOn ? ' (' + et + ')' : '')], x + 24, y + 24 + lf * 0.9, lf, { bold: !el.zs || !!nm, color: '#4B5563' });
           if (el.zs && !nm) return o;
-          if (dimOn) o += textAt([m1(polyArea(el)) + ' m²'], x + 24, y + 34 + lf * 1.85, lf * 0.72, { color: '#6B7280' });
+          if (dimOn) o += textAt([m1(polyArea(el)) + ' m²' + (et ? ' · ' + et : '')], x + 24, y + 34 + lf * 1.85, lf * 0.72, { color: '#6B7280' });
         }
         return o;
       }
@@ -1220,13 +1221,56 @@
   AL.planCur = function (board) { const L = AL.planLevels(board); return L ? Math.max(0, Math.min(L.length - 1, board.lvl | 0)) : 0; };
   AL.planLvH = function (board, i) { const L = AL.planLevels(board), q = L && L[i]; return Math.max(200, Math.min(1500, q && +q.h > 0 ? +q.h : 300)); };
   AL.planLvBase = function (board, lv) { let y = 0; if (AL.planLevels(board)) for (let i = 0; i < lv; i++) y += AL.planLvH(board, i) + AL.LV_SLAB; return y; };
+  /* ---------- Étages d'une pièce ou d'une maison (el.et : 0 plain-pied, 1 pour R+1…), sur un seul plan ----------
+     La 3D monte les murs de la pièce, répète ses fenêtres, pose un plancher par étage et relève sa toiture ;
+     hauteur d'un étage : celle des murs de la pièce, plus la dalle. */
+  AL.ET_MAX = 9;
+  AL.planPoly = function (e) {
+    const p = e.ptype === 'sol' && e.pts ? e.pts : [[0, 0], [1, 0], [1, 1], [0, 1]], a = (e.rot || 0) * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+    return p.map(function (q) { const dx = q[0] * e.w - e.w / 2, dy = q[1] * e.h - e.h / 2; return { x: cx + dx * c - dy * s, y: cy + dx * s + dy * c }; });
+  };
+  AL.inPoly = function (pt, P) {
+    let ins = false;
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i].y > pt.y) !== (P[j].y > pt.y) && pt.x < (P[j].x - P[i].x) * (pt.y - P[i].y) / (P[j].y - P[i].y) + P[i].x) ins = !ins;
+    return ins;
+  };
+  function nearEdge(pt, P, tol) {
+    for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+      const a = P[j], b = P[i], dx = b.x - a.x, dy = b.y - a.y, L2 = dx * dx + dy * dy, t = L2 ? Math.max(0, Math.min(1, ((pt.x - a.x) * dx + (pt.y - a.y) * dy) / L2)) : 0;
+      if (Math.hypot(pt.x - a.x - t * dx, pt.y - a.y - t * dy) <= tol) return true;
+    }
+    return false;
+  }
+  function covers(pt, P) { return AL.inPoly(pt, P) || nearEdge(pt, P, 40); }
+  /* extrémités de l'axe d'un mur */
+  AL.wallEnds = function (w) {
+    const L = Math.max(w.w, w.h), S = Math.min(w.w, w.h), a = ((w.rot || 0) + (w.h > w.w ? 90 : 0)) * Math.PI / 180, cx = w.x + w.w / 2, cy = w.y + w.h / 2, hl = (L - S) / 2, ux = Math.cos(a), uy = Math.sin(a);
+    return [{ x: cx - ux * hl, y: cy - uy * hl }, { x: cx + ux * hl, y: cy + uy * hl }];
+  };
+  AL.etInfo = function (board) {
+    const els = (board && board.elements) || [], isP = function (e) { return e.type === 'widget' && e.kind === 'plan'; };
+    const rooms = [], walls = els.filter(function (e) { return isP(e) && AL.PLAN_WALL[e.ptype]; });
+    els.forEach(function (e) { if (isP(e) && e.ptype === 'sol' && !e.zs && (e.et | 0) > 0) rooms.push({ el: e, et: Math.min(AL.ET_MAX, e.et | 0), poly: AL.planPoly(e), lv: e.lv | 0 }); });
+    if (!rooms.length && !walls.some(function (w) { return (w.et | 0) > 0; })) return null;
+    const onRoom = function (w, r) { if ((w.lv | 0) !== r.lv) return false; const A = AL.wallEnds(w); return covers(A[0], r.poly) && covers(A[1], r.poly); };
+    rooms.forEach(function (r) { let h = 0; walls.forEach(function (w) { if (onRoom(w, r)) h = Math.max(h, AL.planZ(w)); }); r.h = h || 300; r.P = r.h + AL.LV_SLAB; });
+    return {
+      rooms: rooms,
+      /* nombre d'étages d'un mur : le sien, ou celui de la pièce la plus haute qu'il borde */
+      wall: function (w) { let et = Math.min(AL.ET_MAX, w.et | 0); rooms.forEach(function (r) { if (r.et > et && onRoom(w, r)) et = r.et; }); return et; },
+      /* pièce à étages sous un point du plan (la plus haute s'il y en a plusieurs) */
+      roomAt: function (x, y, lv) { let best = null; rooms.forEach(function (r) { if (r.lv === (lv | 0) && AL.inPoly({ x: x, y: y }, r.poly) && (!best || r.et > best.et)) best = r; }); return best; },
+      roomOf: function (el) { for (let i = 0; i < rooms.length; i++) if (rooms[i].el === el) return rooms[i]; return null; },
+      sig: JSON.stringify(rooms.map(function (r) { return [r.el.id, r.et, r.P, r.el.x, r.el.y, r.el.w, r.el.h, r.el.rot || 0]; }))
+    };
+  };
   AL.planLvName = function (board, i) { const L = AL.planLevels(board), q = L && L[i], n = q && String(q.name || '').trim(); return n || (i ? 'Étage ' + i : 'Rez-de-chaussée'); };
   /* Noms et surfaces des pièces (style architecte), au-dessus de tout le reste du plan */
   function roomLabel(el) {
     const HID = AL.R.planHide || {}, nm = el.name || '', showN = !HID.noms && nm, showA = !HID.surfaces && el.showDim !== false;
     if (!showN && !showA) return '';
     const pt = (el.pts || [[0, 0], [1, 0], [1, 1], [0, 1]]).map(function (q) { return [el.x + q[0] * el.w, el.y + q[1] * el.h]; });
-    const lp = labelPt(pt, el.x, el.y, el.w, el.h), lf = el.fs || Math.max(16, Math.min(34, Math.min(el.w, el.h) * 0.075)), ar = m1(polyArea(el)) + ' m²';
+    const lp = labelPt(pt, el.x, el.y, el.w, el.h), lf = el.fs || Math.max(16, Math.min(34, Math.min(el.w, el.h) * 0.075)), ar = m1(polyArea(el)) + ' m²' + (!el.zs && (el.et | 0) > 0 ? ' · R+' + Math.min(AL.ET_MAX || 9, el.et | 0) : '');
     if (showN && showA) return textAt([nm], lp[0], lp[1] - lf * 0.12, lf, { bold: true, color: INK, anchor: 'middle' }) + textAt([ar], lp[0], lp[1] + lf * 1.02, lf * 0.84, { color: '#374151', anchor: 'middle' });
     return textAt([showN ? nm : ar], lp[0], lp[1] + lf * 0.34, showN ? lf : lf * 0.8, { bold: !!showN, color: showN ? INK : '#374151', anchor: 'middle' });
   }
