@@ -64,8 +64,10 @@
   /* serveur Node.js sans réponse : le serveur Apps Script reprend la main pendant 3 minutes */
   function nodeDown() { nodeHS = Date.now() + 3 * 60 * 1000; try { sessionStorage.setItem(HS, String(nodeHS)); } catch (e) { /* stockage indisponible */ } }
   function nodeOk(action) { return !!NODE_ACTIONS[action] && location.protocol === 'https:' && Date.now() > nodeHS; }
+  /* fichiers joints : plus de temps pour l'envoi */
+  function lourd(body) { return String(body).length > 200000; }
   function sendNode(body) {
-    const ctl = window.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, 10000) : 0;
+    const ctl = window.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, lourd(body) ? 60000 : 10000) : 0;
     return fetch(NODE, { method: 'POST', body: body, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, cache: 'no-store', credentials: 'same-origin', signal: ctl ? ctl.signal : undefined })
       .then(function (r) { clearTimeout(t); if (!r.ok) throw new Error(INDISPO); return r.json(); }, function (err) { clearTimeout(t); throw err; })
       .then(function (res) { if (!res || typeof res !== 'object' || Array.isArray(res) || res.indisponible) throw new Error(INDISPO); return res; });
@@ -129,9 +131,9 @@
     if (res && res.error) { const er = new Error(plain(res.error)); er.res = res; er.code = res.error; throw er; }
     return res;
   }
-  /* Requête limitée à 30 secondes : jamais d'attente sans fin */
+  /* Requête limitée à 30 secondes (90 avec des fichiers joints) : jamais d'attente sans fin */
   function send(u, body, essais) {
-    const ctl = window.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, 30000) : 0;
+    const ctl = window.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { ctl.abort(); }, lourd(body) ? 90000 : 30000) : 0;
     return fetch(u, { method: 'POST', body: body, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
       .then(function (r) { clearTimeout(t); return r; }, function (err) {
         clearTimeout(t);

@@ -558,6 +558,30 @@ Actualité :
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
 
+FLÈCHES QUI RESTENT OÙ ON LES POSE, FICHIERS JOINTS DANS « NOUS CONTACTER »
+(version 62, serveur Apps Script version 29, serveur Node.js version 6)
+- Flèches : le bout s'accroche à l'endroit exact où on le lâche sur le bord d'une forme, et n'en
+  bouge plus. Avant, il repartait vers un autre côté, ou s'accrochait au fond placé derrière.
+- Un grand rectangle de fond, un cadre ou une zone n'attrape plus les flèches : seul son bord le
+  peut. Lâcher à côté d'une forme (16 pixels) suffit à s'y accrocher.
+- Milieu d'un côté : léger aimant. Centre d'une forme : accroche automatique, la flèche choisit
+  son côté et en change quand les formes bougent. Alt ou Ctrl enfoncé : bout libre, sans aimant.
+- Flèche coudée : chaque tronçon se tire, premier et dernier compris, les bouts restent
+  accrochés ; près de l'alignement, le tronçon se remet droit tout seul.
+- Flèche droite ou courbe : tirer un rond blanc du trait crée un point de passage, autant que
+  voulu ; le ramener sur la ligne le retire.
+- On peut aussi tirer directement le trait, sans viser un rond. Double-clic : le libellé.
+- Les textes et les formes tournées s'accrochent aussi ; la flèche suit la rotation.
+- « Nous contacter » : bouton Joindre un fichier. PDF, photo (JPG, PNG, GIF, WEBP, HEIC si
+  l'appareil sait l'ouvrir), Word, Excel, PowerPoint, LibreOffice, texte, CSV. 5 fichiers et
+  3 Mo en tout au plus ; les photos lourdes sont réduites à 2 000 pixels avant l'envoi.
+- Les fichiers arrivent en pièces jointes de l'e-mail. L'onglet Messages garde leurs noms, pas
+  les fichiers.
+  À METTRE À JOUR : le serveur Node.js suit le site, rien à faire. Pour le serveur de secours,
+  coller serveur-google-apps-script.gs (version 29) dans Apps Script puis Déployer > Gérer les
+  déploiements > Modifier > Nouvelle version. Sans cela, un message passé par le secours arrive
+  sans ses fichiers, et le site le dit à la personne.
+
 DÉPART DE LA VISITE À L'ÉTAGE, ESCALIERS JUSQU'AUX ÉTAGES, FENÊTRES D'ÉTAGE VUES DE DEHORS,
 COULEUR DES OBJETS, VÉHICULES ET ENGINS (version 61, sans changement des serveurs)
 - Rond rouge (départ de la visite) : il a maintenant son étage. Choisir R+1 dans la barre, puis

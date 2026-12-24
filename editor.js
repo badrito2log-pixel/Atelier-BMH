@@ -1345,12 +1345,18 @@
         map = map || mapEls();
         const g = R.linkGeom(el, map), n = g.pts.length;
         h += '<path class="ov-link" d="' + R.pathD(g.pts, g.c1, g.c2, g.round) + '"/>';
-        if (sel.length === 1 && !E.readonly && !(d && d.mode !== 'linkend' && d.mode !== 'seg' && d.mode !== 'bend' && d.mode !== 'via')) {
+        if (sel.length === 1 && !E.readonly && !(d && d.mode !== 'linkend' && d.mode !== 'seg' && d.mode !== 'via')) {
           const dot = function (k, q, cls, r) { h += '<circle class="' + cls + '" data-handle="' + k + '" cx="' + r1(q.x) + '" cy="' + r1(q.y) + '" r="' + r1(r / z) + '"/>'; };
-          if (!g.c1) {
-            if (el.route === 'elbow') { for (let i = 1; i < n - 2; i++) dot('seg-' + i, { x: (g.pts[i].x + g.pts[i + 1].x) / 2, y: (g.pts[i].y + g.pts[i + 1].y) / 2 }, 'ov-m', 4.5); }
-            else if (el.via && el.via.length) el.via.forEach(function (q, j) { dot('via-' + j, g.pts[j + 1], 'ov-m', 4.5); });
-            else dot('mid', g.mid, 'ov-m', 4.5);
+          const vu = function (a, b, m) { return Math.hypot(a.x - b.x, a.y - b.y) * z >= m; };
+          /* zone de prise des bouts, plus large que le rond */
+          dot('from', g.pts[0], 'ov-hz', 13); dot('to', g.pts[n - 1], 'ov-hz', 13);
+          if (el.measure) { /* cote : seulement ses deux bouts */ }
+          else if (el.route === 'elbow') { for (let i = 0; i < n - 1; i++) if (vu(g.pts[i], g.pts[i + 1], i && i < n - 2 ? 14 : 44)) dot('seg-' + i, { x: (g.pts[i].x + g.pts[i + 1].x) / 2, y: (g.pts[i].y + g.pts[i + 1].y) / 2 }, 'ov-m', 4.5); }
+          else {
+            /* points de passage (pleins) et, entre eux, de quoi en ajouter (creux) */
+            const K = g.knots || [g.pts[0], g.pts[n - 1]];
+            for (let j = 0; j < K.length - 1; j++) if (vu(K[j], K[j + 1], 40)) dot('add-' + j, !g.knots ? g.mid : el.route === 'curve' ? g.pts[j * R.LISSE + R.LISSE / 2] : { x: (K[j].x + K[j + 1].x) / 2, y: (K[j].y + K[j + 1].y) / 2 }, 'ov-ma', 4);
+            if (g.knots) el.via.forEach(function (q, j) { dot('via-' + j, K[j + 1], 'ov-m', 5); });
           }
           dot('from', g.pts[0], 'ov-e', 6.5); dot('to', g.pts[n - 1], 'ov-e', 6.5);
         }
@@ -1395,11 +1401,12 @@
       }
       h += '</g>' + deg;
     }
-    const tg = d && d.target ? { el: d.target, s: d.snap } : (!d && E.hover ? E.hover : null);
+    const tg = d && d.target ? { el: d.target, a: d.snap } : (!d && E.hover ? E.hover : null);
     if (tg && tg.el) {
-      const t = tg.el;
-      h += '<rect class="ov-target" x="' + r1(t.x - 3 / z) + '" y="' + r1(t.y - 3 / z) + '" width="' + r1(t.w + 6 / z) + '" height="' + r1(t.h + 6 / z) + '" rx="' + r1(4 / z) + '"/>';
-      ['t', 'r', 'b', 'l'].forEach(function (s) { const q = R.sidePoint(t, s, 0); h += '<circle class="ov-dot' + (tg.s === s ? ' on' : '') + '" cx="' + r1(q.x) + '" cy="' + r1(q.y) + '" r="' + r1((tg.s === s ? 6.5 : 5) / z) + '"/>'; });
+      const t = tg.el, a = tg.a || {};
+      h += '<rect class="ov-target' + (a.auto ? ' auto' : '') + '" x="' + r1(t.x - 3 / z) + '" y="' + r1(t.y - 3 / z) + '" width="' + r1(t.w + 6 / z) + '" height="' + r1(t.h + 6 / z) + '" rx="' + r1(4 / z) + '"' + (t.rot ? ' transform="rotate(' + t.rot + ' ' + r1(t.x + t.w / 2) + ' ' + r1(t.y + t.h / 2) + ')"' : '') + '/>';
+      ['t', 'r', 'b', 'l'].forEach(function (s) { const q = R.sidePoint(t, s, 0); h += '<circle class="ov-dot' + (a.s === s ? ' on' : '') + '" cx="' + r1(q.x) + '" cy="' + r1(q.y) + '" r="' + r1((a.s === s ? 6.5 : 4.5) / z) + '"/>'; });
+      if (a.pt && !a.s && !a.auto) h += '<circle class="ov-dot on" cx="' + r1(a.pt.x) + '" cy="' + r1(a.pt.y) + '" r="' + r1(6.5 / z) + '"/>';
     }
     if (E.plus && !d && sel.length === 1 && attachable(sel[0]) && !sel[0].locked && !E.readonly) {
       const el = sel[0], g = placement(el, E.plus), a = R.sidePoint(el, E.plus, 0), b = R.sidePoint(g, OPP[E.plus], 0);
@@ -1816,42 +1823,67 @@
       });
     });
   }
-  function targetAt(e, p, excludeId) {
-    const list = document.elementsFromPoint(e.clientX, e.clientY);
-    let hit = null;
-    for (let i = 0; i < list.length && !hit; i++) {
-      const g = list[i].closest && list[i].closest('#al-content > g[data-id]');
-      if (g && g.dataset.id !== excludeId) { const el = E.get(g.dataset.id); if (el && attachable(el) && !isFrame(el)) hit = el; }
-    }
-    if (hit) return hit;
-    const tol = 16 / E.view.z;
+  /* Ce qu'une flèche peut accrocher : toute forme visible (texte et forme tournée compris), sauf les traits, et sur un plan les murs et les toits */
+  function accrochable(e) {
+    if (e.type === 'link' || !(e.w > 0) || !(e.h > 0) || (e.type === 'shape' && e.shape === 'line') || !onLv(e)) return false;
+    if (isPlan(e)) { if (AL.PLAN_WALL[e.ptype] || ROOFS.indexOf(e.ptype) >= 0) return false; const hz = AL.planFlags(E.board).hide; if (hz && hz[AL.planLayer(e)]) return false; }
+    return true;
+  }
+  /* distance du point au contour (rond et losange : le vrai contour) */
+  function bordA(e, p) {
+    if (R.isRound(e) || (e.type === 'shape' && e.shape === 'diamond')) { const q = R.edgePoint(e, p, 0); return Math.hypot(q.x - p.x, q.y - p.y); }
+    return borderDist(e, R.versForme(e, p));
+  }
+  function sousPoint(e, p) { const q = R.versForme(e, p); return q.x > e.x && q.x < e.x + e.w && q.y > e.y && q.y < e.y + e.h; }
+  /* fond, cadre, zone ou pièce : une forme plus grande qui en contient d'autres ; on ne s'y accroche que par son bord */
+  function estFond(f) {
+    if (isFrame(f) || (isPlan(f) && AL.PLAN_FLOOR[f.ptype])) return true;
+    const s = f.w * f.h;
+    return E.board.elements.some(function (o) { return o !== f && o.type !== 'link' && !(o.type === 'shape' && (o.shape === 'text' || o.shape === 'line')) && o.w > 0 && o.h > 0 && o.w * o.h < s * 0.7 && sousPoint(f, { x: o.x + o.w / 2, y: o.y + o.h / 2 }) && o.w <= f.w && o.h <= f.h && !(o.type === 'icon' && o.group && o.group === f.group); });
+  }
+  /* Forme visée : celle qui est sous le pointeur, sinon celle dont le bord est le plus proche ; jamais le fond derrière */
+  function targetAt(e, p, excludeId, autre) {
+    const tol = 16 / E.view.z, L = E.board.elements;
+    for (let i = L.length - 1; i >= 0; i--) { const f = L[i]; if (f.id !== excludeId && f.id !== autre && accrochable(f) && sousPoint(f, p) && !estFond(f)) return f; }
     let best = null, bd = Infinity;
-    E.board.elements.forEach(function (f) {
-      if (f.id === excludeId || !attachable(f)) return;
-      const inside = p.x > f.x && p.x < f.x + f.w && p.y > f.y && p.y < f.y + f.h;
-      if (inside && !isFrame(f)) return;
-      const d = borderDist(f, p);
-      if (d <= tol && d < bd) { bd = d; best = f; }
-    });
+    for (let i = L.length - 1; i >= 0; i--) {
+      const f = L[i]; if (f.id === excludeId || f.id === autre || !accrochable(f)) continue;
+      const d = bordA(f, p); if (d >= bd || d > tol) continue;
+      if (d > tol / 2 && estFond(f)) continue;
+      bd = d; best = f;
+    }
     return best;
   }
-  function snapSide(el, p) {
-    const tol = 14 / E.view.z;
-    let best = null, bd = Infinity;
-    ['t', 'r', 'b', 'l'].forEach(function (s) { const q = R.sidePoint(el, s, 0), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; best = s; } });
-    return bd <= tol ? best : null;
-  }
-  function attachFor(el, p) {
-    const s = snapSide(el, p);
-    if (s) return { id: el.id, s: s };
-    const inside = p.x >= el.x - 1 && p.x <= el.x + el.w + 1 && p.y >= el.y - 1 && p.y <= el.y + el.h + 1;
-    if (inside && borderDist(el, p) <= 8 / E.view.z && !(el.type === 'shape' && (el.shape === 'ellipse' || el.shape === 'diamond'))) {
-      const side = R.nearestSide(el, p);
-      let x = Math.min(el.x + el.w, Math.max(el.x, p.x)), y = Math.min(el.y + el.h, Math.max(el.y, p.y));
-      if (side === 't') y = el.y; else if (side === 'b') y = el.y + el.h; else if (side === 'l') x = el.x; else x = el.x + el.w;
-      return { id: el.id, ax: Math.round((x - el.x) / el.w * 10000) / 10000, ay: Math.round((y - el.y) / el.h * 10000) / 10000 };
+  /* Point d'accroche : là où est le pointeur, sur le contour. Aimant léger au milieu des côtés, et en face de l'autre bout.
+     Au centre de la forme seulement : accroche automatique, la flèche choisit son côté et en change quand les formes bougent. */
+  function accroche(el, p, autre) {
+    const z = E.view.z; let bs = null, bd = Infinity;
+    ['t', 'r', 'b', 'l'].forEach(function (s) { const q = R.sidePoint(el, s, 0), d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; bs = s; } });
+    if (bd <= Math.min(10 / z, Math.max(4 / z, Math.min(el.w, el.h) * 0.3))) return { v: { id: el.id, s: bs }, s: bs, pt: R.sidePoint(el, bs, 0) };
+    const q = R.versForme(el, p), cx = el.x + el.w / 2, cy = el.y + el.h / 2;
+    if (Math.abs(q.x - cx) < el.w * 0.2 && Math.abs(q.y - cy) < el.h * 0.2) return { v: { id: el.id }, auto: true };
+    let x, y;
+    if (R.isRound(el) || (el.type === 'shape' && el.shape === 'diamond')) { const c = R.versForme(el, R.edgePoint(el, p, 0)); x = c.x; y = c.y; }
+    else {
+      x = Math.min(el.x + el.w, Math.max(el.x, q.x)); y = Math.min(el.y + el.h, Math.max(el.y, q.y));
+      const g = { l: x - el.x, r: el.x + el.w - x, t: y - el.y, b: el.y + el.h - y }, s = ['l', 'r', 't', 'b'].reduce(function (a, k) { return g[k] < g[a] ? k : a; }, 'l');
+      if (s === 't') y = el.y; else if (s === 'b') y = el.y + el.h; else if (s === 'l') x = el.x; else x = el.x + el.w;
+      /* presque en face de l'autre bout : pile en face, la flèche reste droite */
+      if (autre && !el.rot) {
+        const m = 7 / z;
+        if ((s === 'l' || s === 'r') && Math.abs(autre.y - y) < m && autre.y > el.y && autre.y < el.y + el.h) y = autre.y;
+        if ((s === 't' || s === 'b') && Math.abs(autre.x - x) < m && autre.x > el.x && autre.x < el.x + el.w) x = autre.x;
+      }
     }
-    return { id: el.id };
+    const k = function (v) { return Math.round(Math.max(0, Math.min(1, v)) * 1e5) / 1e5; };
+    return { v: { id: el.id, ax: k((x - el.x) / el.w), ay: k((y - el.y) / el.h) }, pt: R.versTableau(el, { x: x, y: y }) };
+  }
+  /* bout de la flèche posé au point : accroché s'il vise une forme ; Alt ou Ctrl : libre, sans aimant */
+  function poseBout(d, e, p, autreId, autrePt) {
+    const libre = e.altKey || e.ctrlKey || e.metaKey || d.el.measure;
+    d.target = libre ? null : targetAt(e, p, d.el.id, autreId);
+    d.snap = d.target ? accroche(d.target, p, autrePt) : null;
+    return d.snap ? d.snap.v : { x: Math.round(p.x), y: Math.round(p.y) };
   }
   function moveSnapshot() {
     const sel = selected().filter(function (e) { return !e.locked; }), ids = new Set(sel.map(function (e) { return e.id; })), list = [];
@@ -1905,6 +1937,7 @@
         if (e.shiftKey || e.ctrlKey || e.metaKey) { toggleSel(hit); renderOverlay(); E.renderProps(); return; }
         const already = E.sel.has(hit.id);
         if (!already) selectIds([hit.id]);
+        if (hit.type === 'link' && E.sel.size === 1 && !hit.locked && !E.readonly && !hit.measure && ((hit.from && hit.from.id != null) || (hit.to && hit.to.id != null))) { E.drag = { mode: 'corps', el: hit, start: p, hitId: hit.id, already: already }; renderOverlay(); return; }
         const orig = moveSnapshot(); addHosted(orig); addRiders(orig);
         E.drag = { mode: 'move', start: p, moved: false, orig: orig, anchor: orig.find(function (o) { return o.el.type !== 'link'; }), hitId: hit.id, already: already };
       } else {
@@ -1916,7 +1949,7 @@
     }
     if (t === 'link') {
       const tg = E.topt && E.topt.measure ? null : targetAt(e, p, null);
-      const from = tg ? attachFor(tg, p) : { x: Math.round(p.x), y: Math.round(p.y) };
+      const from = tg && !e.altKey && !e.ctrlKey && !e.metaKey ? accroche(tg, p).v : { x: Math.round(p.x), y: Math.round(p.y) };
       E.hover = null;
       E.drag = { mode: 'link', start: p, el: newLink(from, { x: p.x, y: p.y }), added: false, fromId: from.id };
       return;
@@ -1994,10 +2027,27 @@
     if (sel.length !== 1) return;
     const el = sel[0];
     if (el.type === 'link') {
-      if (k === 'from' || k === 'to') { const other = k === 'from' ? el.to : el.from; E.drag = { mode: 'linkend', el: el, end: k, other: other && other.id, moved: false }; return; }
-      const g = R.linkGeom(el, mapEls());
-      if (k.indexOf('seg-') === 0) { const i = +k.slice(4); E.drag = { mode: 'seg', el: el, i: i, base: g.pts.map(function (q) { return { x: q.x, y: q.y }; }), horiz: Math.abs(g.pts[i].y - g.pts[i + 1].y) < 0.5, sa: g.sa, sb: g.sb, start: p, moved: false }; return; }
-      if (k === 'mid') { E.drag = { mode: 'bend', el: el, start: p, moved: false }; return; }
+      const g = R.linkGeom(el, mapEls()), n = g.pts.length;
+      if (k === 'from' || k === 'to') {
+        const other = k === 'from' ? el.to : el.from, b = k === 'from' ? g.pts[0] : g.pts[n - 1];
+        E.drag = { mode: 'linkend', el: el, end: k, start: p, off: { x: p.x - b.x, y: p.y - b.y }, other: other && other.id, autre: k === 'from' ? g.pts[n - 1] : g.pts[0], via: el.via ? el.via.map(function (q) { return { x: q.x, y: q.y }; }) : null, cote: k === 'from' ? g.sa : g.sb, moved: false };
+        return;
+      }
+      if (k.indexOf('seg-') === 0) {
+        let i = +k.slice(4); if (i > n - 2) return;
+        let q = g.pts.map(function (o) { return { x: o.x, y: o.y }; });
+        const a = q[i], b = q[i + 1], l = Math.hypot(b.x - a.x, b.y - a.y) || 1, st = Math.min(24, l / 4), u = { x: (b.x - a.x) / l * st, y: (b.y - a.y) / l * st }, horiz = Math.abs(a.y - b.y) < 0.5;
+        /* premier ou dernier tronçon : le bout reste accroché, un décrochement se crée */
+        const dernier = i === n - 2;
+        if (dernier) { const c = { x: b.x - u.x, y: b.y - u.y }; q.splice(i + 1, 0, c, { x: c.x, y: c.y }); }
+        if (i === 0) { const c = { x: a.x + u.x, y: a.y + u.y }; q.splice(1, 0, c, { x: c.x, y: c.y }); i = 2; }
+        /* le tronçon voisin d'une forme reste devant elle : la flèche ne rentre pas dedans */
+        const lim = [], m = q.length, dv = function (a, b) { return horiz ? Math.sign(b.y - a.y) : Math.sign(b.x - a.x); };
+        if (i === 1 && el.from && el.from.id != null) lim.push([horiz ? q[0].y : q[0].x, dv(q[0], q[1])]);
+        if (i === m - 3 && el.to && el.to.id != null) lim.push([horiz ? q[m - 1].y : q[m - 1].x, dv(q[m - 1], q[m - 2])]);
+        E.drag = { mode: 'seg', el: el, i: i, base: q, horiz: horiz, lim: lim, sa: g.sa, sb: g.sb, start: p, moved: false }; return;
+      }
+      if (k.indexOf('add-') === 0) { E.drag = { mode: 'via', el: el, j: +k.slice(4), ajout: true, start: p, moved: false }; return; }
       if (k.indexOf('via-') === 0) { E.drag = { mode: 'via', el: el, j: +k.slice(4), start: p, moved: false }; return; }
       return;
     }
@@ -2014,14 +2064,42 @@
     E.drag = { mode: 'resize', h: k, el: el, o: { x: el.x, y: el.y, w: el.w, h: el.h }, fsb: fsb, start: p, moved: false };
   }
 
+  /* Tracé rangé après le geste : tronçons alignés réunis ; point ramené sur la ligne droite : retiré */
+  function nettoieVia(d) {
+    const el = d.el; if (!el.via) return;
+    if (el.route === 'elbow') { const g = R.linkGeom(el, mapEls()), q = R.simplify([g.pts[0]].concat(el.via, [g.pts[g.pts.length - 1]])).slice(1, -1); if (q.length) el.via = q.map(function (o) { return { x: Math.round(o.x), y: Math.round(o.y) }; }); else delete el.via; }
+    else if (d.mode === 'via') {
+      const g = R.linkGeom(el, mapEls()), K = g.knots; if (!K) return;
+      const a = K[d.j], b = K[d.j + 1], c = K[d.j + 2], l = Math.hypot(c.x - a.x, c.y - a.y);
+      const t = l ? Math.max(0, Math.min(1, ((b.x - a.x) * (c.x - a.x) + (b.y - a.y) * (c.y - a.y)) / l / l)) : 0;
+      if (Math.hypot(a.x + (c.x - a.x) * t - b.x, a.y + (c.y - a.y) * t - b.y) * E.view.z < 6) { el.via.splice(d.j, 1); if (!el.via.length) delete el.via; }
+    }
+  }
+  /* double-clic sur une flèche : son libellé (les poignées sont redessinées à chaque clic, le navigateur n'envoie donc pas de double-clic) */
+  let clicTrait = null;
+  function doubleTrait(el, e) {
+    const c = clicTrait, t = Date.now(); clicTrait = { id: el.id, t: t, x: e.clientX, y: e.clientY };
+    if (!c || c.id !== el.id || t - c.t > 450 || Math.hypot(c.x - e.clientX, c.y - e.clientY) > 6) return;
+    clicTrait = null; setTimeout(function () { if (E.get(el.id) === el && !E.editing) E.editText(el); }, 0);
+  }
+  /* Flèche tirée par son trait : le tronçon ou le point saisi suit, les bouts restent accrochés */
+  function priseTrait(el, p) {
+    const g = R.linkGeom(el, mapEls()), dist = function (a, b) { const l = (b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y), t = l ? Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / l)) : 0; return Math.hypot(a.x + (b.x - a.x) * t - p.x, a.y + (b.y - a.y) * t - p.y); };
+    if (el.route !== 'elbow' && !g.knots) return 'add-0';
+    let bi = 0, bd = Infinity; for (let i = 0; i < g.pts.length - 1; i++) { const q = dist(g.pts[i], g.pts[i + 1]); if (q < bd) { bd = q; bi = i; } }
+    if (el.route === 'elbow') return 'seg-' + bi;
+    const j = el.route === 'curve' ? Math.floor(bi / R.LISSE) : bi, pr = el.via.findIndex(function (q) { return Math.hypot(q.x - p.x, q.y - p.y) * E.view.z < 14; });
+    return pr >= 0 ? 'via-' + pr : 'add-' + j;
+  }
+
   function onMove(e) {
     const d = E.drag;
     if (!d) {
       if (E.tool === 'wall' && E.wall && E.board) { E.wall.cur = wallSnap(e, wpt(e)); renderOverlay(); return; }
       if (E.tool === 'link' && E.board && e.target && e.target.closest && e.target.closest('#al-svg')) {
-        const p = wpt(e), t = targetAt(e, p, null), s = t ? snapSide(t, p) : null, prev = E.hover;
-        E.hover = t ? { el: t, s: s } : null;
-        if ((prev && prev.el) !== (t || undefined) || (prev && prev.s) !== s) renderOverlay();
+        const p = wpt(e), t = E.topt && E.topt.measure ? null : targetAt(e, p, null), prev = E.hover;
+        E.hover = t ? { el: t, a: accroche(t, p) } : null;
+        if (prev || t) renderOverlay();
       } else if (E.hover) { E.hover = null; renderOverlay(); }
       const pc = e.target && e.target.closest && e.target.closest('.ov-c'), pk = pc ? pc.getAttribute('data-handle').slice(2) : '';
       if (pk !== (E.plus || '')) { E.plus = pk || null; renderOverlay(); }
@@ -2029,6 +2107,12 @@
     }
     if (d.mode === 'pan') { E.view.x = d.vx + e.clientX - d.sx; E.view.y = d.vy + e.clientY - d.sy; applyView(); return; }
     const p = wpt(e);
+    if (d.mode === 'corps') {
+      if (Math.hypot(p.x - d.start.x, p.y - d.start.y) * E.view.z < 4) return;
+      if (!E.sel.has(d.el.id) || E.sel.size !== 1) selectIds([d.el.id]);
+      E.drag = null; startHandle(priseTrait(d.el, d.start), d.start); if (E.drag) onMove(e);
+      return;
+    }
     if (d.mode === 'move') {
       if (E.readonly) { if (E.guest && !d.asked && Math.hypot(p.x - d.start.x, p.y - d.start.y) * E.view.z > 6) { d.asked = true; guestAsk(); } return; }
       let dx = p.x - d.start.x, dy = p.y - d.start.y;
@@ -2081,11 +2165,11 @@
       E.queueRender(); return;
     }
     if (d.mode === 'linkend') {
-      if (!d.moved) { d.moved = true; E.pushHist(); delete d.el.via; }
-      d.target = targetAt(e, p, d.el.id);
-      if (d.target && d.other && d.target.id === d.other) d.target = null;
-      d.snap = d.target ? snapSide(d.target, p) : null;
-      d.el[d.end] = d.target ? attachFor(d.target, p) : { x: Math.round(p.x), y: Math.round(p.y) };
+      if (!d.moved) { if (Math.hypot(p.x - d.start.x, p.y - d.start.y) * E.view.z < 3) return; d.moved = true; E.pushHist(); }
+      p.x -= d.off.x; p.y -= d.off.y;
+      d.el[d.end] = poseBout(d, e, p, d.other, d.autre);
+      /* points de passage choisis : gardés ; tracé coudé : gardé tant que la flèche reste sur le même côté */
+      if (d.via) { d.el.via = d.via.map(function (q) { return { x: q.x, y: q.y }; }); if (d.el.route === 'elbow' && ((d.snap && d.snap.auto) || R.linkGeom(d.el, mapEls())[d.end === 'from' ? 'sa' : 'sb'] !== d.cote)) delete d.el.via; }
       E.queueRender(); return;
     }
     if (d.mode === 'link') {
@@ -2093,15 +2177,12 @@
         if (Math.hypot(p.x - d.start.x, p.y - d.start.y) * E.view.z < 6) return;
         E.pushHist(); E.board.elements.push(d.el); d.added = true;
       }
-      d.target = d.el.measure ? null : targetAt(e, p, d.el.id);
-      if (d.target && d.target.id === d.fromId) d.target = null;
       /* cote : horizontale ou verticale si l'on s'en approche, au centimètre près sur la grille */
       if (d.el.measure && !e.altKey) {
         const f = d.el.from; if (Math.abs(p.y - f.y) * E.view.z < 10) p.y = f.y; else if (Math.abs(p.x - f.x) * E.view.z < 10) p.x = f.x;
         if (E.grid) { p.x = f.x + snap(p.x - f.x); p.y = f.y + snap(p.y - f.y); }
       }
-      d.snap = d.target ? snapSide(d.target, p) : null;
-      d.el.to = d.target ? attachFor(d.target, p) : { x: Math.round(p.x), y: Math.round(p.y) };
+      d.el.to = poseBout(d, e, p, d.fromId, R.linkGeom(d.el, mapEls()).pts[0]);
       E.queueRender(); return;
     }
     if (d.mode === 'seg') {
@@ -2113,15 +2194,18 @@
         if (el.to && el.to.id != null && !el.to.s && el.to.ax == null && d.sb) el.to = { id: el.to.id, s: d.sb };
       }
       const q = d.base.map(function (o) { return { x: o.x, y: o.y }; });
-      if (d.horiz) { const v = Math.round(d.base[d.i].y + p.y - d.start.y); q[d.i].y = v; q[d.i + 1].y = v; }
-      else { const v = Math.round(d.base[d.i].x + p.x - d.start.x); q[d.i].x = v; q[d.i + 1].x = v; }
+      const c = d.horiz ? 'y' : 'x'; let v = Math.round(d.base[d.i][c] + p[c] - d.start[c]);
+      /* aligné avec un autre tronçon ou un bout, à quelques pixels près : pile dessus */
+      if (!e.altKey) { let bd = 6 / E.view.z; d.base.forEach(function (o, i) { if (i === d.i || i === d.i + 1) return; const k = Math.abs(o[c] - (d.base[d.i][c] + p[c] - d.start[c])); if (k < bd) { bd = k; v = o[c]; } }); }
+      d.lim.forEach(function (l) { if (l[1] && (v - l[0]) * l[1] < 12) v = l[0] + 12 * l[1]; });
+      q[d.i][c] = v; q[d.i + 1][c] = v;
       d.el.via = q.slice(1, -1);
       E.queueRender(); return;
     }
-    if (d.mode === 'bend' || d.mode === 'via') {
-      if (!d.moved) { if (Math.hypot(p.x - d.start.x, p.y - d.start.y) * E.view.z < 2) return; d.moved = true; E.pushHist(); }
+    if (d.mode === 'via') {
+      if (!d.moved) { if (Math.hypot(p.x - d.start.x, p.y - d.start.y) * E.view.z < 2) return; d.moved = true; E.pushHist(); if (d.ajout) { d.el.via = d.el.via || []; d.el.via.splice(d.j, 0, { x: p.x, y: p.y }); } }
       const q = { x: Math.round(E.grid && !e.altKey ? snap(p.x) : p.x), y: Math.round(E.grid && !e.altKey ? snap(p.y) : p.y) };
-      if (d.mode === 'bend') d.el.via = [q]; else d.el.via[d.j] = q;
+      d.el.via[d.j] = q;
       E.queueRender(); return;
     }
     if (d.mode === 'create') {
@@ -2183,8 +2267,9 @@
       if (d.moved) { if (d.mode === 'gscale') d.items.forEach(function (o) { if (o.el.type !== 'link') autoFit(o.el, true); }); E.changed(); E.renderProps(); }
       renderOverlay(); return;
     }
-    if (d.mode === 'linkend' || d.mode === 'seg' || d.mode === 'bend' || d.mode === 'via') {
-      if (d.moved) { E.changed(); E.renderProps(); } else renderOverlay();
+    if (d.mode === 'corps') { renderOverlay(); E.renderProps(); doubleTrait(d.el, e); return; }
+    if (d.mode === 'linkend' || d.mode === 'seg' || d.mode === 'via') {
+      if (d.moved) { nettoieVia(d); E.changed(); E.renderProps(); } else { renderOverlay(); doubleTrait(d.el, e); }
       return;
     }
     if (d.mode === 'link') {
@@ -2232,6 +2317,7 @@
     if (!E.board) return;
     if (E.readonly) { guestAsk(); return; }
     if (E.tool === 'wall') { finishWall(); return; }
+    if (E.editing) return;
     const el = hitAt(e);
     if (el) {
       if (el.type === 'image') return;

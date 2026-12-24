@@ -888,7 +888,15 @@
   function norm(x, y) { const l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l }; }
   function center(e) { return { x: e.x + e.w / 2, y: e.y + e.h / 2 }; }
   function isRound(e) { return (e.type === 'shape' && (e.shape === 'ellipse' || (e.shape === 'badge' && !e.sq))) || (e.type === 'widget' && (e.kind === 'pdca-wheel' || e.kind === 'swot-center')); }
+  /* formes tournées : passage du repère du tableau à celui de la forme, et retour */
+  function versForme(e, p) { if (!e.rot) return p; const c = center(e), a = -e.rot * Math.PI / 180, x = p.x - c.x, y = p.y - c.y; return { x: c.x + x * Math.cos(a) - y * Math.sin(a), y: c.y + x * Math.sin(a) + y * Math.cos(a) }; }
+  function versTableau(e, p) { if (!e.rot) return p; const c = center(e), a = e.rot * Math.PI / 180, x = p.x - c.x, y = p.y - c.y; return { x: c.x + x * Math.cos(a) - y * Math.sin(a), y: c.y + x * Math.sin(a) + y * Math.cos(a) }; }
+  const TOUR = ['t', 'r', 'b', 'l'], quart = function (e) { return ((Math.round((e.rot || 0) / 90) % 4) + 4) % 4; };
+  /* sens de sortie d'un côté de la forme, une fois tournée ; et côté de la forme tourné vers un côté du tableau */
+  function sortie(e, s) { return SD[TOUR[(TOUR.indexOf(s) + quart(e)) % 4]]; }
+  function coteVers(e, s) { return TOUR[(TOUR.indexOf(s) + 4 - quart(e)) % 4]; }
   function edgePoint(e, t, gap) {
+    t = versForme(e, t);
     const c = center(e), dx = t.x - c.x, dy = t.y - c.y;
     if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return c;
     const rx = e.w / 2, ry = e.h / 2;
@@ -897,26 +905,23 @@
     else if (e.type === 'shape' && e.shape === 'diamond') k = 1 / (Math.abs(dx) / rx + Math.abs(dy) / ry);
     else k = Math.min(Math.abs(dx) > 0.01 ? rx / Math.abs(dx) : Infinity, Math.abs(dy) > 0.01 ? ry / Math.abs(dy) : Infinity);
     const g = (gap == null ? 2 : gap) / Math.hypot(dx, dy);
-    return { x: c.x + dx * (k + g), y: c.y + dy * (k + g) };
+    return versTableau(e, { x: c.x + dx * (k + g), y: c.y + dy * (k + g) });
   }
   function sidePoint(e, s, gap) {
     const c = center(e), g = gap == null ? 2 : gap;
-    if (s === 'r') return { x: e.x + e.w + g, y: c.y };
-    if (s === 'l') return { x: e.x - g, y: c.y };
-    if (s === 'b') return { x: c.x, y: e.y + e.h + g };
-    return { x: c.x, y: e.y - g };
+    return versTableau(e, s === 'r' ? { x: e.x + e.w + g, y: c.y } : s === 'l' ? { x: e.x - g, y: c.y } : s === 'b' ? { x: c.x, y: e.y + e.h + g } : { x: c.x, y: e.y - g });
   }
   function nearestSide(e, p) {
     const d = { t: Math.abs(p.y - e.y) / (e.h || 1), b: Math.abs(p.y - e.y - e.h) / (e.h || 1), l: Math.abs(p.x - e.x) / (e.w || 1), r: Math.abs(p.x - e.x - e.w) / (e.w || 1) };
     return Object.keys(d).reduce(function (a, k) { return d[k] < d[a] ? k : a; }, 't');
   }
-  function boxOf(e) { return { x: e.x, y: e.y, w: e.w, h: e.h }; }
+  function boxOf(e) { return e.rot ? elBounds(e) : { x: e.x, y: e.y, w: e.w, h: e.h }; }
   function endInfo(v, map) {
     if (v && v.id != null) {
       const e = map.get(v.id);
       if (e) {
-        if (v.s && SD[v.s]) return { el: e, p: sidePoint(e, v.s), d: SD[v.s], s: v.s, fixed: true };
-        if (v.ax != null && v.ay != null) { const p = { x: e.x + v.ax * e.w, y: e.y + v.ay * e.h }, s = nearestSide(e, p); return { el: e, p: p, d: SD[s], s: s, fixed: true }; }
+        if (v.s && SD[v.s]) return { el: e, p: sidePoint(e, v.s), d: sortie(e, v.s), s: v.s, fixed: true };
+        if (v.ax != null && v.ay != null) { const p = { x: e.x + v.ax * e.w, y: e.y + v.ay * e.h }, s = nearestSide(e, p); return { el: e, p: versTableau(e, p), d: sortie(e, s), s: s, fixed: true }; }
         return { el: e, p: center(e), d: null, s: null, fixed: false };
       }
     }
@@ -937,8 +942,8 @@
   }
   function resolveEnds(A, B, dir) {
     let S = A.p, ds = A.d, sa = A.s, T = B.p, dt = B.d, sb = B.s;
-    if (A.el && !A.fixed) { sa = autoSide(boxOf(A.el), refBox(B), dir); S = sidePoint(A.el, sa); ds = SD[sa]; }
-    if (B.el && !B.fixed) { sb = autoSide(boxOf(B.el), refBox(A), dir); T = sidePoint(B.el, sb); dt = SD[sb]; }
+    if (A.el && !A.fixed) { sa = coteVers(A.el, autoSide(boxOf(A.el), refBox(B), dir)); S = sidePoint(A.el, sa); ds = sortie(A.el, sa); }
+    if (B.el && !B.fixed) { sb = coteVers(B.el, autoSide(boxOf(B.el), refBox(A), dir)); T = sidePoint(B.el, sb); dt = sortie(B.el, sb); }
     if (!ds) ds = freeDir(S, T, dir);
     if (!dt) dt = freeDir(T, S, dir);
     return { S: S, ds: ds, T: T, dt: dt, sa: sa, sb: sb };
@@ -959,10 +964,13 @@
   }
   /* Routage orthogonal : sortie perpendiculaire au côté, sans traverser les formes reliées */
   function orthoRoute(E2, ba, bb) {
-    const S = E2.S, T = E2.T, ds = E2.ds, dt = E2.dt, st = 20;
+    const S = E2.S, T = E2.T, ds = E2.ds, dt = E2.dt;
+    /* formes proches face à face : départs raccourcis, sinon la flèche ferait une boucle */
+    const face = (T.x - S.x) * ds.x + (T.y - S.y) * ds.y, st = ds.x === -dt.x && ds.y === -dt.y && face > 0 ? Math.min(20, face / 2) : 20;
     const S0 = { x: S.x + ds.x * st, y: S.y + ds.y * st }, T0 = { x: T.x + dt.x * st, y: T.y + dt.y * st };
     const mx = (S0.x + T0.x) / 2, my = (S0.y + T0.y) / 2;
-    const cands = [[{ x: T0.x, y: S0.y }], [{ x: S0.x, y: T0.y }], [{ x: mx, y: S0.y }, { x: mx, y: T0.y }], [{ x: S0.x, y: my }, { x: T0.x, y: my }]];
+    /* à longueur égale, le coude se place au milieu des deux formes */
+    const cands = [[{ x: mx, y: S0.y }, { x: mx, y: T0.y }], [{ x: S0.x, y: my }, { x: T0.x, y: my }], [{ x: T0.x, y: S0.y }], [{ x: S0.x, y: T0.y }]];
     const bx = [ba, bb].filter(Boolean);
     if (bx.length) {
       const top = Math.min.apply(null, bx.map(function (b) { return b.y; })) - st, bot = Math.max.apply(null, bx.map(function (b) { return b.y + b.h; })) + st;
@@ -1021,17 +1029,36 @@
     if (tFixed) { const a = v[n - 1], b = v[n - 2]; if (Math.abs(a.y - b.y) < 0.5) a.x = T.x; else if (Math.abs(a.x - b.x) < 0.5) a.y = T.y; }
     return v;
   }
+  /* Courbe régulière qui passe par tous les points choisis */
+  const LISSE = 16;
+  function lisse(K, d0, d1) {
+    const n = K.length, m = K.map(function (p, i) {
+      const a = K[Math.max(0, i - 1)], b = K[Math.min(n - 1, i + 1)];
+      if (i === 0 && d0) { const l = Math.hypot(b.x - p.x, b.y - p.y); return { x: d0.x * l, y: d0.y * l }; }
+      if (i === n - 1 && d1) { const l = Math.hypot(a.x - p.x, a.y - p.y); return { x: -d1.x * l, y: -d1.y * l }; }
+      return i === 0 || i === n - 1 ? { x: b.x - a.x, y: b.y - a.y } : { x: (b.x - a.x) / 2, y: (b.y - a.y) / 2 };
+    }), out = [K[0]];
+    for (let i = 0; i < n - 1; i++) {
+      const p = K[i], q = K[i + 1], c = { x: p.x + m[i].x / 3, y: p.y + m[i].y / 3 }, e = { x: q.x - m[i + 1].x / 3, y: q.y - m[i + 1].y / 3 };
+      for (let k = 1; k <= LISSE; k++) out.push(bez(p, c, e, q, k / LISSE));
+    }
+    return out;
+  }
   function linkGeom(el, map) {
     const A = endInfo(el.from, map), B = endInfo(el.to, map);
     const via = Array.isArray(el.via) && el.via.length ? el.via.map(function (p) { return { x: p.x, y: p.y }; }) : null;
-    let pts, c1 = null, c2 = null, sa = A.s, sb = B.s, round = 0;
+    let pts, c1 = null, c2 = null, sa = A.s, sb = B.s, round = 0, knots = null;
     if (via) {
       const s = A.el && !A.fixed ? edgePoint(A.el, via[0]) : A.p, t = B.el && !B.fixed ? edgePoint(B.el, via[via.length - 1]) : B.p;
-      pts = [s].concat(alignVia(via, s, t, A.fixed, B.fixed), [t]);
       if (el.route === 'elbow') {
-        round = 10;
-        const shrink = function (e) { return e ? { x: e.x + 1, y: e.y + 1, w: e.w - 2, h: e.h - 2 } : null; }, ia = shrink(A.el), ib = shrink(B.el);
-        for (let i = 1; i < pts.length; i++) if (hitsBox(pts[i - 1], pts[i], ia) || hitsBox(pts[i - 1], pts[i], ib)) { pts = null; break; }
+        pts = [s].concat(alignVia(via, s, t, A.fixed, B.fixed), [t]); round = 10;
+        /* tracé choisi gardé tel quel ; il redevient automatique seulement si la flèche devait rentrer dans la forme qu'elle quitte */
+        const shrink = function (e) { if (!e) return null; const b = boxOf(e); return { x: b.x + 1, y: b.y + 1, w: b.w - 2, h: b.h - 2 }; }, n = pts.length;
+        const dans = function (v) { return v && v.id != null && v.ax != null && v.ax > 0.001 && v.ax < 0.999 && v.ay > 0.001 && v.ay < 0.999; };   /* accroche à l'intérieur de la forme */
+        if ((!dans(el.from) && hitsBox(pts[0], pts[1], shrink(A.el))) || (!dans(el.to) && hitsBox(pts[n - 2], pts[n - 1], shrink(B.el)))) pts = null;
+      } else {
+        knots = [s].concat(via, [t]);
+        pts = el.route === 'curve' ? lisse(knots, A.fixed ? A.d : null, B.fixed ? B.d : null) : knots;
       }
     }
     if (pts) { /* tracé déjà calculé */ } else if (el.route === 'elbow') {
@@ -1060,7 +1087,7 @@
       startDir = norm(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       mid = along(pts, el.lt == null ? 0.5 : el.lt);
     }
-    return { pts: pts, c1: c1, c2: c2, endDir: endDir, startDir: startDir, mid: mid, round: round, sa: sa, sb: sb };
+    return { pts: pts, c1: c1, c2: c2, endDir: endDir, startDir: startDir, mid: mid, round: round, sa: sa, sb: sb, knots: knots };
   }
   function pathD(pts, c1, c2, rad) {
     const P = function (p) { return r1(p.x) + ' ' + r1(p.y); };
@@ -1397,7 +1424,7 @@
 
   AL.R = {
     FONT: FONT, useFont: useFont, tw: tw, wrap: wrap, esc: esc, fmt: fmt, num: num, textBlock: textBlock, textHeight: textHeight,
-    renderEl: renderEl, renderBoard: renderBoard, planLabels: planLabels, makeCtx: makeCtx, linkGeom: linkGeom, pathD: pathD, drawStroke: drawStroke, sidePoint: sidePoint, nearestSide: nearestSide, SD: SD,
+    renderEl: renderEl, renderBoard: renderBoard, planLabels: planLabels, makeCtx: makeCtx, linkGeom: linkGeom, simplify: simplify, versForme: versForme, versTableau: versTableau, edgePoint: edgePoint, isRound: isRound, LISSE: LISSE, pathD: pathD, drawStroke: drawStroke, sidePoint: sidePoint, nearestSide: nearestSide, SD: SD,
     lineSample: lineSample, lineIcon: lineIcon, iconFit: iconFit, iconFitH: iconFitH, elBounds: elBounds, boardBounds: boardBounds, listHeight: listHeight, processRows: processRows,
     processHeader: processHeader, actorRows: actorRows, takt: takt, stockDays: stockDays, center: center,
     epoch: 0,

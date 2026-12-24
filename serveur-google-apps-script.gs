@@ -8,7 +8,7 @@
  * Mise en place (une seule fois) : voir LISEZMOI.txt, rubrique « Comptes et partage ».
  */
 
-var VERSION = '28';
+var VERSION = '29';
 /* Administrateurs : adresses séparées par des virgules dans la propriété du script ADMINS ; à défaut, celle-ci */
 var ADMIN_DEFAUT = 'badri.moulidhussein@gmail.com';
 /* Adresse qui reçoit les messages « Nous contacter » (modifiable dans l'administration) */
@@ -608,6 +608,7 @@ function envoiBrevo_(b, o) {
   };
   if (o.replyTo) corps.replyTo = { email: o.replyTo };
   if (o.tag) corps.tags = [o.tag];
+  if (o.pieces && o.pieces.length) corps.attachment = o.pieces.map(function (p) { return { name: p.nom, content: p.data }; });
   var r = UrlFetchApp.fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     headers: { 'api-key': b.cle, accept: 'application/json' },
@@ -622,6 +623,39 @@ function envoiBrevo_(b, o) {
    (badri.moulidhussein@gmail.com par défaut, modifiable dans l'administration).
    3 messages par heure et par adresse, 100 par jour au total. Le champ « site », invisible pour
    les personnes, n'est rempli que par les robots : le message est alors ignoré sans le signaler. */
+var PJ_NB = 5, PJ_OCTETS = 3 * 1024 * 1024;
+var PJ_TYPES = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', txt: 'text/plain', csv: 'text/csv',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  odt: 'application/vnd.oasis.opendocument.text', ods: 'application/vnd.oasis.opendocument.spreadsheet' };
+/* Fichiers joints : 5 au plus, 3 Mo en tout, types connus seulement, contenu vérifié (premiers octets), jamais de macros.
+   Ils partent avec l'e-mail et ne sont gardés nulle part ailleurs. */
+function pjNom_(n) {
+  var t = String(n == null ? '' : n).normalize('NFC').split(/[\\\/]/).pop().replace(/[^\p{L}\p{M}\p{N} ._()-]/gu, '').replace(/\s+/g, ' ').replace(/^[ .]+/, '').trim(), m = t.match(/\.[A-Za-z0-9]{1,5}$/);
+  return m ? (t.slice(0, -m[0].length).slice(0, 80).trim() || 'fichier') + m[0].toLowerCase() : '';
+}
+function pjSigne_(ext, b) {
+  var d = '', i, k = Math.min(b.length, 1024); for (i = 0; i < k; i++) d += String.fromCharCode(b[i] & 255);
+  if (ext === 'pdf') return d.indexOf('%PDF-') >= 0;
+  if (ext === 'jpg' || ext === 'jpeg') return d.slice(0, 3) === '\u00ff\u00d8\u00ff';
+  if (ext === 'png') return d.slice(0, 4) === '\u0089PNG';
+  if (ext === 'gif') return d.slice(0, 4) === 'GIF8';
+  if (ext === 'txt' || ext === 'csv') return d.indexOf('\u0000') < 0;
+  return d.slice(0, 4) === 'PK\u0003\u0004' && Utilities.newBlob(b).getDataAsString('ISO-8859-1').indexOf('vbaProject') < 0;
+}
+function pieces_(l) {
+  if (l == null) return { liste: [] };
+  if (!Array.isArray(l) || l.length > PJ_NB) return { error: '5 fichiers joints au maximum' };
+  var non = { error: 'Un fichier joint n’est pas accepté : PDF, photo, Word, Excel, PowerPoint ou texte seulement' }, liste = [], total = 0;
+  for (var i = 0; i < l.length; i++) {
+    var p = l[i], nom = pjNom_(p && p.nom), data = p && typeof p.data === 'string' ? p.data : '', ext = nom.split('.').pop();
+    if (!nom || !Object.prototype.hasOwnProperty.call(PJ_TYPES, ext) || !data || data.length % 4 || !/^[A-Za-z0-9+\/]+={0,2}$/.test(data)) return non;
+    total += data.length * 3 / 4 - (data.slice(-2) === '==' ? 2 : data.slice(-1) === '=' ? 1 : 0);
+    if (total > PJ_OCTETS) return { error: '3 Mo au maximum pour l’ensemble des fichiers joints' };
+    if (!pjSigne_(ext, Utilities.base64Decode(data))) return non;
+    liste.push({ nom: nom, data: data });
+  }
+  return { liste: liste };
+}
 function contact_(r) {
   if (String(r.site || '')) return { ok: true };
   var nom = texte_(r.nom, 60), prenom = texte_(r.prenom, 60), mail = norm_(r.email);
@@ -629,19 +663,26 @@ function contact_(r) {
   if (!nom || !prenom) return { error: 'Indiquez votre nom et votre prénom' };
   if (!mailValide_(mail)) return { error: 'Adresse e-mail invalide' };
   if (msg.length < 5) return { error: 'Écrivez votre message' };
+  var pj = pieces_(r.pieces); if (pj.error) return { error: pj.error };
   if (!quota_('contact_' + cle_(mail), 3, 3600) || !quota_('contact', 100, 86400)) return { error: 'Trop de messages envoyés, réessayez plus tard' };
+  var noms = pj.liste.map(function (p) { return p.nom; }).join(', ');
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
     var sh = onglet_(SpreadsheetApp.getActiveSpreadsheet(), 'Messages', false);
-    sh.appendRow([new Date(), txt_(nom), txt_(prenom), txt_(mail), txt_(msg), 'Nouveau']);
+    sh.appendRow([new Date(), txt_(nom), txt_(prenom), txt_(mail), txt_(msg + (noms ? '\n\nFichiers joints à l’e-mail : ' + noms : '')), 'Nouveau']);
   } finally { lock.releaseLock(); }
-  try {
-    envoi_({
-      to: reglages_().contact, replyTo: mail, tag: 'contact',
-      subject: 'Atelier BMH — message de ' + prenom + ' ' + nom,
-      body: 'Nom : ' + nom + '\nPrénom : ' + prenom + '\nE-mail : ' + mail + '\n\n' + msg + '\n\nRépondez directement à cet e-mail pour lui écrire.'
-    });
-  } catch (e) { journal_(mail, 'Message de contact', 'E-mail au propriétaire non envoyé : ' + e, false); }
+  var tete = 'Nom : ' + nom + '\nPrénom : ' + prenom + '\nE-mail : ' + mail + '\n\n' + msg, fin = '\n\nRépondez directement à cet e-mail pour lui écrire.', n = 0;
+  var o = { to: reglages_().contact, replyTo: mail, tag: 'contact', subject: 'Atelier BMH — message de ' + prenom + ' ' + nom };
+  if (noms) {
+    try { o.pieces = pj.liste; o.body = tete + '\n\nFichiers joints : ' + noms + fin; envoi_(o); n = pj.liste.length; }
+    catch (e) { console.warn('contact : ' + e); }
+  }
+  /* sans fichier, ou si l'envoi avec les fichiers a été refusé : le message seul */
+  if (!n) {
+    try { o.pieces = null; o.body = tete + (noms ? '\n\nFichiers joints non transmis : ' + noms : '') + fin; envoi_(o); }
+    catch (e) { journal_(mail, 'Message de contact', 'E-mail au propriétaire non envoyé : ' + e, false); }
+  }
+  if (noms) return { ok: true, pj: n };
   return { ok: true };
 }
 
@@ -659,6 +700,7 @@ function envoi_(o) {
   var g = { to: o.to, name: o.name || 'Atelier BMH', subject: o.subject, body: o.body };
   if (o.htmlBody) g.htmlBody = o.htmlBody;
   if (o.replyTo) g.replyTo = o.replyTo;
+  if (o.pieces && o.pieces.length) g.attachments = o.pieces.map(function (p) { return Utilities.newBlob(Utilities.base64Decode(p.data), PJ_TYPES[p.nom.split('.').pop()], p.nom); });
   MailApp.sendEmail(g);
   return 'gmail';
 }

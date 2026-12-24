@@ -12,12 +12,13 @@
 'use strict';
 const crypto = require('crypto');
 
-const VERSION = '5';
+const VERSION = '6';
 const JOUR = 86400000;
 const DUREE_SESSION = 6 * 60 * 1000;          /* même durée que le serveur Apps Script : jeton court, renouvelé sans fin avec la clé de reconnexion */
 const DUREE_RECO = 365 * JOUR;                /* clé de reconnexion : un an, remplacée à chaque usage (on reste connecté tant qu'on ne se déconnecte pas) */
 const FIN_V54 = Date.UTC(2027, 11, 22);       /* jetons d'un an émis par la version 54 : encore acceptés, le temps de passer à la clé de reconnexion */
 const CORPS_MAX = 64 * 1024;                  /* requêtes de compte : quelques centaines d'octets */
+const CORPS_PJ = 4400000;                     /* « Nous contacter » avec fichiers joints : limite de Vercel, 4,5 Mo */
 const ADMIN_DEFAUT = 'badri.moulidhussein@gmail.com';
 const CONTACT_DEFAUT = 'badri.moulidhussein@gmail.com';
 const INDISPO = 'Service momentanément indisponible, réessayez dans un instant';
@@ -410,7 +411,8 @@ async function envoi(c, o) {
     htmlContent: o.htmlBody || '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5">' + html(o.body).replace(/\n/g, '<br>') + '</div>', textContent: o.body };
   if (o.replyTo) corps.replyTo = { email: o.replyTo };
   if (o.tag) corps.tags = [o.tag];
-  await appel('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': c.brevo, accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+  if (o.pieces && o.pieces.length) corps.attachment = o.pieces.map(function (p) { return { name: p.nom, content: p.data }; });
+  await appel('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': c.brevo, accept: 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(corps) }, corps.attachment ? 20000 : 0);
 }
 function mailBouton(nom, txt, bouton, lien, pied) {
   return '<div style="background:#F4F1EE;padding:28px 12px;font-family:Arial,Helvetica,sans-serif">' +
@@ -592,6 +594,37 @@ async function reinit(c, r, ip) {
   await prevenir(c, t.mail);
   return { ok: true };
 }
+/* Fichiers joints à « Nous contacter » : 5 au plus, 3 Mo en tout, types connus seulement, contenu vérifié (premiers octets),
+   jamais de macros. Ils partent avec l'e-mail et ne sont gardés nulle part ailleurs. */
+const PJ_NB = 5, PJ_OCTETS = 3 * 1024 * 1024, PJ_EXT = /\.(pdf|jpe?g|png|gif|docx|xlsx|pptx|odt|ods|txt|csv)$/i;
+const PJ_NON = 'Un fichier joint n’est pas accepté : PDF, photo, Word, Excel, PowerPoint ou texte seulement', PJ_TROP = '3 Mo au maximum pour l’ensemble des fichiers joints';
+function pjNom(n) {
+  const t = String(n == null ? '' : n).normalize('NFC').split(/[\\\/]/).pop().replace(/[^\p{L}\p{M}\p{N} ._()-]/gu, '').replace(/\s+/g, ' ').replace(/^[ .]+/, '').trim(), m = t.match(/\.[A-Za-z0-9]{1,5}$/);
+  return m ? (t.slice(0, -m[0].length).slice(0, 80).trim() || 'fichier') + m[0].toLowerCase() : '';
+}
+function pjSigne(ext, b) {
+  const d = b.subarray(0, 1024).toString('latin1');
+  if (ext === 'pdf') return d.indexOf('%PDF-') >= 0;
+  if (ext === 'jpg' || ext === 'jpeg') return d.slice(0, 3) === '\u00ff\u00d8\u00ff';
+  if (ext === 'png') return d.slice(0, 4) === '\u0089PNG';
+  if (ext === 'gif') return d.slice(0, 4) === 'GIF8';
+  if (ext === 'txt' || ext === 'csv') return b.subarray(0, 4096).indexOf(0) < 0;
+  return d.slice(0, 4) === 'PK\u0003\u0004' && b.indexOf('vbaProject') < 0;
+}
+function pieces(l) {
+  if (l == null) return { liste: [] };
+  if (!Array.isArray(l) || l.length > PJ_NB) return { error: '5 fichiers joints au maximum' };
+  const liste = []; let total = 0;
+  for (const p of l) {
+    const nom = pjNom(p && p.nom), data = p && typeof p.data === 'string' ? p.data : '';
+    if (!PJ_EXT.test(nom) || !data || data.length % 4 || !/^[A-Za-z0-9+\/]+={0,2}$/.test(data)) return { error: PJ_NON };
+    const b = Buffer.from(data, 'base64'); total += b.length;
+    if (total > PJ_OCTETS) return { error: PJ_TROP };
+    if (!pjSigne(nom.split('.').pop(), b)) return { error: PJ_NON };
+    liste.push({ nom: nom, data: data });
+  }
+  return { liste: liste };
+}
 async function contact(c, r, ip) {
   if (String(r.site || '')) return { ok: true }; /* champ invisible : rempli seulement par les robots */
   const nom = texte(r.nom, 60), prenom = texte(r.prenom, 60), mail = norm(r.email);
@@ -599,12 +632,22 @@ async function contact(c, r, ip) {
   if (!nom || !prenom) return { error: 'Indiquez votre nom et votre prénom' };
   if (!mailValide(mail)) return { error: 'Adresse e-mail invalide' };
   if (msg.length < 5) return { error: 'Écrivez votre message' };
+  const pj = pieces(r.pieces); if (pj.error) return { error: pj.error };
   if (!(await quota('contact_' + cle(mail), 3, 3600)) || !(await quota('contact', 100, 86400)) || !(await quota('contact_ip_' + ip, 5, 3600))) return { error: 'Trop de messages envoyés, réessayez plus tard' };
-  await ecrire(c, [{ onglet: 'Messages', ajout: true, vals: [new Date(), nom, prenom, mail, msg, 'Nouveau'] }]);
-  try {
-    await envoi(c, { to: (await reglages(c)).contact, replyTo: mail, tag: 'contact', subject: 'Atelier BMH — message de ' + prenom + ' ' + nom,
-      body: 'Nom : ' + nom + '\nPrénom : ' + prenom + '\nE-mail : ' + mail + '\n\n' + msg + '\n\nRépondez directement à cet e-mail pour lui écrire.' });
-  } catch (e) { await ecrire(c, [journal(mail, 'Message de contact', 'E-mail au propriétaire non envoyé', false)]).catch(function () { /* journal facultatif */ }); }
+  const noms = pj.liste.map(function (p) { return p.nom; }).join(', ');
+  await ecrire(c, [{ onglet: 'Messages', ajout: true, vals: [new Date(), nom, prenom, mail, msg + (noms ? '\n\nFichiers joints à l’e-mail : ' + noms : ''), 'Nouveau'] }]);
+  const o = { to: (await reglages(c)).contact, replyTo: mail, tag: 'contact', subject: 'Atelier BMH — message de ' + prenom + ' ' + nom }, tete = 'Nom : ' + nom + '\nPrénom : ' + prenom + '\nE-mail : ' + mail + '\n\n' + msg, fin = '\n\nRépondez directement à cet e-mail pour lui écrire.';
+  let n = 0;
+  if (noms) {
+    try { await envoi(c, Object.assign({ body: tete + '\n\nFichiers joints : ' + noms + fin, pieces: pj.liste }, o)); n = pj.liste.length; }
+    catch (e) { console.error('atelier-bmh contact', e && e.message); }
+  }
+  /* sans fichier, ou si l'envoi avec les fichiers a été refusé : le message seul */
+  if (!n) {
+    try { await envoi(c, Object.assign({ body: tete + (noms ? '\n\nFichiers joints non transmis : ' + noms : '') + fin }, o)); }
+    catch (e) { await ecrire(c, [journal(mail, 'Message de contact', 'E-mail au propriétaire non envoyé', false)]).catch(function () { /* journal facultatif */ }); }
+  }
+  if (noms) return { ok: true, pj: n };
   return { ok: true };
 }
 
@@ -683,7 +726,7 @@ async function corps(req) {
   if (b && typeof b === 'object') return JSON.stringify(b);
   return new Promise(function (ok, ko) {
     let t = '', n = 0;
-    req.on('data', function (d) { n += d.length; if (n > CORPS_MAX) { ko(new Error('trop lourd')); req.destroy(); } else t += d; });
+    req.on('data', function (d) { n += d.length; if (n > CORPS_PJ) { ko(new Error('trop lourd')); req.destroy(); } else t += d; });
     req.on('end', function () { ok(t); }); req.on('error', ko);
   });
 }
@@ -704,10 +747,11 @@ module.exports = async function (req, res) {
     if (!origineOk(req, c)) return json(res, 403, { error: 'Action non autorisée' });
     if (!pret(c)) return json(res, 503, { indisponible: true });
     const t = await corps(req);
-    if (t.length > CORPS_MAX) return json(res, 413, { error: 'Requête trop lourde' });
+    if (t.length > CORPS_PJ) return json(res, 413, { error: 'Requête trop lourde' });
     let r; try { r = JSON.parse(t || '{}'); } catch (e) { return json(res, 400, { error: 'Requête illisible' }); }
     if (!r || typeof r !== 'object' || Array.isArray(r)) return json(res, 400, { error: 'Requête illisible' });
     const a = typeof r.action === 'string' ? r.action : '';
+    if (t.length > CORPS_MAX && a !== 'contact') return json(res, 413, { error: 'Requête trop lourde' });
     if (!ACTIONS[a]) return json(res, 200, { relais: true }); /* le reste du site : serveur Apps Script */
     const ip = ipDe(req);
     if (!(await quota('ip_' + ip, 600, 600))) return json(res, 200, { error: 'Trop de requêtes, réessayez dans quelques minutes' });
@@ -738,4 +782,4 @@ module.exports = async function (req, res) {
   }
 };
 /* pour les essais automatiques seulement */
-module.exports._outils = { empreinte2: empreinte2, verifie: verifie, jetonSession: jetonSession, lireSession: lireSession, jetonReco: jetonReco, lireReco: lireReco, ticket: ticket, jetonReinit: jetonReinit, uid: uid, cle: cle, versSerie: versSerie, deSerie: deSerie };
+module.exports._outils = { empreinte2: empreinte2, verifie: verifie, jetonSession: jetonSession, lireSession: lireSession, jetonReco: jetonReco, lireReco: lireReco, ticket: ticket, jetonReinit: jetonReinit, uid: uid, cle: cle, versSerie: versSerie, deSerie: deSerie, pieces: pieces, pjNom: pjNom };
