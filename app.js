@@ -102,7 +102,8 @@
     { go: 'voc', icon: 'navVOC', name: 'Voix du client' },
     { go: 'spaghetti', icon: 'navSpaghetti', name: 'Diagramme spaghetti' },
     { go: 'plan', icon: 'navPlan', name: 'Plan 2D / 3D' },
-    { go: 'mindmap', icon: 'navMindmap', name: 'Mind map' }
+    { go: 'mindmap', icon: 'navMindmap', name: 'Mind map' },
+    { go: 'cv', icon: 'navCv', name: 'CV' }
   ];
   function renderNav() {
     const nav = $('#al-nav'), on = nav.querySelector('.navbtn.on'), cur = on ? on.dataset.go : '';
@@ -222,7 +223,7 @@
     if (guest()) { location.hash = '#/b/demo-' + tool; return; }
     const list = S.list(tool);
     if (list.length) { location.hash = '#/b/' + list[0].id; return; }
-    const T = AL.TOOLS[tool], b = S.create(tool, T.full + ' 1', T.template());
+    const T = AL.TOOLS[tool], b = S.create(tool, T.full + ' 1', T.vierge ? T.vierge() : T.template());
     location.hash = '#/b/' + b.id;
   }
   function newBoardDialog(tool) {
@@ -232,13 +233,13 @@
       title: tool === 'libre' ? 'Nouveau tableau' : 'Nouveau tableau ' + T.name,
       body: fld('Nom du tableau', '<input type="text" name="name" value="' + R.esc(T.full + ' ' + (S.list(tool).length + 1)) + '">') +
         fld('Dossier (facultatif)', '<input type="text" name="folder" list="al-folders" placeholder="ex. Ligne A, Projet ferrailles">') + folderList() +
-        (tool === 'libre' ? '' : T.examples ? fld('Point de départ', '<select name="ex"><option value="">Plan vierge</option>' + T.examples.map(function (x, i) { return '<option value="' + x.k + '"' + (i ? '' : ' selected') + '>' + R.esc(x.t) + '</option>'; }).join('') + '</select>') :
+        (tool === 'libre' || T.vierge ? '' : T.examples ? fld('Point de départ', '<select name="ex"><option value="">Plan vierge</option>' + T.examples.map(function (x, i) { return '<option value="' + x.k + '"' + (i ? '' : ' selected') + '>' + R.esc(x.t) + '</option>'; }).join('') + '</select>') :
           '<label class="chk"><input type="checkbox" name="tpl" checked> Partir de l’exemple « ' + R.esc(T.example || T.name) + ' »</label>'),
       buttons: [{ label: 'Annuler', value: null }, { label: 'Créer le tableau', value: 'ok', cls: 'primary', submit: true }]
     }).then(function (r) {
       if (!r) return;
       const ex = T.examples && T.examples.filter(function (x) { return x.k === r.data.ex; })[0];
-      const b = S.create(tool, String(r.data.name || '').trim() || T.full, T.examples ? (ex ? ex.f() : []) : (r.data.tpl ? T.template() : []), String(r.data.folder || '').trim());
+      const b = S.create(tool, String(r.data.name || '').trim() || T.full, T.vierge ? T.vierge() : T.examples ? (ex ? ex.f() : []) : (r.data.tpl ? T.template() : []), String(r.data.folder || '').trim());
       if (ex && ex.pst) { b.pst = ex.pst; S.touch(); }
       location.hash = '#/b/' + b.id;
     });
@@ -341,21 +342,32 @@
   let fileOn = false;
   AL.thumbOf = function (b) { return thumb(b); };
   /* Source SVG d'un aperçu (sert à préparer les images de la page d'accueil) */
+  /* CV : l'aperçu montre la première page */
+  function cadre(b) { const l = b.tool === 'cv' && AL.CV ? AL.CV.pages(b) : []; return l.length ? { x: l[0].x, y: l[0].y, w: l[0].w, h: l[0].h } : R.boardBounds(b); }
   AL.thumbSrc = function (b) {
-    const bb = R.boardBounds(b), p = 24;
-    return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="' + Math.round(bb.x - p) + ' ' + Math.round(bb.y - p) + ' ' + Math.round(bb.w + 2 * p) + ' ' + Math.round(bb.h + 2 * p) + '" preserveAspectRatio="xMidYMid meet" font-family="Ubuntu, Segoe UI, Arial, sans-serif">' + R.renderBoard(b, {}) + '</svg>';
+    const bb = cadre(b), p = 24;
+    return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="' + Math.round(bb.x - p) + ' ' + Math.round(bb.y - p) + ' ' + Math.round(bb.w + 2 * p) + ' ' + Math.round(bb.h + 2 * p) + '" preserveAspectRatio="xMidYMid meet" font-family="Ubuntu, Segoe UI, Arial, sans-serif">' + polices(b) + R.renderBoard(b, {}) + '</svg>';
   };
+  /* CV : ses polices sont écrites dans l'aperçu ; elles sont lues une première fois, puis l'aperçu est refait */
+  let polT = 0;
+  function polices(b) {
+    if (b.tool !== 'cv' || !AL.FONTS) return '';
+    const c = AL.FONTS.cssPret(b.elements); if (c != null) return c ? '<style>' + c + '</style>' : '';
+    const n = Array.from(new Set(b.elements.map(function (e) { return e.font; }).filter(Boolean)));
+    AL.FONTS.pretes(n).then(function () { return AL.FONTS.css(b.elements); }).then(function () { R.clearCache(); THUMBS.delete(b.id); clearTimeout(polT); polT = setTimeout(function () { if ($('#view-home').classList.contains('on')) renderHome(); }, 60); });
+    return '';
+  }
   AL.demoBoard = function (t) { return demoGet('demo-' + t); };
   function imgTag(url) { return '<img class="thumb" src="' + url + '" alt="" draggable="false" decoding="async">'; }
   function thumb(b) {
     const k = b.updatedAt + ':' + b.elements.length + ':' + (b.cloud ? b.cloud.version : 0) + ':' + (flagsState === 2 ? 1 : 0), c = THUMBS.get(b.id);
     if (c && c.k === k) return c.svg;
-    const bb = R.boardBounds(b), p = 24, vw = Math.round(bb.w + 2 * p), vh = Math.round(bb.h + 2 * p);
+    const bb = cadre(b), p = 24, vw = Math.round(bb.w + 2 * p), vh = Math.round(bb.h + 2 * p);
     /* Image à la taille affichée (carte de 300 px environ) selon la densité de l'écran : une image beaucoup plus
        grande que sa place est réduite grossièrement pendant un défilement et paraît floue */
     const d = Math.min(2.25, Math.max(1, window.devicePixelRatio || 1)), mw = Math.round(320 * d), mh = Math.round(214 * d);
     const sc = Math.min(mw / vw, mh / vh), W = Math.max(1, Math.round(vw * sc)), H = Math.max(1, Math.round(vh * sc));
-    const src = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + W + '" height="' + H + '" viewBox="' + Math.round(bb.x - p) + ' ' + Math.round(bb.y - p) + ' ' + vw + ' ' + vh + '" preserveAspectRatio="xMidYMid meet" font-family="Ubuntu, Segoe UI, Arial, sans-serif">' + R.renderBoard(b, {}) + '</svg>';
+    const src = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="' + W + '" height="' + H + '" viewBox="' + Math.round(bb.x - p) + ' ' + Math.round(bb.y - p) + ' ' + vw + ' ' + vh + '" preserveAspectRatio="xMidYMid meet" font-family="Ubuntu, Segoe UI, Arial, sans-serif">' + polices(b) + R.renderBoard(b, {}) + '</svg>';
     let url = '';
     try { url = URL.createObjectURL(new Blob([src], { type: 'image/svg+xml' })); } catch (e) { url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(src); }
     if (c && c.url && c.url.indexOf('blob:') === 0) { const old = c.url; setTimeout(function () { URL.revokeObjectURL(old); }, 60000); }
@@ -637,7 +649,7 @@
   function closePop() { const p = $('#al-pop'); if (p) p.classList.remove('on'); }
   function renderPop() {
     const p = $('#al-pop');
-    p.innerHTML = [['png', 'expPng', 'Image PNG'], ['svg', 'expSvg', 'Image SVG'], ['pdf', 'expPdf', 'PDF']].concat(AL.E.slides && AL.E.slides().length ? [['slides', 'expSlides', 'Diapositives (PDF)']] : [])
+    p.innerHTML = [['png', 'expPng', 'Image PNG'], ['svg', 'expSvg', 'Image SVG'], ['pdf', 'expPdf', 'PDF']].concat(AL.E.slides && AL.E.board.tool !== 'cv' && AL.E.slides().length ? [['slides', 'expSlides', 'Diapositives (PDF)']] : [])
         .map(function (x) { return '<button class="pop-item pop-exp-i" data-px="' + x[0] + '">' + (AL.fa ? AL.fa(x[1], 30) : '') + '<span><b>' + x[2] + '</b></span></button>'; }).join('');
   }
   function onPopClick(e) {

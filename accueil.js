@@ -16,7 +16,7 @@
     { k: 'pil', t: 'Pilotage et amélioration', c: C.M, tools: ['pdca', 'a3', 'gaineffort', 'risques', 'qse', 'gemba', 'visuel'] },
     { k: 'perf', t: 'Performance industrielle', c: C.R, tools: ['trs', 'yamazumi', 'smed', 'polyvalence', 'troism'] },
     { k: 'sc', t: 'Supply chain et transport', c: C.K, tools: ['ddmrp', 'abc', 'kraljic', 'chargement', 'tournee'] },
-    { k: 'proj', t: 'Projet et terrain', c: C.J, tools: ['gantt', 'raci', 'kanban', 'cinqs'] }
+    { k: 'proj', t: 'Projet et terrain', c: C.J, tools: ['gantt', 'raci', 'kanban', 'cinqs', 'cv'] }
   ];
   const TAG = {
     vsm: 'Voir la valeur, chasser l’attente.', flux: 'Matière, information, argent.', sipoc: 'Le processus d’un seul regard.',
@@ -30,7 +30,8 @@
     a3: 'Tout le problème sur une page.', pareto: 'Les causes qui pèsent le plus.', smed: 'Changer de série en minutes.',
     gaineffort: 'D’abord les gains rapides.', gantt: 'Chaque tâche à sa date.', raci: 'Un rôle clair pour chacun.',
     amdec: 'Prévenir la panne avant qu’elle arrive.', polyvalence: 'Les compétences de l’équipe, d’un coup d’œil.', chargement: 'Chaque palette à sa place.',
-    tournee: 'Moins de kilomètres, plus de livraisons.', abc: 'Gérer chaque article selon son poids.', kraljic: 'Une stratégie par famille d’achat.'
+    tournee: 'Moins de kilomètres, plus de livraisons.', abc: 'Gérer chaque article selon son poids.', kraljic: 'Une stratégie par famille d’achat.',
+    cv: 'Un modèle, vos mots, un PDF.'
   };
   const famOf = function (t) { for (let i = 0; i < FAM.length; i++) if (FAM[i].tools.indexOf(t) >= 0) return FAM[i]; return FAM[0]; };
   function list() { return (AL.TOOL_ORDER || []).filter(function (t) { return t !== 'libre' && AL.TOOLS[t]; }); }
@@ -82,7 +83,7 @@
     qqoqccp: 'le QQOQCCP', pareto: 'le Pareto', amdec: 'l’AMDEC', kanban: 'le Kanban', gantt: 'le Gantt', raci: 'le RACI', gaineffort: 'le tri des idées', cinqs: 'les 5S',
     deroulement: 'le déroulement', troism: 'les 3M', yamazumi: 'le Yamazumi', trs: 'le TRS', smed: 'le SMED', polyvalence: 'la polyvalence', ddmrp: 'le DDMRP', abc: 'l’ABC / XYZ',
     kraljic: 'la matrice Kraljic', chargement: 'le plan de chargement', tournee: 'la tournée', gemba: 'le Gemba', visuel: 'le SQCDP', qse: 'le QSE', risques: 'l’analyse des risques', voc: 'la voix du client',
-    spaghetti: 'le spaghetti', plan: 'le plan 2D / 3D', mindmap: 'la carte mentale' };
+    spaghetti: 'le spaghetti', plan: 'le plan 2D / 3D', mindmap: 'la carte mentale', cv: 'le CV' };
   function setRot(txt) {
     const box = $('#lp-rot'); if (!box) return;
     const old = box.querySelector('.lp-rot-i:not(.leave)');

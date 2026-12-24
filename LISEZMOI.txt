@@ -7,7 +7,7 @@ Auteur : MOULID HUSSEIN Badri — SNCF Réseau / EIV Bourgogne / Méthodes indus
 - Décompressez le dossier, puis double-cliquez sur index.html (Edge ou Chrome conseillés).
 - Page d'accueil : première page en arrivant par le lien du site ou par Google, et après
   chaque déconnexion. Elle présente les
-  35 outils : carrousel 3D des exemples (glisser, flèches, lecture automatique, clic sur
+  36 outils : carrousel 3D des exemples (glisser, flèches, lecture automatique, clic sur
   le tableau du centre pour l'ouvrir), tableaux animés (Kanban, PDCA, TRS, planning,
   Pareto, VSM, travail à plusieurs, présentation, plan 3D), vitrine par famille d'outils
   (grand aperçu et liste des outils), photos de fond en fondu.
@@ -557,6 +557,30 @@ Actualité :
 - Sous le nom de l'auteur : son titre et son entreprise.
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
+
+TABLEAU CV : 73 MODÈLES, GLISSER SUR LA PAGE
+(version 63, sans changement des serveurs)
+- Nouveau tableau « CV », en fin de menu. À gauche la galerie des modèles, à droite une feuille
+  A4. Glisser un modèle sur la feuille, ou cliquer dessus.
+- 73 modèles : Avec photo, Sans photo, ATS (lisible par les logiciels de recrutement), Simple,
+  Moderne, Professionnel, Créatif, Élégant, Étudiant. Tous dessinés pour le site. Noms, adresses
+  et téléphones des exemples sont fictifs ; les portraits sont des dessins.
+- Double-clic sur un texte : l'écrire. La suite de la colonne descend ou remonte toute seule.
+- Changer de modèle garde le texte et la photo. Sans saisie, l'exemple du nouveau modèle
+  s'affiche. Si des objets ont été ajoutés à la main, une question est posée avant.
+- Photo : double-clic, ou glisser une image dessus. À droite : forme, zoom, cadrage, bordure.
+- Barre d'outils : Modèles, Photo, Titre de rubrique, Expérience, Formation, Compétence,
+  Coordonnée. Le bloc ajouté reprend la mise en page du CV.
+- Pages : « Ajouter une page » sous la feuille ; dupliquer, ajouter et supprimer au-dessus.
+  Contenu trop long : le bouton « Ajuster à la page » refait la mise en page pour tenir.
+- Exports : PDF A4 (texte sélectionnable, lu par les logiciels de recrutement), PNG, SVG. Le PDF
+  porte le nom du CV comme auteur.
+- Présenter : une page à la fois.
+- 16 polices livrées avec le site (police-*.woff2, licence OFL, voir LICENCES-POLICES-CV.txt).
+- Fichiers : cv-modeles.js (dessin des rubriques), cv-pages.js (mises en page et liste des
+  modèles), cv.js (tableau, galerie, pages, exports).
+- Tous les tableaux : le double-clic sur une forme ouvre son texte. Avant, dans Chrome, il posait
+  un texte vide par-dessus.
 
 FLÈCHES QUI RESTENT OÙ ON LES POSE, FICHIERS JOINTS DANS « NOUS CONTACTER »
 (version 62, serveur Apps Script version 29, serveur Node.js version 6)
@@ -1370,7 +1394,7 @@ Chaque outil s'ouvre sur un exemple complet, avec ses boutons d'insertion à gau
   chargement (semi-remorque 13,60 m, palettes par client dans l'ordre de livraison,
   charge par rangée, contrôles avant départ), Tournée de livraison (itinéraire, horaires,
   kilomètres, palettes livrées et reprises).
-La page d'accueil range les 35 outils en 6 familles : Cartographie des flux, Analyse et
+La page d'accueil range les 36 outils en 6 familles : Cartographie des flux, Analyse et
 causes, Pilotage et amélioration, Performance industrielle, Supply chain et transport,
 Projet et terrain.
 
