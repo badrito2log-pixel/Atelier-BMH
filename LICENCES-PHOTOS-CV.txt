@@ -1,4 +1,4 @@
-PHOTOS D'EXEMPLE DES CV (cv-photo-*.webp)
+PHOTOS D'EXEMPLE DES CV (cv-photo-*.webp.js)
 =========================================
 Les 12 portraits ont été créés par ordinateur (générateur d'images Magnific, abonnement de
 l'auteur du site). Les personnes montrées n'existent pas, leurs noms et leurs parcours sont

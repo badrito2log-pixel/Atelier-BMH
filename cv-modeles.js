@@ -13,16 +13,26 @@
   AL.UIP.cv = '<path d="M6 3h8.5L19 7.5V21H6z"/><circle cx="10.2" cy="9.6" r="1.7"/><path d="M7.9 14.3c.3-1.5 1.1-2.1 2.3-2.1s2 .6 2.3 2.1M8.5 17.6h7"/>';
 
   /* ---------- Photos d'exemple (visages créés par ordinateur : ces personnes n'existent pas) ----------
-     Fichiers cv-photo-<clé>.webp, lus à la demande et gardés dans le CV pour que les exports soient complets. */
+     Fichiers cv-photo-<clé>.webp.js, lus à la demande et gardés dans le CV pour que les exports soient complets. */
   const PH = {}, PHP = {}, VIDE = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="520" height="650" viewBox="0 0 520 650"><rect width="520" height="650" fill="#DDE3EA"/><circle cx="260" cy="250" r="96" fill="#B4BFCB"/><path d="M60 650c0-150 90-220 200-220s200 70 200 220z" fill="#B4BFCB"/></svg>');
   CV.photo1 = function (k) {
     if (PH[k] || !k) return Promise.resolve(PH[k] || VIDE);
-    return PHP[k] || (PHP[k] = fetch((AL.ASSET || '') + 'cv-photo-' + k + '.webp').then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
-      return new Promise(function (ok, ko) { const f = new FileReader(); f.onload = function () { PH[k] = f.result; ok(f.result); }; f.onerror = ko; f.readAsDataURL(b); });
+    return PHP[k] || (PHP[k] = AL.asset3d('cv-photo-' + k + '.webp').then(function (b) {
+      return new Promise(function (ok, ko) { const f = new FileReader(); f.onload = function () { PH[k] = f.result; ok(f.result); }; f.onerror = ko; f.readAsDataURL(new Blob([b], { type: 'image/webp' })); });
     }).catch(function () { delete PHP[k]; return VIDE; }));
   };
   CV.portrait = function (k) { return PH[k] || VIDE; };
   CV.photoPrete = function (k) { return !!PH[k]; };
+  /* CV créés quand la photo n'avait pas pu être lue : la silhouette laisse sa place à la photo d'exemple */
+  CV.sansPhoto = function (b) { return b.tool === 'cv' && b.elements.some(function (e) { return e.type === 'image' && e.ph && e.href === VIDE; }); };
+  CV.repare = function (b) {
+    if (!CV.sansPhoto(b)) return Promise.resolve(false);
+    const l = b.elements.filter(function (e) { return e.type === 'image' && e.ph && e.href === VIDE; });
+    return Promise.all(l.map(function (e) {
+      const p = CV.pages(b).find(function (q) { return e.x + e.w / 2 >= q.x && e.x + e.w / 2 <= q.x + q.w && e.y + e.h / 2 >= q.y && e.y + e.h / 2 <= q.y + q.h; }), D = p && p.data && p.data.D;
+      return D && D.ph ? CV.photo1(D.ph).then(function (h) { if (h === VIDE) return false; e.href = h; return true; }) : false;
+    })).then(function (r) { return r.some(Boolean); });
+  };
 
   /* ---------- Contenus d'exemple (personnes et entreprises inventées, numéros réservés à la fiction) ---------- */
   const T0 = { profil: 'Profil', contact: 'Contact', exp: 'Expériences', form: 'Formation', comp: 'Compétences', soft: 'Qualités', lang: 'Langues', int: 'Centres d’intérêt' };

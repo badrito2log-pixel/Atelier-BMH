@@ -646,7 +646,7 @@
   }
   const GRID = {
     sites: { title: 'Sites et bâtiments', items: function () { const st = iconsOf('sites', 'site'), nm = st.map(function (i) { return i.name; }); return st.concat(iconsOf('acteurs').filter(function (i) { return nm.indexOf(i.name) < 0; })).map(function (i) { return { kind: 'icon', key: i.key, name: i.name }; }); } },
-    transport: { title: 'Transport et manutention', items: function () { return iconsOf('transport', 'flat').concat(iconsOf('logistique')).map(function (i) { return { kind: 'icon', key: i.key, name: i.name }; }); } },
+    transport: { title: 'Transport et manutention', chips: true, items: function () { return ['transport', 'transport2', 'transport3', 'transport4', 'transport5', 'transport6', 'logistique'].reduce(function (l, c) { return l.concat(iconsOf(c, 'flat').map(function (i) { return { kind: 'icon', key: i.key, name: i.name, sec: AL.CATS[c].replace(/^Transport[, ]+(.)/, function (m, x) { return x.toUpperCase(); }) }; })); }, []); } },
     shapes: { title: 'Formes', cls: 'xs', items: function () { return AL.xshapeItems(); } },
     smartart: { title: 'SmartArt', cls: 'sa', chips: true, items: function () { return AL.smartItems(); } },
     flags: { title: 'Drapeaux', items: function () { return iconsOf('drapeaux', 'flag').map(function (i) { return { kind: 'icon', key: i.key, name: i.name }; }); } },
@@ -693,7 +693,7 @@
     return '<svg viewBox="0 0 44 44" width="44" height="44" aria-hidden="true"><polygon points="' + p + '" fill="#F3F4F6" stroke="#374151" stroke-width="3" stroke-linejoin="round"/></svg>';
   }
   function gridHTML(name) {
-    if (name === 'flags' && AL.needFlags) AL.needFlags();
+    if (name === 'flags') AL.needFlags(); else if (name === 'transport' || name === 'sites') AL.needPlus();
     const G = GRID[name], items = G.items();
     let h = '<div class="fly-title">' + G.title + ' <small>' + items.length + '</small></div>';
     if (items.length > 24) h += '<div class="fly-sbox">' + AL.ui('search', 14) + '<input type="search" class="fly-search" placeholder="Rechercher" aria-label="Rechercher"></div>';
@@ -2925,8 +2925,14 @@
   E.afterFlags = function () {
     if (!E.board) return;
     E.render();
-    if (lib.classList.contains('on')) E.renderLib();
-    if (flyout.classList.contains('on') && flyout.dataset.name === 'flags') { flyout.innerHTML = gridHTML('flags'); const b = toolbar.querySelector('[data-k="flags"]'); if (b) placeFlyout(b); }
+    /* la recherche commencée pendant le chargement est gardée */
+    const garde = function (box, refait) {
+      const i = box.querySelector('input[type="search"]'), q = i ? i.value : '', f = i && document.activeElement === i; refait();
+      const n = box.querySelector('input[type="search"]'); if (!n) return; if (q) { n.value = q; n.dispatchEvent(new Event('input', { bubbles: true })); } if (f) n.focus();
+    };
+    if (lib.classList.contains('on')) garde(lib, E.renderLib);
+    const nom = flyout.dataset.name;
+    if (flyout.classList.contains('on') && /^(flags|transport|sites)$/.test(nom)) garde(flyout, function () { flyout.innerHTML = gridHTML(nom); const b = toolbar.querySelector('[data-k="' + nom + '"]'); if (b) placeFlyout(b); });
   };
   E.toggleLib = function () { if (lib.classList.contains('on')) E.closeLib(); else E.openLib(); };
   E.openLib = function () {
@@ -2946,7 +2952,8 @@
   function libSec(t, items) { return '<div class="lib-sec"><div class="lib-sec-t">' + t + '</div><div class="lib-grid">' + items.join('') + '</div></div>'; }
   E.renderLib = function () {
     const T = AL.TOOLS[E.board.tool];
-    if (T.libCats.indexOf('drapeaux') >= 0 && AL.needFlags) AL.needFlags();
+    if (T.libCats.indexOf('drapeaux') >= 0) AL.needFlags();
+    AL.needPlus();
     let h = '<div class="lib-head"><span>' + AL.ui('library', 18) + ' Bibliothèque · ' + R.esc(T.name) + '</span><button class="icon-btn" data-lib="close" aria-label="Fermer">' + AL.ui('close', 16) + '</button></div>';
     h += '<label class="lib-search">' + AL.ui('search', 16) + '<input type="search" placeholder="Rechercher un symbole…" aria-label="Rechercher un symbole"></label><div class="lib-body">';
     if (T.libWidgets && T.libWidgets.length) h += libSec('Éléments ' + T.name, T.libWidgets.map(function (w) { return libItem('widget', w.key, w.name, w.ui ? AL.ui(w.ui, 26) : AL.icon(w.icon, 34)); }));
@@ -2985,12 +2992,14 @@
     e.dataTransfer.setData('text/plain', 'al:' + it.dataset.kind + ':' + it.dataset.key);
     e.dataTransfer.effectAllowed = 'copy';
   }
+  /* recherche : « velo » trouve « Vélo » */
+  function sansAccent(t) { return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/’/g, '\''); }
   function onLibSearch(e) {
     if (e.target.type !== 'search') return;
-    const q = e.target.value.trim().toLowerCase();
+    const q = sansAccent(e.target.value.trim());
     lib.querySelectorAll('.lib-sec').forEach(function (sec) {
       let any = false;
-      sec.querySelectorAll('.lib-item').forEach(function (it) { const ok = !q || it.dataset.name.indexOf(q) >= 0; it.classList.toggle('hide', !ok); if (ok) any = true; });
+      sec.querySelectorAll('.lib-item').forEach(function (it) { const ok = !q || sansAccent(it.dataset.name).indexOf(q) >= 0; it.classList.toggle('hide', !ok); if (ok) any = true; });
       sec.classList.toggle('hide', !any && !!q && !sec.dataset.user);
     });
   }

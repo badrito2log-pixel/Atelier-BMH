@@ -1800,8 +1800,10 @@
     pdca: { P: [C.B, 'Plan : ajouter une action'], D: [C.G, 'Do : ajouter une réalisation'], C: [C.Y, 'Check : ajouter un contrôle'], A: [C.R, 'Act : ajouter une action'] }
   };
   function letters(tool) { return Object.keys(Z[tool]).map(function (k) { return { act: 'zone:' + k, letter: k, color: Z[tool][k][0], tip: Z[tool][k][1] }; }); }
-  const ALLCATS = ['sites', 'drapeaux', 'transport', 'logistique', 'production', 'acteurs', 'information', 'finance', 'amelioration', 'vsm', 'picto'];
-  const cats = function (first) { return first.concat(ALLCATS.filter(function (c) { return first.indexOf(c) < 0; })); };
+  const ALLCATS = ['sites', 'transport', 'drapeaux', 'logistique', 'production', 'acteurs', 'information', 'finance', 'amelioration', 'vsm', 'picto'];
+  /* rayons complétés par icones-plus.js : ils suivent « Transport » partout */
+  const TRANSP = ['transport2', 'transport3', 'transport4', 'transport5', 'transport6'];
+  const cats = function (first) { const l = first.concat(ALLCATS.filter(function (c) { return first.indexOf(c) < 0; })), i = l.indexOf('transport') + 1; return l.slice(0, i).concat(TRANSP, l.slice(i)); };
 
   /* ---------- Diagramme d'Ishikawa (5M / 6M) ---------- */
   const W = C.W;
@@ -1914,7 +1916,7 @@
       name: 'VSM', full: 'Value Stream Mapping', icon: 'navVsm', example: 'VSM Magasin A "Avant"',
       desc: 'Processus, stocks, flux poussés et tirés, informations et ligne de temps calculée (takt, lead time, ratio VA).',
       flows: ['vsm-physique', 'vsm-pousse', 'vsm-info', 'vsm-elec', 'vsm-system'],
-      libCats: cats(['vsm', 'sites', 'drapeaux', 'transport', 'logistique', 'production']),
+      libCats: cats(['vsm', 'sites', 'transport', 'drapeaux', 'logistique', 'production']),
       libWidgets: [{ key: 'vsm-process', name: 'Processus', ui: 'process' }, { key: 'vsm-stock', name: 'Stock', ui: 'stock' }, { key: 'vsm-actor', name: 'Client', ui: 'actor' }, { key: 'vsm-supplier', name: 'Fournisseur', icon: 'fournisseur' }, { key: 'vsm-timeline', name: 'Ligne de temps', ui: 'timeline' }, { key: 'legend', name: 'Légende', ui: 'legend' }],
       side: [
         { act: 'w:vsm-process', ui: 'process', tip: 'Processus' },
@@ -1934,7 +1936,7 @@
       name: 'Flux', full: 'Diagramme des flux', icon: 'navFlux', example: 'Cartographie globale des flux — TUREVOIE',
       desc: 'Flux physiques, d’information et financiers entre fournisseurs, sites, parkings, distribution et partenaires.',
       flows: ['physique', 'info', 'financier'],
-      libCats: cats(['sites', 'drapeaux', 'transport', 'logistique', 'acteurs', 'finance']),
+      libCats: cats(['sites', 'transport', 'drapeaux', 'logistique', 'acteurs', 'finance']),
       libWidgets: [{ key: 'legend', name: 'Légende des flux', ui: 'legend' }],
       side: [
         { act: 'flow:physique', flow: 'physique', tip: 'Flux physique' },

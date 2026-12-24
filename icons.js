@@ -855,7 +855,7 @@ window.AL = window.AL || {};
   ICONS.flagEU = {"key": "flagEU", "name": "Union européenne", "cat": "drapeaux", "svg": "<svg x=\"4\" y=\"11\" width=\"56\" height=\"42\" preserveAspectRatio=\"none\" viewBox=\"0 0 640 480\"><defs><g id=\"fgeud\"><g id=\"fgeub\"><path id=\"fgeua\" d=\"m0-1-.3 1 .5.1z\"/><use xlink:href=\"#fgeua\" transform=\"scale(-1 1)\"/></g><g id=\"fgeuc\"><use xlink:href=\"#fgeub\" transform=\"rotate(72)\"/><use xlink:href=\"#fgeub\" transform=\"rotate(144)\"/></g><use xlink:href=\"#fgeuc\" transform=\"scale(-1 1)\"/></g></defs><path fill=\"#039\" d=\"M0 0h640v480H0z\"/><g fill=\"#fc0\" transform=\"translate(320 242.3)scale(23.7037)\"><use xlink:href=\"#fgeud\" width=\"100%\" height=\"100%\" y=\"-6\"/><use xlink:href=\"#fgeud\" width=\"100%\" height=\"100%\" y=\"6\"/><g id=\"fgeue\"><use xlink:href=\"#fgeud\" width=\"100%\" height=\"100%\" x=\"-6\"/><use xlink:href=\"#fgeud\" width=\"100%\" height=\"100%\" transform=\"rotate(-144 -2.3 -2.1)\"/><use xlink:href=\"#fgeud\" width=\"100%\" height=\"100%\" transform=\"rotate(144 -2.1 -2.3)\"/><use xlink:href=\"#fgeud\" width=\"100%\" height=\"100%\" transform=\"rotate(72 -4.7 -2)\"/><use xlink:href=\"#fgeud\" width=\"100%\" height=\"100%\" transform=\"rotate(72 -5 .5)\"/></g><use xlink:href=\"#fgeue\" width=\"100%\" height=\"100%\" transform=\"scale(-1 1)\"/></g></svg><rect x=\"4.5\" y=\"11.5\" width=\"55\" height=\"41\" fill=\"none\" stroke=\"#1F2937\" stroke-opacity=\".16\"/>"};
   AL.ICONS = ICONS;
   AL.CATS = {
-    sites: 'Sites et bâtiments', drapeaux: 'Drapeaux', vsm: 'Symboles VSM', acteurs: 'Acteurs', production: 'Production', transport: 'Transport',
+    sites: 'Sites et bâtiments', drapeaux: 'Drapeaux', vsm: 'Symboles VSM', acteurs: 'Acteurs', production: 'Production', transport: 'Transport', transport2: 'Transport en couleur', transport3: 'Transport, contours noirs', transport4: 'Transport, dessins détaillés', transport5: 'Transport, tons bleus', transport6: 'Transport, pastilles rondes',
     logistique: 'Logistique et stockage', information: 'Information', finance: 'Finance', amelioration: 'Amélioration continue', picto: 'Pictogrammes au trait'
   };
 
@@ -933,7 +933,7 @@ window.AL = window.AL || {};
     const own = AL.NAV[key] && AL.store && AL.store.data.navIcons && AL.store.data.navIcons[key];
     if (own) return '<img src="' + own + '" width="' + size + '" height="' + size + '" style="object-fit:contain;display:block" alt="">';
     const i = ICONS[key];
-    if (i && i.cat === 'drapeaux') return '<img src="' + flagURL(i) + '" width="' + size + '" height="' + size + '" loading="lazy" decoding="async" style="display:block" alt="">';
+    if (i && (i.cat === 'drapeaux' || /^x[a-f]-/.test(key))) return '<img src="' + flagURL(i) + '" width="' + size + '" height="' + size + '" loading="lazy" decoding="async" style="display:block" alt="">';
     let svg = i ? i.svg : (AL.NAV[key] || '');
     if (!svg && UI[key]) return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="' + B + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" color="' + B + '" aria-hidden="true">' + UI[key] + '</svg>';
     return '<svg viewBox="0 0 64 64" width="' + size + '" height="' + size + '" aria-hidden="true">' + svg + '</svg>';

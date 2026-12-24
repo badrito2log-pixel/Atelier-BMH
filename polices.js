@@ -11,17 +11,17 @@
     'Libre Baskerville', 'Lobster', 'Lora', 'Manrope', 'Merriweather', 'Montserrat', 'Mulish', 'Noto Kufi Arabic', 'Noto Sans', 'Noto Sans Arabic', 'Noto Serif', 'Nunito', 'Open Sans', 'Oswald',
     'Pacifico', 'Permanent Marker', 'Playfair Display', 'Poppins', 'PT Sans', 'Quicksand', 'Raleway', 'Righteous', 'Roboto', 'Roboto Mono', 'Roboto Slab', 'Rubik', 'Shadows Into Light',
     'Source Code Pro', 'Source Sans 3', 'Space Grotesk', 'Tajawal', 'Teko', 'Titillium Web', 'Ubuntu', 'Work Sans', 'Zilla Slab'];
-  /* Polices livrées avec le site (police-*.woff2, licence OFL) : le tableau CV s'affiche et s'exporte pareil partout */
+  /* Polices livrées avec le site (police-*.woff2.js, licence OFL) : le tableau CV s'affiche et s'exporte pareil partout,
+     en ligne comme dans un dossier ouvert depuis le disque */
   const LOCAL = { 'Abril Fatface': 'abril-fatface', 'Bebas Neue': 'bebas-neue', 'Cormorant Garamond': 'cormorant-garamond', 'Dancing Script': 'dancing-script', 'DM Sans': 'dm-sans', 'EB Garamond': 'eb-garamond', 'Josefin Sans': 'josefin-sans', 'Lato': 'lato',
     'Libre Baskerville': 'libre-baskerville', 'Montserrat': 'montserrat', 'Nunito': 'nunito', 'Oswald': 'oswald', 'Playfair Display': 'playfair-display', 'Poppins': 'poppins', 'Raleway': 'raleway', 'Work Sans': 'work-sans' };
   const UNE = { 'Abril Fatface': 1, 'Bebas Neue': 1 }, pret = {}, faces = {}, data = {};
-  const src = function (n, w) { return (AL.ASSET || '') + 'police-' + LOCAL[n] + '-' + w + '.woff2'; };
+  const lis = function (n, w) { return AL.asset3d('police-' + LOCAL[n] + '-' + w + '.woff2'); };
   function charge(n) {
     if (pret[n]) return pret[n];
     if (!LOCAL[n] || !window.FontFace) return (pret[n] = new Promise(function (ok) { const t = setTimeout(ok, 6000); loadWeb(n, function () { clearTimeout(t); ok(); }); if (GOOGLE.indexOf(n) < 0) { clearTimeout(t); ok(); } }));
     return (pret[n] = Promise.all((UNE[n] ? ['400'] : ['400', '700']).map(function (w) {
-      const f = new FontFace(n, 'url("' + src(n, w) + '") format("woff2")', { weight: UNE[n] ? '400 700' : w });
-      return f.load().then(function (x) { document.fonts.add(x); });
+      return lis(n, w).then(function (a) { return new FontFace(n, a, { weight: UNE[n] ? '400 700' : w }).load(); }).then(function (x) { document.fonts.add(x); });
     })).then(function () { faces[n] = true; }, function () { pret[n] = null; LOCAL[n] = ''; }));
   }
   /* mêmes polices, écrites dans une image exportée (une image SVG ne voit pas les polices de la page) */
@@ -29,7 +29,7 @@
     if (data[n] != null) return Promise.resolve(data[n]);
     if (!LOCAL[n]) return Promise.resolve('');
     return Promise.all((UNE[n] ? ['400'] : ['400', '700']).map(function (w) {
-      return fetch(src(n, w)).then(function (r) { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(function (a) {
+      return lis(n, w).then(function (a) {
         const u = new Uint8Array(a); let t = ''; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode.apply(null, u.subarray(i, i + 32768));
         return '@font-face{font-family:"' + n + '";font-weight:' + (UNE[n] ? '400 700' : w) + ';src:url(data:font/woff2;base64,' + btoa(t) + ') format("woff2")}';
       });

@@ -343,15 +343,16 @@
   AL.thumbOf = function (b) { return thumb(b); };
   /* Source SVG d'un aperçu (sert à préparer les images de la page d'accueil) */
   /* CV : l'aperçu montre la première page */
-  function cadre(b) { const l = b.tool === 'cv' && AL.CV ? AL.CV.pages(b) : []; return l.length ? { x: l[0].x, y: l[0].y, w: l[0].w, h: l[0].h } : R.boardBounds(b); }
+  function cadre(b) { const l = b.tool === 'cv' && AL.CV ? AL.CV.pages(b) : []; return l.length ? { x: l[0].x, y: l[0].y, w: l[0].w, h: l[0].h } : R.previewBounds(b); }
   AL.thumbSrc = function (b) {
     const bb = cadre(b), p = 24;
     return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="' + Math.round(bb.x - p) + ' ' + Math.round(bb.y - p) + ' ' + Math.round(bb.w + 2 * p) + ' ' + Math.round(bb.h + 2 * p) + '" preserveAspectRatio="xMidYMid meet" font-family="Ubuntu, Segoe UI, Arial, sans-serif">' + polices(b) + R.renderBoard(b, {}) + '</svg>';
   };
   /* CV : ses polices sont écrites dans l'aperçu ; elles sont lues une première fois, puis l'aperçu est refait */
-  let polT = 0;
+  let polT = 0; const REPA = {};
   function polices(b) {
     if (b.tool !== 'cv' || !AL.FONTS) return '';
+    if (AL.CV && !REPA[b.id] && AL.CV.sansPhoto(b)) { REPA[b.id] = 1; AL.CV.repare(b).then(function (ok) { if (!ok) return; R.clearCache(); THUMBS.delete(b.id); S.touch(true); if ($('#view-home').classList.contains('on')) renderHome(); }); }
     const c = AL.FONTS.cssPret(b.elements); if (c != null) return c ? '<style>' + c + '</style>' : '';
     const n = Array.from(new Set(b.elements.map(function (e) { return e.font; }).filter(Boolean)));
     AL.FONTS.pretes(n).then(function () { return AL.FONTS.css(b.elements); }).then(function () { R.clearCache(); THUMBS.delete(b.id); clearTimeout(polT); polT = setTimeout(function () { if ($('#view-home').classList.contains('on')) renderHome(); }, 60); });
@@ -360,7 +361,7 @@
   AL.demoBoard = function (t) { return demoGet('demo-' + t); };
   function imgTag(url) { return '<img class="thumb" src="' + url + '" alt="" draggable="false" decoding="async">'; }
   function thumb(b) {
-    const k = b.updatedAt + ':' + b.elements.length + ':' + (b.cloud ? b.cloud.version : 0) + ':' + (flagsState === 2 ? 1 : 0), c = THUMBS.get(b.id);
+    const k = b.updatedAt + ':' + b.elements.length + ':' + (b.cloud ? b.cloud.version : 0) + ':' + (PACKS['drapeaux.js'] === 2 ? 1 : 0) + (PACKS['icones-plus.js'] === 2 ? 2 : 0), c = THUMBS.get(b.id);
     if (c && c.k === k) return c.svg;
     const bb = cadre(b), p = 24, vw = Math.round(bb.w + 2 * p), vh = Math.round(bb.h + 2 * p);
     /* Image à la taille affichée (carte de 300 px environ) selon la densité de l'écran : une image beaucoup plus
@@ -405,22 +406,27 @@
     };
     im.src = svgUrl;
   }
-  /* Drapeaux du monde (1,7 Mo) : chargés seulement quand un tableau ou la bibliothèque en a besoin */
-  let flagsState = 0;
-  AL.needFlags = function () {
-    if (flagsState) return;
-    flagsState = 1;
+  /* Drapeaux du monde (1,7 Mo) et icônes en couleur (1,3 Mo) : chargés seulement quand un tableau ou la
+     bibliothèque en a besoin */
+  const PACKS = {};
+  function paquet(f) {
+    if (PACKS[f]) return;
+    PACKS[f] = 1;
     const me = document.querySelector('script[src*="app.js"]'), s = document.createElement('script');
-    s.src = me ? me.getAttribute('src').replace(/app\.js(\?[^#]*)?$/, 'drapeaux.js$1') : 'js/drapeaux.js';
+    s.src = me ? me.getAttribute('src').replace(/app\.js(\?[^#]*)?$/, f + '$1') : 'js/' + f;
     s.async = true;
     s.onload = function () {
-      flagsState = 2; R.clearCache();
+      PACKS[f] = 2; R.clearCache();
       if (document.body.classList.contains('in-editor')) AL.E.afterFlags();
       else if ($('#view-home').classList.contains('on')) renderHome();
     };
-    s.onerror = function () { flagsState = 0; };
+    s.onerror = function () { PACKS[f] = 0; };
     document.head.appendChild(s);
-  };
+  }
+  AL.needFlags = function () { paquet('drapeaux.js'); };
+  AL.needPlus = function () { paquet('icones-plus.js'); };
+  /* icône enregistrée dans un tableau mais pas encore lue : son paquet est chargé */
+  AL.needIcon = function (k) { if (/^flag[A-Z]/.test(k || '')) AL.needFlags(); else if (/^x[a-f]-/.test(k || '')) AL.needPlus(); };
   function renderHome() {
     const tg = $('#al-toolgrid'), keep = tg.scrollLeft;
     let html = AL.TOOL_ORDER.map(function (t) {

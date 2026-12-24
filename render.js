@@ -114,7 +114,7 @@
   }
   function colorIcon(key, x, y, s) {
     const i = AL.ICONS[key];
-    if (!i) { if (/^flag[A-Z]/.test(key) && AL.needFlags) AL.needFlags(); return ''; }
+    if (!i) { if (AL.needIcon) AL.needIcon(key); return ''; }
     return '<svg x="' + r1(x) + '" y="' + r1(y) + '" width="' + r1(s) + '" height="' + r1(s) + '" viewBox="0 0 64 64" overflow="visible">' + i.svg + '</svg>';
   }
   function anyIcon(el, x, y, s, col) { return el.uicon ? lineIcon(el.uicon, x, y, s, el.icolor || col) : (el.icon ? colorIcon(el.icon, x, y, s) : ''); }
@@ -369,6 +369,8 @@
     if (IBOX[key]) return IBOX[key];
     const vb = ui ? 24 : 64; let b = null;
     if (!ui && /^flag[A-Z]/.test(el.icon || '')) b = { x: 4, y: 11, w: 56, h: 42 };
+    /* contour mesuré d'avance (dessins découpés, dont la boîte calculée par le navigateur est trop grande) */
+    else if (!ui && AL.ICONS[el.icon] && AL.ICONS[el.icon].box) { const q = AL.ICONS[el.icon].box; b = { x: q[0] - 0.5, y: q[1] - 0.5, w: q[2] + 1, h: q[3] + 1 }; }
     else if (typeof document !== 'undefined' && document.body) {
       const i = ui ? null : AL.ICONS[el.icon], p = ui ? AL.UIP[el.ui] : null;
       const inner = ui ? (p ? '<g fill="none" stroke="#000" stroke-width="' + (el.isw || 1.8) + '">' + p + '</g>' : '') : (i ? i.svg : '');
@@ -406,7 +408,7 @@
       const bx = iconBox(el), ah = Math.max(4, h - lh), k = Math.min(w / bx.w, ah / bx.h), cw = bx.w * k, ch = bx.h * k, cx = x + (w - cw) / 2, cy = y + (ah - ch) / 2;
       const vbx = [bx.x, bx.y, bx.w, bx.h].map(function (v) { return Math.round(v * 100) / 100; }).join(' ');
       if (el.ui) { const p = AL.UIP[el.ui]; if (p) { const col = el.icolor || C.B; out += '<svg x="' + r1(cx) + '" y="' + r1(cy) + '" width="' + r1(cw) + '" height="' + r1(ch) + '" viewBox="' + vbx + '" overflow="visible" fill="none" stroke="' + col + '" color="' + col + '" stroke-width="' + (el.isw || 1.8) + '" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>'; } }
-      else { const i = AL.ICONS[el.icon]; if (!i) { if (/^flag[A-Z]/.test(el.icon || '') && AL.needFlags) AL.needFlags(); } else out += '<svg x="' + r1(cx) + '" y="' + r1(cy) + '" width="' + r1(cw) + '" height="' + r1(ch) + '" viewBox="' + vbx + '" overflow="visible">' + i.svg + '</svg>'; }
+      else { const i = AL.ICONS[el.icon]; if (!i) { if (AL.needIcon) AL.needIcon(el.icon); } else out += '<svg x="' + r1(cx) + '" y="' + r1(cy) + '" width="' + r1(cw) + '" height="' + r1(ch) + '" viewBox="' + vbx + '" overflow="visible">' + i.svg + '</svg>'; }
     } else if (el.bg) {
       const bc = el.bgColor || C.KL;
       out += el.bg === 'square' ? rect(ix, iy, s, s, s * 0.2, fill(bc)) : circle(ix + s / 2, iy + s / 2, s / 2, fill(bc));
@@ -1458,11 +1460,38 @@
     });
     return { x: x0, y: y0, w: Math.max(1, x1 - x0), h: Math.max(1, y1 - y0) };
   }
+  /* Cadre d'un aperçu (cartes et listes) : le schéma principal du tableau.
+     Un objet oublié loin du schéma ne doit pas réduire l'aperçu à un timbre-poste : les éléments sont réunis par
+     proximité, puis un groupe à part n'est montré que s'il compte vraiment ou s'il ne rétrécit presque pas le reste. */
+  function previewBounds(board) {
+    const els = board.elements || [], n = els.length, tout = boardBounds(board);
+    if (n < 2 || n > 1500) return tout;
+    const map = new Map(els.map(function (e) { return [e.id, e]; }));
+    const B = els.map(function (e) { return elBounds(e, map); }), pere = B.map(function (_, i) { return i; });
+    const tete = function (i) { while (pere[i] !== i) { pere[i] = pere[pere[i]]; i = pere[i]; } return i; };
+    const gap = Math.max(140, 0.045 * Math.max(tout.w, tout.h)), ordre = B.map(function (_, i) { return i; }).sort(function (a, b) { return B[a].x - B[b].x; });
+    for (let a = 0; a < n; a++) for (let c = a + 1; c < n; c++) {
+      const p = B[ordre[a]], q = B[ordre[c]]; if (q.x > p.x + p.w + gap) break;
+      if (q.y <= p.y + p.h + gap && p.y <= q.y + q.h + gap) pere[tete(ordre[c])] = tete(ordre[a]);
+    }
+    const G = new Map(); els.forEach(function (e, i) { const t = tete(i); if (!G.has(t)) G.set(t, []); G.get(t).push(e); });
+    if (G.size < 2) return tout;
+    const ech = function (b) { return Math.min(320 / (b.w + 48), 214 / (b.h + 48)); };
+    const union = function (a, b) { const x = Math.min(a.x, b.x), y = Math.min(a.y, b.y); return { x: x, y: y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y }; };
+    const L = Array.from(G.values()).map(function (l) { const b = boardBounds({ elements: l }); return { n: l.length, b: b, a: b.w * b.h }; });
+    L.forEach(function (g) { g.p = g.a * Math.sqrt(g.n); }); L.sort(function (a, b) { return b.p - a.p; });
+    const m = L[0], fort = L.filter(function (g) { return g === m || (g.a >= m.a * 0.25 && g.n >= m.n * 0.3); });
+    let vue = fort.reduce(function (u, g) { return union(u, g.b); }, m.b);
+    /* plusieurs grands schémas éloignés : le principal seul, sinon aucun ne serait lisible */
+    if (fort.length > 1 && m.n >= 8 && fort.length <= 4 && ech(vue) < ech(m.b) * 0.6) vue = m.b;
+    L.filter(function (g) { return fort.indexOf(g) < 0; }).forEach(function (g) { const u = union(vue, g.b); if (ech(u) >= ech(m.b) * 0.82) vue = u; });
+    return vue;
+  }
 
   AL.R = {
     FONT: FONT, useFont: useFont, tw: tw, wrap: wrap, esc: esc, fmt: fmt, num: num, textBlock: textBlock, textHeight: textHeight,
     renderEl: renderEl, renderBoard: renderBoard, planLabels: planLabels, makeCtx: makeCtx, linkGeom: linkGeom, simplify: simplify, versForme: versForme, versTableau: versTableau, edgePoint: edgePoint, isRound: isRound, LISSE: LISSE, pathD: pathD, drawStroke: drawStroke, sidePoint: sidePoint, nearestSide: nearestSide, SD: SD,
-    lineSample: lineSample, lineIcon: lineIcon, iconFit: iconFit, iconFitH: iconFitH, elBounds: elBounds, boardBounds: boardBounds, listHeight: listHeight, processRows: processRows,
+    lineSample: lineSample, lineIcon: lineIcon, iconFit: iconFit, iconFitH: iconFitH, elBounds: elBounds, boardBounds: boardBounds, previewBounds: previewBounds, listHeight: listHeight, processRows: processRows,
     processHeader: processHeader, actorRows: actorRows, takt: takt, stockDays: stockDays, center: center,
     epoch: 0,
     clearCache: function () { cache.clear(); AL.R.epoch++; },

@@ -1,4 +1,4 @@
-POLICES DU TABLEAU CV (fichiers police-*.woff2)
+POLICES DU TABLEAU CV (fichiers police-*.woff2.js)
 Licence : SIL Open Font License 1.1 (texte complet plus bas). Fichiers réduits à l'alphabet latin, non renommés dans le site.
 
 - Poppins : Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)

@@ -403,6 +403,7 @@ index.html          page unique (menu, tableau de bord, éditeur)
 css/style.css       design (couleurs, panneaux, barre d'outils, animations)
 js/icons.js         icônes de l'interface et symboles couleur (VSM, logistique, finance…)
 js/drapeaux.js      drapeaux de tous les pays
+js/icones-plus.js   icônes en couleur de la bibliothèque (LICENCES-ICONES.txt)
 js/polices.js       choix des polices
 js/emojis.js        bibliothèque d'emojis
 js/icones-web.js    504 icônes intégrées de la recherche web (Material Design Icons)
@@ -558,6 +559,23 @@ Actualité :
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
 
+IMAGES LUES DEPUIS LE DOSSIER, APERÇUS RECADRÉS, BIBLIOTHÈQUE : 691 ICÔNES DE PLUS
+(version 65, sans changement des serveurs)
+- Correction : quand le site était ouvert par double-clic sur index.html, la galerie des CV
+  restait vide, les photos étaient remplacées par une silhouette et les polices des CV
+  manquaient dans les aperçus et les exports. Tout s'affiche maintenant dans les deux cas,
+  en ligne et depuis le dossier. Les CV créés avec la silhouette reçoivent leur photo
+  d'exemple à l'ouverture du site.
+- Tableau de bord : les aperçus sont cadrés sur le schéma principal. Un objet posé loin du
+  schéma ne réduit plus l'aperçu. Le tableau lui-même n'est pas modifié.
+- Bibliothèque : 691 icônes en couleur ajoutées, dont 321 de transport dans cinq rayons (en
+  couleur, contours noirs, dessins détaillés, tons bleus, pastilles rondes). Les autres
+  complètent Sites, Logistique, Production, Acteurs, Information, Finance et Amélioration.
+  Le menu Transport et manutention les propose aussi, avec des boutons par rayon.
+- Recherche de la bibliothèque sans accent : « velo » trouve « Vélo ».
+- Fichiers : icones-plus.js (chargé seulement quand il sert), LICENCES-ICONES.txt. Les polices
+  et portraits des CV sont devenus police-*.woff2.js et cv-photo-*.webp.js.
+
 CV : VRAIES PHOTOS, 82 MODÈLES REDESSINÉS, GALERIE LISIBLE, GLISSER ANIMÉ
 (version 64, sans changement des serveurs)
 - 12 portraits photo à la place des dessins. Ils sont créés par ordinateur : ces personnes
@@ -591,7 +609,7 @@ TABLEAU CV : 73 MODÈLES, GLISSER SUR LA PAGE
 - Exports : PDF A4 (texte sélectionnable, lu par les logiciels de recrutement), PNG, SVG. Le PDF
   porte le nom du CV comme auteur.
 - Présenter : une page à la fois.
-- 16 polices livrées avec le site (police-*.woff2, licence OFL, voir LICENCES-POLICES-CV.txt).
+- 16 polices livrées avec le site (police-*.woff2.js, licence OFL, voir LICENCES-POLICES-CV.txt).
 - Fichiers : cv-modeles.js (dessin des rubriques), cv-pages.js (mises en page et liste des
   modèles), cv.js (tableau, galerie, pages, exports).
 - Tous les tableaux : le double-clic sur une forme ouvre son texte. Avant, dans Chrome, il posait
