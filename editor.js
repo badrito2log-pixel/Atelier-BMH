@@ -31,8 +31,7 @@
     svg.addEventListener('wheel', onWheel, { passive: false });
     svg.addEventListener('dblclick', onDbl);
     svg.addEventListener('contextmenu', function (e) { openMenu(e); });
-    svg.addEventListener('dragover', function (e) { e.preventDefault(); if (estCV()) AL.CV.vise(wpt(e)); });
-    svg.addEventListener('dragleave', function () { if (estCV()) AL.CV.vise(null); });
+    svg.addEventListener('dragover', function (e) { e.preventDefault(); });
     svg.addEventListener('drop', onDrop);
     document.addEventListener('paste', onPaste);
     /* Le tableau ne doit jamais défiler (un clic sur une icône en bas d'un menu le décalait) */
@@ -3018,7 +3017,6 @@
     else if (o.kind === 'mod') placeModel3D(o.key, at);
     else if (o.kind === 'plf') { insertElements(AL.planLocal(o.key, 0, 0, 1200, 800, 20), at); }
     else if (o.kind === 'web') placeWeb(WEB.items[+o.key], at);
-    else if (o.kind === 'cv' && AL.CV) { AL.CV.vise(null); AL.CV.applique(o.key, at); }
   }
 
   /* ================= Mes modèles 3D : import GLB, glTF, OBJ, STL ================= */

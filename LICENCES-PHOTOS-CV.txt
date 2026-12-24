@@ -1,0 +1,6 @@
+PHOTOS D'EXEMPLE DES CV (cv-photo-*.webp)
+=========================================
+Les 12 portraits ont été créés par ordinateur (générateur d'images Magnific, abonnement de
+l'auteur du site). Les personnes montrées n'existent pas, leurs noms et leurs parcours sont
+inventés. Aucune photo ne vient de Google Images ni d'un autre site.
+Les images cv-<modèle>.webp sont les aperçus de la galerie ; elles reprennent ces portraits.

@@ -12,32 +12,17 @@
   AL.UIP.mallette = '<rect x="3" y="7.5" width="18" height="12" rx="2"/><path d="M9 7.5V5.8A1.3 1.3 0 0 1 10.3 4.5h3.4A1.3 1.3 0 0 1 15 5.8v1.7M3 12.5h18M12 11.5v2"/>';
   AL.UIP.cv = '<path d="M6 3h8.5L19 7.5V21H6z"/><circle cx="10.2" cy="9.6" r="1.7"/><path d="M7.9 14.3c.3-1.5 1.1-2.1 2.3-2.1s2 .6 2.3 2.1M8.5 17.6h7"/>';
 
-  /* ---------- Portraits dessinés (à remplacer par sa photo) ---------- */
-  const AV = [
-    { p: '#E8B793', c: '#4A2C1D', v: '#24476B', k: 'long' }, { p: '#C98F66', c: '#1E1512', v: '#2F3B4C', k: 'barbe' }, { p: '#F2C9A9', c: '#D8A24A', v: '#B4534B', k: 'carre' },
-    { p: '#EDBE9B', c: '#5B3A24', v: '#3B4252', k: 'lunettes' }, { p: '#9A6444', c: '#2F6F73', v: '#E9EEF2', k: 'voile' }, { p: '#F0C4A2', c: '#8A5A33', v: '#1F2A3A', k: 'court' },
-    { p: '#7A4A30', c: '#17110F', v: '#D9A441', k: 'chignon' }, { p: '#E3B48C', c: '#15120F', v: '#4B5B6E', k: 'raie' }
-  ];
-  CV.portrait = function (i, fond) {
-    const a = AV[i % AV.length], sh = 'fill-opacity="0.12"', V = '#FFFFFF';
-    let der = '', dev = '', sup = '', col = '<path d="M118 262l32 34 32-34 14 16-46 52-46-52z" fill="' + V + '"/>';
-    const tete = '<path d="M126 214h48v44c0 16-48 16-48 0z" fill="' + a.p + '"/><path d="M126 228c14 14 34 14 48 0v12c-14 12-34 12-48 0z" ' + sh + '/><ellipse cx="150" cy="164" rx="53" ry="66" fill="' + a.p + '"/>';
-    const oreilles = '<ellipse cx="97" cy="170" rx="9" ry="15" fill="' + a.p + '"/><ellipse cx="203" cy="170" rx="9" ry="15" fill="' + a.p + '"/>';
-    if (a.k === 'long') { der = '<path d="M84 160c-6-62 24-92 66-92s72 30 66 92c-3 36 14 74 4 112-20 12-34 4-42-8h-56c-8 12-22 20-42 8-10-38 7-76 4-112z" fill="' + a.c + '"/>'; dev = '<path d="M95 158c2-40 22-58 40-62 20 28 46 40 72 44-4-46-26-68-57-68-34 0-58 26-55 86z" fill="' + a.c + '"/>'; }
-    else if (a.k === 'carre') { der = '<path d="M86 160c-6-60 24-90 64-90s70 30 64 90c-2 22 6 40 0 62-14 8-26 4-34-6h-60c-8 10-20 14-34 6-6-22 2-40 0-62z" fill="' + a.c + '"/>'; dev = '<path d="M96 150c10-2 60-8 78-44 14 16 26 30 32 48 4-50-18-80-56-80s-60 28-54 76z" fill="' + a.c + '"/>'; }
-    else if (a.k === 'chignon') { der = '<circle cx="150" cy="66" r="26" fill="' + a.c + '"/>' + oreilles; dev = '<path d="M95 160c-2-56 20-86 55-86s57 30 55 86c-10-34-30-50-55-50s-45 16-55 50z" fill="' + a.c + '"/>'; sup = '<circle cx="97" cy="190" r="4" fill="#E9C46A"/><circle cx="203" cy="190" r="4" fill="#E9C46A"/>'; }
-    else if (a.k === 'voile') { der = '<path d="M80 170c-6-70 24-106 70-106s76 36 70 106c-2 34 14 62 22 92H58c8-30 24-58 22-92z" fill="' + a.c + '"/>'; dev = '<path d="M80 168c-4-66 26-104 70-104s74 38 70 104c0 58-30 92-70 92s-70-34-70-92zm20-2c0 46 24 72 50 72s50-26 50-72c0-40-20-62-50-62s-50 22-50 62z" fill="' + a.c + '" fill-rule="evenodd"/>'; sup = '<path d="M84 210c24 48 104 52 132 2 6 30 16 44 24 62-52 34-128 34-180 0 8-18 20-36 24-64z" fill="' + a.c + '"/><path d="M96 232c34 34 78 34 108 0" fill="none" stroke="#000000" stroke-opacity="0.14" stroke-width="5"/>'; col = ''; }
-    else {
-      der = oreilles;
-      if (a.k === 'barbe') { dev = '<path d="M95 150c-8-52 20-80 57-80s62 26 53 80c-6-16-10-26-14-36-26 6-60 6-84-2-6 12-9 22-12 38z" fill="' + a.c + '"/>'; sup = '<path d="M98 172c2 44 24 64 52 64s50-20 52-64c-8 14-14 22-22 24-18-8-42-8-60 0-8-2-14-10-22-24z" fill="' + a.c + '"/><path d="M134 205h32" stroke="' + a.p + '" stroke-width="5" stroke-linecap="round"/>'; }
-      else if (a.k === 'lunettes') { dev = '<path d="M94 150c-6-46 14-84 58-84 40 0 62 30 54 84-4-22-14-34-24-40-30 8-52 4-68-6-10 10-18 24-20 46z" fill="' + a.c + '"/>'; sup = '<g fill="#FFFFFF" fill-opacity="0.28" stroke="#2B2B2B" stroke-width="4"><rect x="106" y="156" width="37" height="27" rx="11"/><rect x="157" y="156" width="37" height="27" rx="11"/></g><path d="M143 168h14" stroke="#2B2B2B" stroke-width="4"/>'; }
-      else if (a.k === 'raie') dev = '<path d="M94 152c-6-52 22-82 58-82 38 0 60 30 54 82-4-18-8-28-14-38-32 2-52-6-66-20-8 22-24 32-32 58z" fill="' + a.c + '"/>';
-      else dev = '<path d="M95 148c-6-50 20-78 56-78s60 26 54 78c-4-14-8-24-14-32-26 4-56 4-82 0-6 8-10 18-14 32z" fill="' + a.c + '"/>';
-    }
-    const buste = '<path d="M22 360c2-62 34-86 84-98 12 24 76 24 88 0 50 12 82 36 84 98z" fill="' + a.v + '"/>';
-    const s = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="360" viewBox="0 0 300 360"><rect width="300" height="360" fill="' + (fond || '#DCE3EA') + '"/><circle cx="150" cy="170" r="128" fill="#FFFFFF" fill-opacity="0.28"/>' + der + buste + tete + (a.k === 'voile' ? '' : col) + dev + sup + '</svg>';
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+  /* ---------- Photos d'exemple (visages créés par ordinateur : ces personnes n'existent pas) ----------
+     Fichiers cv-photo-<clé>.webp, lus à la demande et gardés dans le CV pour que les exports soient complets. */
+  const PH = {}, PHP = {}, VIDE = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="520" height="650" viewBox="0 0 520 650"><rect width="520" height="650" fill="#DDE3EA"/><circle cx="260" cy="250" r="96" fill="#B4BFCB"/><path d="M60 650c0-150 90-220 200-220s200 70 200 220z" fill="#B4BFCB"/></svg>');
+  CV.photo1 = function (k) {
+    if (PH[k] || !k) return Promise.resolve(PH[k] || VIDE);
+    return PHP[k] || (PHP[k] = fetch((AL.ASSET || '') + 'cv-photo-' + k + '.webp').then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) {
+      return new Promise(function (ok, ko) { const f = new FileReader(); f.onload = function () { PH[k] = f.result; ok(f.result); }; f.onerror = ko; f.readAsDataURL(b); });
+    }).catch(function () { delete PHP[k]; return VIDE; }));
   };
+  CV.portrait = function (k) { return PH[k] || VIDE; };
+  CV.photoPrete = function (k) { return !!PH[k]; };
 
   /* ---------- Contenus d'exemple (personnes et entreprises inventées, numéros réservés à la fiction) ---------- */
   const T0 = { profil: 'Profil', contact: 'Contact', exp: 'Expériences', form: 'Formation', comp: 'Compétences', soft: 'Qualités', lang: 'Langues', int: 'Centres d’intérêt' };
@@ -45,46 +30,66 @@
   const N = function (s) { return s.split('|').map(function (q) { const p = q.split(':'); return { t: p[0].trim(), v: p[1] ? +p[1] / 100 : 0.8 }; }); };
   const L = function (s) { return s.split('|').map(function (q) { const p = q.split(':'); return { t: p[0].trim(), n: p[1].trim(), v: +p[2] / 100 }; }); };
   const P = {
-    ines: { av: 0, prenom: 'Inès', nom: 'Carpentier', titre: 'Responsable logistique', profil: 'Responsable logistique depuis huit ans, je pilote des équipes de 10 à 35 personnes et des flux internationaux. Je cherche un site où faire progresser à la fois la sécurité, les délais et les conditions de travail.',
-      tel: '06 39 98 10 24', mail: 'ines.carpentier@exemple.fr', ville: '21000 Dijon', web: 'linkedin.com/in/ines-carpentier', permis: 'Permis B, véhiculée',
-      exp: [E('Responsable logistique', 'Norvalis Distribution, Dijon', '2021 – Aujourd’hui', ['Encadrement de 28 personnes en deux équipes', 'Taux de service porté de 93 à 98,5 %', 'Mise en place du management visuel et du 5S']), E('Adjointe d’exploitation', 'Transports Aubrac, Beaune', '2018 – 2021', ['Planification de 40 tournées par jour', 'Baisse de 12 % des kilomètres à vide']), E('Gestionnaire de stocks', 'Maison Delorme, Chenôve', '2016 – 2018', ['Inventaires tournants sur 6 000 références', 'Réduction de moitié des écarts de stock'])],
-      form: [F('Master Management de la chaîne logistique', 'Université de Bourgogne, Dijon', '2014 – 2016'), F('Licence Transport et logistique', 'IUT de Chalon-sur-Saône', '2013 – 2014')],
-      comp: N('Gestion des stocks:92|Pilotage de tournées:85|WMS et TMS:88|Excel avancé:80|Lean management:75|Sécurité au travail:82'), soft: ['Sens de l’organisation', 'Écoute', 'Prise de décision', 'Esprit d’équipe'], lang: L('Français:Langue maternelle:100|Anglais:Courant:85|Espagnol:Intermédiaire:55'), int: ['Randonnée', 'Photographie', 'Cuisine du monde'] },
-    karim: { av: 1, prenom: 'Karim', nom: 'Benali', titre: 'Ingénieur méthodes', profil: 'Ingénieur méthodes orienté terrain. J’améliore les postes avec celles et ceux qui les occupent, du relevé des temps jusqu’à la mise en route, avec un objectif simple : moins de gestes inutiles et plus de qualité.',
-      tel: '06 39 98 21 47', mail: 'karim.benali@exemple.fr', ville: '69007 Lyon', web: 'linkedin.com/in/karim-benali', permis: 'Permis B',
-      exp: [E('Ingénieur méthodes', 'Hélios Mécanique, Vénissieux', '2020 – Aujourd’hui', ['Implantation d’un îlot de 9 machines', 'Temps de changement de série divisé par trois', 'Standards de travail pour 45 postes']), E('Technicien méthodes', 'Ateliers Ravel, Bourgoin-Jallieu', '2017 – 2020', ['Chronométrages et équilibrage de lignes', 'Conception de gabarits et d’outillages']), E('Apprenti ingénieur', 'Groupe Savéo, Saint-Priest', '2014 – 2017', ['Suivi du TRS et analyse des arrêts', 'Première cartographie VSM du site'])],
-      form: [F('Diplôme d’ingénieur, génie industriel', 'École des Mines, Saint-Étienne', '2014 – 2017'), F('DUT Génie mécanique et productique', 'IUT Lyon 1', '2012 – 2014')],
-      comp: N('Lean et SMED:90|Chronométrage:88|CAO SolidWorks:78|AMDEC:82|Ergonomie:74|Gestion de projet:80'), soft: ['Rigueur', 'Pédagogie', 'Curiosité', 'Sens du terrain'], lang: L('Français:Langue maternelle:100|Anglais:Professionnel:80|Arabe:Courant:85'), int: ['Course à pied', 'Impression 3D', 'Échecs'] },
-    clara: { av: 2, prenom: 'Clara', nom: 'Fontaine', titre: 'Chargée de communication', profil: 'Je raconte les projets de façon claire, du journal interne aux réseaux sociaux. À l’aise en gestion de projet comme en création, j’aime les équipes où l’on teste, mesure et recommence.',
-      tel: '06 39 98 32 60', mail: 'clara.fontaine@exemple.fr', ville: '44000 Nantes', web: 'clarafontaine.exemple.fr', permis: 'Permis B',
-      exp: [E('Chargée de communication', 'Agence Marée Haute, Nantes', '2022 – Aujourd’hui', ['Stratégie éditoriale de 7 clients', 'Audience des réseaux doublée en un an', 'Organisation de 12 événements']), E('Assistante de communication', 'Ville de Rezé', '2020 – 2022', ['Rédaction du magazine municipal', 'Campagne sur le tri des déchets']), E('Stagiaire en relations presse', 'Festival Les Docks', '2019', ['Dossier de presse et accueil des médias'])],
-      form: [F('Master Communication des organisations', 'Université de Nantes', '2018 – 2020'), F('Licence Lettres modernes', 'Université d’Angers', '2015 – 2018')],
-      comp: N('Rédaction:94|Réseaux sociaux:90|Suite Adobe:82|Événementiel:78|Référencement:70|Photo et vidéo:74'), soft: ['Créativité', 'Aisance orale', 'Autonomie', 'Souplesse'], lang: L('Français:Langue maternelle:100|Anglais:Courant:88|Italien:Notions:40'), int: ['Théâtre', 'Céramique', 'Voyages en train'] },
-    mathieu: { av: 3, prenom: 'Mathieu', nom: 'Roussel', titre: 'Développeur web', profil: 'Développeur web depuis six ans, je conçois des applications simples à utiliser et faciles à faire évoluer. J’aime le code lisible, les tests et les échanges directs avec les utilisateurs.',
-      tel: '06 39 98 43 15', mail: 'mathieu.roussel@exemple.fr', ville: '31000 Toulouse', web: 'mroussel.exemple.fr', permis: 'Permis B',
-      exp: [E('Développeur principal', 'Pixel et Compagnie, Toulouse', '2021 – Aujourd’hui', ['Refonte d’un portail utilisé par 60 000 personnes', 'Temps de chargement divisé par quatre', 'Accompagnement de deux juniors']), E('Développeur web', 'Studio Garonne, Blagnac', '2018 – 2021', ['Création de 20 sites et intranets', 'Automatisation des mises en ligne']), E('Développeur junior', 'Datalys, Montauban', '2017 – 2018', ['Maintenance d’un logiciel de facturation'])],
-      form: [F('Master Informatique, génie logiciel', 'Université Paul-Sabatier, Toulouse', '2015 – 2017'), F('Licence Informatique', 'Université de Pau', '2012 – 2015')],
-      comp: N('JavaScript:94|Node.js:88|React:85|SQL:80|Accessibilité:76|Git et tests:90'), soft: ['Logique', 'Partage', 'Patience', 'Autonomie'], lang: L('Français:Langue maternelle:100|Anglais:Courant:90|Allemand:Notions:35'), int: ['Escalade', 'Jeux de société', 'Électronique'] },
-    amina: { av: 4, prenom: 'Amina', nom: 'Warsame', titre: 'Infirmière diplômée d’État', profil: 'Infirmière en milieu hospitalier, attentive au confort des patients comme à la bonne entente de l’équipe. Je souhaite rejoindre un service où l’accompagnement des familles compte autant que la technique.',
-      tel: '06 39 98 54 72', mail: 'amina.warsame@exemple.fr', ville: '35000 Rennes', web: 'linkedin.com/in/amina-warsame', permis: 'Permis B, véhiculée',
-      exp: [E('Infirmière en chirurgie', 'Clinique des Tilleuls, Rennes', '2021 – Aujourd’hui', ['Prise en charge de 12 patients par garde', 'Référente hygiène du service', 'Tutorat de 6 étudiants']), E('Infirmière aux urgences', 'Centre hospitalier de Vitré', '2018 – 2021', ['Accueil et tri des patients', 'Participation au plan blanc']), E('Infirmière à domicile', 'Cabinet Bel-Air, Fougères', '2017 – 2018', ['Tournées de soins et suivi des traitements'])],
-      form: [F('Diplôme d’État d’infirmière', 'IFSI de Rennes', '2014 – 2017'), F('Baccalauréat ST2S', 'Lycée Jean-Macé, Rennes', '2014')],
-      comp: N('Soins techniques:92|Dossier patient:86|Hygiène:90|Gestion de l’urgence:88|Éducation du patient:80|Tutorat:76'), soft: ['Empathie', 'Sang-froid', 'Discrétion', 'Travail en équipe'], lang: L('Français:Courant:95|Somali:Langue maternelle:100|Anglais:Professionnel:78'), int: ['Bénévolat', 'Lecture', 'Natation'] },
-    julien: { av: 5, prenom: 'Julien', nom: 'Mercier', titre: 'Commercial grands comptes', profil: 'Dix ans de vente aux entreprises, de la prospection à la signature. J’avance avec des chiffres clairs, une vraie écoute du client et le goût des relations qui durent.',
-      tel: '06 39 98 65 38', mail: 'julien.mercier@exemple.fr', ville: '59000 Lille', web: 'linkedin.com/in/julien-mercier', permis: 'Permis B, véhiculé',
-      exp: [E('Responsable grands comptes', 'Boréal Énergies, Lille', '2019 – Aujourd’hui', ['Portefeuille de 35 clients, 6 M€ par an', 'Objectifs dépassés quatre années de suite', 'Négociation de contrats pluriannuels']), E('Ingénieur commercial', 'Mobilis Équipements, Arras', '2016 – 2019', ['Ouverture de 48 nouveaux comptes', 'Démonstrations et réponses aux appels d’offres']), E('Conseiller de vente', 'Comptoir du Nord, Lens', '2014 – 2016', ['Accueil, conseil et fidélisation'])],
-      form: [F('Master Négociation et marketing', 'IAE de Lille', '2012 – 2014'), F('BTS Négociation et relation client', 'Lycée Gambetta, Arras', '2010 – 2012')],
-      comp: N('Négociation:95|Prospection:88|CRM:82|Appels d’offres:80|Analyse financière:70|Présentation:90'), soft: ['Ténacité', 'Écoute', 'Goût du résultat', 'Bonne humeur'], lang: L('Français:Langue maternelle:100|Anglais:Courant:86|Néerlandais:Intermédiaire:55'), int: ['Voile', 'Rugby', 'Œnologie'] },
-    lea: { av: 6, prenom: 'Léa', nom: 'Morel', titre: 'Étudiante en gestion', profil: 'En deuxième année de BUT, je cherche une alternance d’un an en ressources humaines ou en gestion. Curieuse et organisée, j’apprends vite et j’aime être utile à une équipe.',
-      tel: '06 39 98 76 09', mail: 'lea.morel@exemple.fr', ville: '34000 Montpellier', web: 'linkedin.com/in/lea-morel', permis: 'Permis B',
-      exp: [E('Vendeuse étudiante', 'Librairie des Arcades, Montpellier', '2024 – Aujourd’hui', ['Conseil, caisse et mise en rayon', 'Animation des rencontres d’auteurs']), E('Stage d’assistante de gestion', 'Garage Lunel Auto', '2024, 8 semaines', ['Suivi des factures et relances', 'Création d’un tableau de bord Excel']), E('Animatrice de centre de loisirs', 'Ville de Sète', 'Étés 2022 et 2023', ['Encadrement de groupes de 8 à 12 enfants'])],
-      form: [F('BUT Gestion des entreprises', 'IUT de Montpellier', '2023 – Aujourd’hui'), F('Baccalauréat général, mention bien', 'Lycée Joffre, Montpellier', '2023'), F('Brevet d’aptitude aux fonctions d’animateur', 'Francas de l’Hérault', '2022')],
-      comp: N('Pack Office:88|Comptabilité de base:70|Accueil:90|Canva:85|Classement:80|Rédaction:78'), soft: ['Dynamisme', 'Ponctualité', 'Sens du contact', 'Envie d’apprendre'], lang: L('Français:Langue maternelle:100|Anglais:Bon niveau (B2):72|Espagnol:Intermédiaire (B1):58'), int: ['Danse', 'Bénévolat', 'Séries', 'Pâtisserie'] },
-    thomas: { av: 7, prenom: 'Thomas', nom: 'Nguyen', titre: 'Comptable', profil: 'Comptable depuis sept ans en cabinet puis en entreprise, je tiens des dossiers clairs, à l’heure et prêts pour le contrôle. Je cherche un poste avec plus de responsabilités dans la clôture des comptes.',
-      tel: '06 39 98 87 51', mail: 'thomas.nguyen@exemple.fr', ville: '67000 Strasbourg', web: 'linkedin.com/in/thomas-nguyen', permis: 'Permis B',
-      exp: [E('Comptable unique', 'Brasserie Kronthal, Strasbourg', '2021 – Aujourd’hui', ['Tenue complète et clôtures mensuelles', 'Délai de clôture ramené de 12 à 5 jours', 'Déclarations fiscales et sociales']), E('Collaborateur comptable', 'Cabinet Weiss et Associés, Colmar', '2018 – 2021', ['Portefeuille de 45 dossiers', 'Révision et préparation des bilans']), E('Assistant comptable', 'Menuiserie Hartmann, Sélestat', '2017 – 2018', ['Saisie, rapprochements bancaires et relances'])],
-      form: [F('DCG, diplôme de comptabilité et gestion', 'Lycée René-Cassin, Strasbourg', '2014 – 2017'), F('BTS Comptabilité et gestion', 'Lycée Schweitzer, Mulhouse', '2012 – 2014')],
-      comp: N('Clôture des comptes:92|Fiscalité:84|Sage et Cegid:90|Excel avancé:88|Paie:72|Analyse des coûts:78'), soft: ['Rigueur', 'Discrétion', 'Respect des délais', 'Esprit d’analyse'], lang: L('Français:Langue maternelle:100|Allemand:Courant:80|Anglais:Professionnel:74'), int: ['Vélo', 'Guitare', 'Potager'] }
+    ines: { ph: 'ines', prenom: 'Inès', nom: 'Carpentier', titre: 'Responsable logistique', profil: 'Huit ans de logistique, des équipes de 10 à 35 personnes et des flux internationaux. Mon moteur : la sécurité, les délais et le bien-être au travail.',
+      tel: '06 39 98 10 24', mail: 'ines@exemple.fr', ville: '21000 Dijon', web: 'icarpentier.exemple.fr', permis: 'Permis B',
+      exp: [E('Responsable logistique', 'Norvalis Distribution, Dijon', '2021 – Aujourd’hui', ['Encadrement de 28 personnes', 'Taux de service porté à 98,5 %']), E('Adjointe d’exploitation', 'Transports Aubrac, Beaune', '2018 – 2021', ['Planification de 40 tournées par jour', '12 % de kilomètres à vide en moins']), E('Gestionnaire de stocks', 'Maison Delorme, Chenôve', '2016 – 2018', ['Inventaires tournants, 6 000 références'])],
+      form: [F('Master Management logistique', 'Université de Bourgogne', '2014 – 2016'), F('Licence Transport et logistique', 'IUT de Chalon-sur-Saône', '2013 – 2014')],
+      comp: N('Gestion des stocks:92|Tournées:85|WMS et TMS:88|Excel avancé:80|Lean:75'), soft: ['Organisation', 'Écoute', 'Décision'], lang: L('Français:Maternelle:100|Anglais:Courant:85|Espagnol:Intermédiaire:55'), int: ['Randonnée', 'Photographie', 'Cuisine'] },
+    karim: { ph: 'karim', prenom: 'Karim', nom: 'Benali', titre: 'Ingénieur méthodes', profil: 'Ingénieur orienté terrain, j’améliore les postes avec celles et ceux qui les occupent : moins de gestes inutiles, plus de qualité.',
+      tel: '06 39 98 21 47', mail: 'karim@exemple.fr', ville: '69007 Lyon', web: 'kbenali.exemple.fr', permis: 'Permis B',
+      exp: [E('Ingénieur méthodes', 'Hélios Mécanique, Vénissieux', '2020 – Aujourd’hui', ['Implantation d’un îlot de 9 machines', 'Temps de série divisé par trois']), E('Technicien méthodes', 'Ateliers Ravel, Bourgoin', '2017 – 2020', ['Chronométrage et équilibrage de lignes', 'Conception de gabarits']), E('Apprenti ingénieur', 'Groupe Savéo, Saint-Priest', '2014 – 2017', ['Suivi du TRS et des arrêts'])],
+      form: [F('Diplôme d’ingénieur, génie industriel', 'Mines de Saint-Étienne', '2014 – 2017'), F('DUT Génie mécanique', 'IUT Lyon 1', '2012 – 2014')],
+      comp: N('Lean et SMED:90|Chronométrage:88|SolidWorks:78|AMDEC:82|Ergonomie:74'), soft: ['Rigueur', 'Pédagogie', 'Curiosité'], lang: L('Français:Maternelle:100|Anglais:Professionnel:80|Arabe:Courant:85'), int: ['Course à pied', 'Impression 3D', 'Échecs'] },
+    clara: { ph: 'clara', prenom: 'Clara', nom: 'Fontaine', titre: 'Chargée de communication', profil: 'Je raconte les projets avec clarté, du journal interne aux réseaux sociaux. À l’aise en gestion de projet comme en création.',
+      tel: '06 39 98 32 60', mail: 'clara@exemple.fr', ville: '44000 Nantes', web: 'clarafontaine.exemple.fr', permis: 'Permis B',
+      exp: [E('Chargée de communication', 'Agence Marée Haute, Nantes', '2022 – Aujourd’hui', ['Stratégie éditoriale de 7 clients', 'Audience doublée en un an']), E('Assistante de communication', 'Ville de Rezé', '2020 – 2022', ['Rédaction du magazine municipal', 'Campagne sur le tri des déchets']), E('Stagiaire relations presse', 'Festival Les Docks', '2019', ['Accueil des médias'])],
+      form: [F('Master Communication', 'Université de Nantes', '2018 – 2020'), F('Licence Lettres modernes', 'Université d’Angers', '2015 – 2018')],
+      comp: N('Rédaction:94|Réseaux sociaux:90|Suite Adobe:82|Événementiel:78|Photo:74'), soft: ['Créativité', 'Aisance orale', 'Autonomie'], lang: L('Français:Maternelle:100|Anglais:Courant:88|Italien:Notions:40'), int: ['Théâtre', 'Céramique', 'Voyages'] },
+    mathieu: { ph: 'mathieu', prenom: 'Mathieu', nom: 'Roussel', titre: 'Développeur web', profil: 'Je conçois des applications simples à utiliser et faciles à faire évoluer. J’aime le code lisible et les échanges directs.',
+      tel: '06 39 98 43 15', mail: 'mathieu@exemple.fr', ville: '31000 Toulouse', web: 'mroussel.exemple.fr', permis: 'Permis B',
+      exp: [E('Développeur principal', 'Pixel et Compagnie, Toulouse', '2021 – Aujourd’hui', ['Portail utilisé par 60 000 personnes', 'Chargement quatre fois plus rapide']), E('Développeur web', 'Studio Garonne, Blagnac', '2018 – 2021', ['Création de 20 sites et intranets', 'Mises en ligne automatisées']), E('Développeur junior', 'Datalys, Montauban', '2017 – 2018', ['Logiciel de facturation'])],
+      form: [F('Master Génie logiciel', 'Université de Toulouse', '2015 – 2017'), F('Licence Informatique', 'Université de Pau', '2012 – 2015')],
+      comp: N('JavaScript:94|Node.js:88|React:85|SQL:80|Accessibilité:76'), soft: ['Logique', 'Partage', 'Patience'], lang: L('Français:Maternelle:100|Anglais:Courant:90|Allemand:Notions:35'), int: ['Escalade', 'Jeux de société', 'Électronique'] },
+    amina: { ph: 'amina', prenom: 'Amina', nom: 'Warsame', titre: 'Infirmière diplômée d’État', profil: 'Infirmière à l’hôpital, attentive au confort des patients, à l’accompagnement des familles et à la bonne entente de l’équipe.',
+      tel: '06 39 98 54 72', mail: 'amina@exemple.fr', ville: '35000 Rennes', web: 'awarsame.exemple.fr', permis: 'Permis B',
+      exp: [E('Infirmière en chirurgie', 'Clinique des Tilleuls, Rennes', '2021 – Aujourd’hui', ['12 patients par garde', 'Référente hygiène du service']), E('Infirmière aux urgences', 'Hôpital de Vitré', '2018 – 2021', ['Accueil et tri des patients', 'Tutorat de 6 étudiants']), E('Infirmière à domicile', 'Cabinet Bel-Air, Fougères', '2017 – 2018', ['Tournées de soins'])],
+      form: [F('Diplôme d’État d’infirmière', 'IFSI de Rennes', '2014 – 2017'), F('Baccalauréat ST2S', 'Lycée Jean-Macé', '2014')],
+      comp: N('Soins techniques:92|Dossier patient:86|Hygiène:90|Urgences:88|Tutorat:76'), soft: ['Empathie', 'Sang-froid', 'Discrétion'], lang: L('Français:Courant:95|Somali:Maternelle:100|Anglais:Professionnel:78'), int: ['Bénévolat', 'Lecture', 'Natation'] },
+    julien: { ph: 'julien', prenom: 'Julien', nom: 'Mercier', titre: 'Commercial grands comptes', profil: 'Dix ans de vente aux entreprises, de la prospection à la signature. Des chiffres clairs et le goût des relations qui durent.',
+      tel: '06 39 98 65 38', mail: 'julien@exemple.fr', ville: '59000 Lille', web: 'jmercier.exemple.fr', permis: 'Permis B',
+      exp: [E('Responsable grands comptes', 'Boréal Énergies, Lille', '2019 – Aujourd’hui', ['35 clients, 6 M€ par an', 'Objectifs dépassés quatre ans de suite']), E('Ingénieur commercial', 'Mobilis Équipements, Arras', '2016 – 2019', ['48 nouveaux comptes ouverts', 'Réponses aux appels d’offres']), E('Conseiller de vente', 'Comptoir du Nord, Lens', '2014 – 2016', ['Accueil et fidélisation'])],
+      form: [F('Master Négociation', 'IAE de Lille', '2012 – 2014'), F('BTS Relation client', 'Lycée Gambetta, Arras', '2010 – 2012')],
+      comp: N('Négociation:95|Prospection:88|CRM:82|Appels d’offres:80|Présentation:90'), soft: ['Ténacité', 'Écoute', 'Résultat'], lang: L('Français:Maternelle:100|Anglais:Courant:86|Néerlandais:Intermédiaire:55'), int: ['Voile', 'Rugby', 'Œnologie'] },
+    lea: { ph: 'lea', prenom: 'Léa', nom: 'Morel', titre: 'Étudiante en gestion', profil: 'En deuxième année de BUT, je cherche une alternance d’un an en ressources humaines. Curieuse, organisée, j’apprends vite.',
+      tel: '06 39 98 76 09', mail: 'lea@exemple.fr', ville: '34000 Montpellier', web: 'lmorel.exemple.fr', permis: 'Permis B',
+      exp: [E('Vendeuse étudiante', 'Librairie des Arcades', '2024 – Aujourd’hui', ['Conseil, caisse et mise en rayon', 'Rencontres d’auteurs']), E('Stage en gestion', 'Garage Lunel Auto', '2024', ['Suivi des factures', 'Tableau de bord Excel']), E('Animatrice de loisirs', 'Ville de Sète', '2022 – 2023', ['Groupes de 8 à 12 enfants'])],
+      form: [F('BUT Gestion des entreprises', 'IUT de Montpellier', '2023 – Aujourd’hui'), F('Baccalauréat, mention bien', 'Lycée Joffre', '2023')],
+      comp: N('Pack Office:88|Comptabilité:70|Accueil:90|Classement:80|Rédaction:78'), soft: ['Dynamisme', 'Ponctualité', 'Contact'], lang: L('Français:Maternelle:100|Anglais:Bon niveau:72|Espagnol:Intermédiaire:58'), int: ['Danse', 'Bénévolat', 'Pâtisserie'] },
+    thomas: { ph: 'thomas', prenom: 'Thomas', nom: 'Nguyen', titre: 'Comptable', profil: 'Sept ans en cabinet puis en entreprise : des dossiers clairs, à l’heure et prêts pour le contrôle. Je vise la clôture des comptes.',
+      tel: '06 39 98 87 51', mail: 'thomas@exemple.fr', ville: '67000 Strasbourg', web: 'tnguyen.exemple.fr', permis: 'Permis B',
+      exp: [E('Comptable unique', 'Brasserie Kronthal, Strasbourg', '2021 – Aujourd’hui', ['Clôture ramenée de 12 à 5 jours', 'Déclarations fiscales et sociales']), E('Collaborateur comptable', 'Cabinet Weiss, Colmar', '2018 – 2021', ['Portefeuille de 45 dossiers', 'Préparation des bilans']), E('Assistant comptable', 'Menuiserie Hartmann, Sélestat', '2017 – 2018', ['Saisie et relances'])],
+      form: [F('DCG, comptabilité et gestion', 'Lycée René-Cassin', '2014 – 2017'), F('BTS Comptabilité', 'Lycée Schweitzer, Mulhouse', '2012 – 2014')],
+      comp: N('Clôture:92|Fiscalité:84|Sage et Cegid:90|Excel avancé:88|Paie:72'), soft: ['Rigueur', 'Discrétion', 'Analyse'], lang: L('Français:Maternelle:100|Allemand:Courant:80|Anglais:Professionnel:74'), int: ['Vélo', 'Guitare', 'Potager'] },
+    helene: { ph: 'helene', prenom: 'Hélène', nom: 'Garnier', titre: 'Directrice des ressources humaines', profil: 'Vingt ans au service des équipes : recruter juste, former bien, garder un dialogue social franc dans les périodes de changement.',
+      tel: '06 39 98 12 83', mail: 'helene@exemple.fr', ville: '75011 Paris', web: 'hgarnier.exemple.fr', permis: 'Permis B',
+      exp: [E('Directrice RH', 'Groupe Astréa, Paris', '2018 – Aujourd’hui', ['450 salariés sur 6 sites', 'Départs réduits de 30 %']), E('Responsable du recrutement', 'Maison Vauban, Paris', '2012 – 2018', ['180 embauches par an', 'Parcours d’accueil repensé']), E('Chargée de formation', 'Éditions du Quai, Paris', '2006 – 2012', ['Plan de formation annuel'])],
+      form: [F('Master Ressources humaines', 'Université Paris-Dauphine', '2004 – 2006'), F('Licence Droit social', 'Université de Tours', '2001 – 2004')],
+      comp: N('Dialogue social:94|Recrutement:92|Droit du travail:86|Conduite du changement:88|Paie:74'), soft: ['Équité', 'Diplomatie', 'Vision'], lang: L('Français:Maternelle:100|Anglais:Courant:88|Espagnol:Courant:80'), int: ['Opéra', 'Jardinage', 'Marche'] },
+    yann: { ph: 'yann', prenom: 'Yann', nom: 'Diallo', titre: 'Chef de projet industriel', profil: 'Je mène des projets d’atelier de l’idée à la mise en service, dans les délais, avec les équipes et sans perdre de vue la sécurité.',
+      tel: '06 39 98 23 94', mail: 'yann@exemple.fr', ville: '33000 Bordeaux', web: 'ydiallo.exemple.fr', permis: 'Permis B',
+      exp: [E('Chef de projet industriel', 'Aérotec Gironde, Mérignac', '2020 – Aujourd’hui', ['Nouvelle ligne livrée en 11 mois', 'Budget de 3,2 M€ tenu']), E('Responsable d’atelier', 'Fonderie Lacaze, Libourne', '2015 – 2020', ['Équipe de 24 personnes', 'Aucun accident en trois ans']), E('Technicien de maintenance', 'Papeteries du Lac, Biganos', '2011 – 2015', ['Plan de maintenance préventive'])],
+      form: [F('Master Management industriel', 'Arts et Métiers, Bordeaux', '2013 – 2015'), F('BTS Maintenance', 'Lycée Kastler, Talence', '2009 – 2011')],
+      comp: N('Gestion de projet:93|Sécurité:90|Planification:86|Budget:82|Automatismes:75'), soft: ['Calme', 'Leadership', 'Méthode'], lang: L('Français:Maternelle:100|Anglais:Professionnel:80|Portugais:Notions:40'), int: ['Basket', 'Musique', 'Bricolage'] },
+    sofia: { ph: 'sofia', prenom: 'Sofia', nom: 'Martins', titre: 'Architecte d’intérieur', profil: 'J’imagine des lieux simples et chaleureux, du premier croquis au suivi de chantier, avec une attention particulière à la lumière.',
+      tel: '06 39 98 34 05', mail: 'sofia@exemple.fr', ville: '13006 Marseille', web: 'sofiamartins.exemple.fr', permis: 'Permis B',
+      exp: [E('Architecte d’intérieur', 'Atelier Lumen, Marseille', '2021 – Aujourd’hui', ['32 logements et 4 hôtels', 'Suivi de chantier complet']), E('Décoratrice', 'Studio Calanque, Cassis', '2018 – 2021', ['Planches de matières et couleurs', 'Relation avec les artisans']), E('Dessinatrice', 'Cabinet Roux, Aix-en-Provence', '2016 – 2018', ['Plans et vues 3D'])],
+      form: [F('Diplôme d’architecture intérieure', 'École Camondo, Toulon', '2012 – 2016'), F('Baccalauréat Arts appliqués', 'Lycée Diderot, Marseille', '2012')],
+      comp: N('Croquis:92|SketchUp:88|AutoCAD:85|Suivi de chantier:80|Matières:90'), soft: ['Sens du détail', 'Écoute', 'Goût'], lang: L('Français:Maternelle:100|Portugais:Courant:92|Anglais:Courant:82'), int: ['Dessin', 'Brocante', 'Plongée'] },
+    hugo: { ph: 'hugo', prenom: 'Hugo', nom: 'Lambert', titre: 'Graphiste junior', profil: 'Tout juste diplômé, je dessine des identités et des affiches qui se retiennent. Je cherche un studio où progresser vite.',
+      tel: '06 39 98 45 16', mail: 'hugo@exemple.fr', ville: '38000 Grenoble', web: 'hugolambert.exemple.fr', permis: 'Permis B',
+      exp: [E('Graphiste en alternance', 'Studio Belledonne, Grenoble', '2024 – Aujourd’hui', ['Identité de 8 associations', 'Affiches du festival de jazz']), E('Stagiaire en création', 'Imprimerie des Alpes, Voiron', '2023', ['Mise en page de catalogues', 'Préparation des fichiers']), E('Service en salle', 'Café des Halles, Grenoble', '2021 – 2023', ['Accueil et encaissement'])],
+      form: [F('BUT Métiers du multimédia', 'IUT de Grenoble', '2022 – 2025'), F('Baccalauréat Arts plastiques', 'Lycée Stendhal', '2022')],
+      comp: N('Illustrator:90|InDesign:84|Photoshop:88|Dessin:82|Motion:65'), soft: ['Créativité', 'Humour', 'Entraide'], lang: L('Français:Maternelle:100|Anglais:Bon niveau:74|Italien:Notions:35'), int: ['Ski', 'Sérigraphie', 'Photo'] }
   };
   CV.personne = function (k) { const d = JSON.parse(JSON.stringify(P[k])); d.ti = Object.assign({}, T0); return d; };
   CV.TITRES = T0;
@@ -98,7 +103,7 @@
   function clair(hex) { const n = parseInt(hex.slice(1), 16); return (0.299 * (n >> 16 & 255) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) > 150; }
   CV.melange = melange; CV.teinte = rgba; CV.clair = clair;
 
-  function Page(D, S, k, g) { this.D = D; this.S = S; this.k = k; this.g = g; this.els = []; this.bas = 0; this.c = { tx: S.tx || '#2B3440', mu: S.mu || '#6B7480', a: S.a, tr: S.tr || rgba(S.a, 0.22), hd: S.hdc || S.a }; if (S.en) this.c.en = S.en; }
+  function Page(D, S, k, g) { this.D = D; this.S = S; this.k = k; this.g = g; this.els = []; this.bas = 0; this.c = { tx: S.tx || '#2B3440', mu: S.mu || '#5C6673', a: S.ca || S.a, tr: S.tr || rgba(S.a, 0.22), hd: S.hdc || S.a }; if (S.en) this.c.en = S.en; }
   Page.prototype = {
     n: function (v) { return Math.round(v * this.k * 10) / 10; },
     e: function (v) { return v * this.g; },
@@ -132,7 +137,7 @@
     photo: function (x, y, w, h, mask, o) {
       const D = this.D; if (!D.photo && D.sansPhoto) return;
       o = o || {};
-      const el = D.photo ? AL.mk.image(D.photo.href, x, y, w, h, { nw: D.photo.nw, nh: D.photo.nh, px: D.photo.px, py: D.photo.py, pz: D.photo.pz }) : AL.mk.image(CV.portrait(D.av || 0, o.fond || rgba(this.S.a, 0.3)), x, y, w, h, { nw: 300, nh: 360, px: 0.5, py: 0.35, pz: 1, ph: 1 });
+      const el = D.photo ? AL.mk.image(D.photo.href, x, y, w, h, { nw: D.photo.nw, nh: D.photo.nh, px: D.photo.px, py: D.photo.py, pz: D.photo.pz }) : AL.mk.image(CV.portrait(D.ph), x, y, w, h, { nw: 520, nh: 650, px: 0.5, py: w / h > 0.9 ? 0.16 : 0.3, pz: w / h > 0.9 ? 1.06 : 1, ph: 1 });
       el.mask = mask; if (o.sw) { el.stroke = o.stroke || '#FFFFFF'; el.sw = o.sw; }
       this.push(el, 'photo');
     },
@@ -158,6 +163,8 @@
     if (st === 'centre') { this.t(role, t, x, y, w, Object.assign({}, o, { align: 'center' })); const l = this.larg(t, Object.assign({}, o, { fs: this.n(fs) })) / 2 + 14, m = w / 2 - l; if (m > 12) { this.r(x, y + hh / 2 - 0.5, m, 1, c.tr); this.r(x + w - m, y + hh / 2 - 0.5, m, 1, c.tr); } return y + hh + 9 * k; }
     if (st === 'milieu') { const b = this.t(role, t, x, y, w, Object.assign({}, o, { align: 'center' })); this.r(x + w / 2 - 14, b + 4 * k, 28, 2, c.a); return b + 14 * k; }
     if (st === 'pilule') { const l = Math.min(w, this.larg(t, Object.assign({}, o, { fs: this.n(fs) })) + 26); this.r(x, y, l, hh + 8, c.pil || rgba(c.a, 0.18), { radius: (hh + 8) / 2 }); this.t(role, t, x, y + 4, l, Object.assign({}, o, { align: 'center' })); return y + hh + 8 + 9 * k; }
+    if (st === 'surligne') { const l = Math.min(w, this.larg(t, Object.assign({}, o, { fs: this.n(fs) }))); this.r(x - 3, y + hh * 0.52, l + 10, hh * 0.42, c.su || rgba(c.a, 0.34)); return this.t(role, t, x, y, w, o) + 9 * k; }
+    if (st === 'point') { const d = this.n(8); this.o(x, y + hh / 2 - d / 2, d, c.a); return this.t(role, t, x + d + 9, y, w - d - 9, o) + 8 * k; }
     if (st === 'double') { this.r(x, y, w, 2.4, c.a); const b = this.t(role, t, x, y + 7 * k, w, o); return b + 6 * k; }
     if (st === 'num') { this.t('deco', ('0' + num).slice(-2), x, y - 2, 40, Object.assign({}, o, { color: c.tr, ls: 0, fs: fs * 1.5 })); this.t(role, t, x + 42, y + 3, w - 42, o); return y + this.n(fs * 1.5) * LH + 6 * k; }
     return this.t(role, t, x, y, w, o) + 7 * k; /* simple */
@@ -168,13 +175,15 @@
   const RUB = {
     profil: function (b, x, y, w, o) { return b.t('profil', b.D.profil, x, y, w, { color: b.c.tx, fs: o.fs || 12.4, align: o.align || 'left', italic: o.ital }); },
     contact: function (b, x, y, w, o) {
-      const st = o.contact || 'icone', s = b.n(15);
+      const st = o.contact || 'icone', s = b.n(15), dispo = w - (st === 'rond' ? b.n(24) + 10 : st === 'texte' ? 0 : st === 'gras' ? 14 : s + 10);
+      /* une seule taille de lettres pour toute la liste, celle qui laisse tenir la plus longue ligne */
+      let F = 12; COORD.forEach(function (q) { const v = b.D[q[0]]; if (!v || (o.cles && o.cles.indexOf(q[0]) < 0)) return; Math.max.apply(null, String(v).split(/\s+/).map(function (z) { const l = b.larg(z, { font: b.S.f, fs: b.n(12) }) + 1; if (l > dispo) F = Math.min(F, 12 * dispo / l); return l; })); }); F = Math.max(8.4, F);
       COORD.forEach(function (q) {
         const v = b.D[q[0]]; if (!v || (o.cles && o.cles.indexOf(q[0]) < 0)) return;
-        if (st === 'rond') { const d = b.n(24); b.o(x, y, d, b.c.rd || b.c.a); b.ic(q[1], x + d * 0.23, y + d * 0.23, d * 0.54, b.c.sa || (clair(b.c.rd || b.c.a) ? '#1F2937' : '#FFFFFF')); const h = b.haut(v, w - d - 10, { font: b.S.f, fs: b.n(12), lh: LH }); b.t(q[0], v, x + d + 10, y + Math.max(0, (d - h) / 2), w - d - 10, { fs: 12 }); y += Math.max(d, h) + 7 * b.k; }
-        else if (st === 'texte') y = b.t(q[0], v, x, y, w, { fs: 12, align: o.align }) + 4 * b.k;
-        else if (st === 'gras') { b.r(x, y + b.n(5), b.n(5), b.n(5), b.c.a); y = b.t(q[0], v, x + 14, y, w - 14, { fs: 12 }) + 6 * b.k; }
-        else { b.ic(q[1], x, y + 1, s, b.c.a); y = Math.max(y + s, b.t(q[0], v, x + s + 10, y, w - s - 10, { fs: 12 })) + 7 * b.k; }
+        if (st === 'rond') { const d = b.n(24); b.o(x, y, d, b.c.rd || b.c.a); b.ic(q[1], x + d * 0.23, y + d * 0.23, d * 0.54, b.c.sa || (clair(b.c.rd || b.c.a) ? '#1F2937' : '#FFFFFF')); const h = b.haut(v, w - d - 10, { font: b.S.f, fs: b.n(F), lh: LH }); b.t(q[0], v, x + d + 10, y + Math.max(0, (d - h) / 2), w - d - 10, { fs: F }); y += Math.max(d, h) + 7 * b.k; }
+        else if (st === 'texte') y = b.t(q[0], v, x, y, w, { fs: F, align: o.align }) + 4 * b.k;
+        else if (st === 'gras') { b.r(x, y + b.n(5), b.n(5), b.n(5), b.c.a); y = b.t(q[0], v, x + 14, y, w - 14, { fs: F }) + 6 * b.k; }
+        else { b.ic(q[1], x, y + 1, s, b.c.a); y = Math.max(y + s, b.t(q[0], v, x + s + 10, y, w - s - 10, { fs: F })) + 7 * b.k; }
       });
       return y - 7 * b.k;
     },
@@ -279,8 +288,10 @@
   Page.prototype.ligneContact = function (x, y, w, o) {
     o = o || {}; const b = this, f = { font: b.S.f, fs: b.n(o.fs || 11.8) }, s = o.sansIcone ? 0 : b.n(14), gap = o.gap || 20;
     let l = COORD.filter(function (q) { return b.D[q[0]] && (!o.cles || o.cles.indexOf(q[0]) >= 0); }).map(function (q) { return { k: q[0], ic: q[1], w: Math.ceil(b.larg(b.D[q[0]], f)) + 4 + (s ? s + 6 : 0) }; });
-    const rows = [[]]; let cw = 0;
-    l.forEach(function (q) { if (cw && cw + gap + q.w > w) { rows.push([]); cw = 0; } rows[rows.length - 1].push(q); cw += (cw ? gap : 0) + q.w; });
+    const range = function (g) { const z = [[]]; let cw = 0; l.forEach(function (q) { if (cw && cw + g + q.w > w) { z.push([]); cw = 0; } z[z.length - 1].push(q); cw += (cw ? g : 0) + q.w; }); return z; };
+    let rows = range(gap);
+    /* une seule coordonnée rejetée à la ligne : l'ensemble est un peu resserré pour tenir sur une ligne */
+    if (rows.length === 2 && rows[1].length === 1 && !o.serre) { const q = w / (l.reduce(function (n, e) { return n + e.w; }, 0) + 11 * (l.length - 1)); if (q > 0.84) return this.ligneContact(x, y, w, Object.assign({}, o, { fs: (o.fs || 11.8) * Math.min(1, q * 0.99), gap: 11, serre: 1 })); }
     rows.forEach(function (row, ri) {
       const tot = row.reduce(function (n, q) { return n + q.w; }, 0) + gap * (row.length - 1); let xx = o.align === 'left' ? x : o.align === 'right' ? x + w - tot : x + (w - tot) / 2; let yb = y;
       row.forEach(function (q, i) { if (s) b.ic(q.ic, xx, y + 1, s, b.c.a); yb = Math.max(yb, b.t(q.k, b.D[q.k], xx + (s ? s + 6 : 0), y, q.w - (s ? s + 6 : 0), { fs: o.fs || 11.8 })); if (o.sep && i < row.length - 1) b.r(xx + q.w + gap / 2 - 0.5, y + 2, 1, b.n(12), b.c.tr); xx += q.w + gap; });

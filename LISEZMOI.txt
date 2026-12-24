@@ -558,6 +558,21 @@ Actualité :
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
 
+CV : VRAIES PHOTOS, 82 MODÈLES REDESSINÉS, GALERIE LISIBLE, GLISSER ANIMÉ
+(version 64, sans changement des serveurs)
+- 12 portraits photo à la place des dessins. Ils sont créés par ordinateur : ces personnes
+  n'existent pas (voir LICENCES-PHOTOS-CV.txt). Double-clic pour mettre la vôtre.
+- 82 modèles, dont 39 nouveaux sur 10 nouvelles mises en page (Portrait, Quart de cercle,
+  Éditorial, Carte, Galet, Grandes lettres, Médaillon, Décalé, Minimal, Pop). 30 modèles de la
+  version 63 ont été retirés, les autres sont repris avec des lettres plus grandes et la page
+  mieux remplie. Un CV déjà commencé avec un modèle retiré reste intact.
+- Galerie : tous les filtres sont visibles, sur plusieurs lignes. Aperçus nets, plus larges.
+  La souris posée un instant sur un modèle l'affiche en grand à côté.
+- Glisser : la vignette suit la souris et s'incline, la page se marque en pointillés, puis le
+  modèle grandit et se pose dessus. Un clic fait la même animation. Échap annule. Si l'appareil
+  demande moins d'animations, le modèle se pose directement.
+- Fichiers ajoutés : cv-photo-*.webp (portraits), cv-*.webp (aperçus de la galerie).
+
 TABLEAU CV : 73 MODÈLES, GLISSER SUR LA PAGE
 (version 63, sans changement des serveurs)
 - Nouveau tableau « CV », en fin de menu. À gauche la galerie des modèles, à droite une feuille

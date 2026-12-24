@@ -37,7 +37,7 @@
   function list() { return (AL.TOOL_ORDER || []).filter(function (t) { return t !== 'libre' && AL.TOOLS[t]; }); }
   /* Aperçus des exemples : images prêtes (vignette-<outil>.webp), chargées seulement quand elles
      approchent de l'écran ; si une image manque, l'aperçu est dessiné sur place. */
-  const VIGN_V = '19';
+  const VIGN_V = '20';
   /* sizes : largeur affichée ; le navigateur prend alors l'image de 360, 540 ou 720 pixels la plus proche
      (une image trop grande réduite pendant le mouvement du carrousel paraît floue) */
   function thumbHTML(t, sizes) {

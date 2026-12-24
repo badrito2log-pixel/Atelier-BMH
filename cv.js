@@ -11,7 +11,9 @@
   /* ---------- Outil ---------- */
   AL.NAV.navCv = '<rect x="9" y="2" width="46" height="60" rx="6" fill="#FFFFFF" stroke="#1E2A4A" stroke-width="3"/><path d="M10.5 8a4.5 4.5 0 0 1 4.5-4.5H26V60.5H15A4.5 4.5 0 0 1 10.5 56z" fill="#1F6FE5"/><circle cx="18.3" cy="15" r="4.6" fill="#FFFFFF"/><path d="M12.8 27.5c.4-4.4 2.4-6.3 5.5-6.3s5.1 1.9 5.5 6.3z" fill="#FFFFFF"/><path d="M13.5 36h9M13.5 42h9M13.5 48h6" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/><path d="M31 13h17" stroke="#1E2A4A" stroke-width="4.2" stroke-linecap="round"/><path d="M31 21h11" stroke="#F28C1A" stroke-width="3" stroke-linecap="round"/><path d="M31 31h18M31 37h18M31 46h18M31 52h12" stroke="#94A3B8" stroke-width="2.8" stroke-linecap="round"/>';
   function page(x, y, num, fond) { return AL.mk.shape('frame', x, y, W, H, { fstyle: 'page', num: num, title: '', text: '', fill: fond || '#FFFFFF', stroke: 'none', sw: 0, locked: true }); }
-  const DEPART = 'col-ardoise';
+  const DEPART = 'qua-marine';
+  /* polices et photo d'exemple d'un modèle, chargées avant de le dessiner */
+  const prets = function (m, ph) { return Promise.all([AL.FONTS.pretes(CV.polices(m)), CV.photo1(m.cats.indexOf('sans') >= 0 ? '' : m.qui), CV.photo1(ph)]); };
   AL.TOOLS.cv = {
     name: 'CV', full: 'CV', icon: 'navCv', example: 'CV', seul: true, flows: null, libWidgets: [],
     desc: 'Modèles de CV à glisser sur une page A4, texte et photo à remplacer, export en PDF.',
@@ -20,7 +22,7 @@
       { act: 'cv:form', ui: 'diplome', tip: 'Formation' }, { act: 'cv:comp', ui: 'sliders', tip: 'Compétence' }, { act: 'cv:contact', ui: 'phone', tip: 'Coordonnée' }],
     vierge: function () { return [page(0, 0, 1)]; },
     /* exemple : dessiné dès que ses polices sont chargées */
-    template: function () { const m = CV.modele(DEPART), p = page(0, 0, 1); if (AL.FONTS.sontPretes(CV.polices(m))) return pose(p, m, CV.personne(m.qui), m.qui); p.data = { auto: DEPART }; return [p]; }
+    template: function () { const m = CV.modele(DEPART), p = page(0, 0, 1); if (AL.FONTS.sontPretes(CV.polices(m)) && CV.photoPrete(m.qui)) return pose(p, m, CV.personne(m.qui), m.qui); p.data = { auto: DEPART }; return [p]; }
   };
   AL.TOOL_ORDER.push('cv');
 
@@ -99,12 +101,15 @@
     B.elements = B.elements.filter(estPage).concat(nv.slice(1), B.elements.filter(function (e) { return !estPage(e); }));
   }
   let enCours = 0;
-  CV.applique = function (k, pt) {
+  /* vol : vignette en mouvement (glisser ou clic), posée sur la page au moment où le modèle s'y écrit */
+  CV.applique = function (k, pt, vol) {
     const X = E(), m = CV.modele(k); if (!m || !X.board || X.board.tool !== 'cv') return Promise.resolve(false);
-    if (X.guest || X.readonly) { X.demande(); return Promise.resolve(false); }
-    X.commitText(); const n = ++enCours, B = X.board;
-    return AL.FONTS.pretes(CV.polices(m)).then(function () {
-      if (n !== enCours || X.board !== B) return false;
+    if (X.guest || X.readonly) { if (vol) vol.fin(); X.demande(); return Promise.resolve(false); }
+    X.commitText(); const n = ++enCours, B = X.board, p0 = courante(pt), libre = p0 && !contenu(p0).some(function (e) { return !e.cv || e.cv === 't.libre'; });
+    if (vol && !libre) { vol.fin(); vol = null; }
+    if (vol) X.voirPage(p0);
+    return Promise.all([prets(m, p0 && p0.data && p0.data.D && p0.data.D.ph), vol ? vol.pose(cadre(p0)) : 0]).then(function () {
+      if (n !== enCours || X.board !== B) { if (vol) vol.fin(); return false; }
       R.clearCache();
       let p = courante(pt); if (!p) { p = page(0, 0, 1); X.pushHist(); B.elements.unshift(p); }
       const miens = contenu(p).filter(function (e) { return !e.cv || e.cv === 't.libre'; });
@@ -113,6 +118,7 @@
         if (mode === 'page') { p = nouvelle(p); remplace(p, m); } else remplace(p, m, mode === 'garde');
         X.sel = new Set(); X.changed(); X.renderProps(); if (mode === 'page') X.zoomPage(p); else X.voirPage(p);
         if (petit()) plie(true);
+        if (vol) requestAnimationFrame(function () { vol.fin(); }); onde(cadre(p));
         return true;
       };
       if (!miens.length) return go('');
@@ -214,7 +220,7 @@
       X.pushHist(); const nv = pr.concat([ref]).map(function (e) { const q = copie(e); q.id = AL.uid(); q.x += x - ref.x; q.y += y - ref.y; if (e === ref) { q.cv = 't.libre'; q.text = 'Titre de rubrique'; } return q; }), t = nv[nv.length - 1]; X.ajuste(t);
       X.board.elements = X.board.elements.concat(nv); X.sel = new Set([t.id]); X.setTool('select'); X.changed(); X.renderProps(); return;
     }
-    AL.FONTS.pretes(CV.polices({ S: st.S })).then(function () {
+    Promise.all([AL.FONTS.pretes(CV.polices({ S: st.S })), quoi === 'photo' ? CV.photo1(D.ph) : 0]).then(function () {
       if (quoi === 'exp') { D.exp = [{ poste: NEUF['exp.poste'], ent: NEUF['exp.ent'], dates: NEUF['exp.dates'], pts: NEUF['exp.pts'].split('\n') }]; CV.rub.exp(pg, x, y, w, {}); }
       else if (quoi === 'form') { D.form = [{ dip: NEUF['form.dip'], ecole: NEUF['form.ecole'], dates: NEUF['form.dates'] }]; CV.rub.form(pg, x, y, w, {}); }
       else if (quoi === 'comp') { D.comp = [{ t: NEUF.comp, v: 0.8 }]; CV.rub.comp(pg, x, y, 200, { comp: 'barres' }); }
@@ -231,7 +237,7 @@
     if (X.guest || X.readonly) { X.demande(); return; }
     if (k === 'page' || k === 'dup' || k === 'del' || k === 'adj') {
       X.commitText(); const l = pages();
-      if (k === 'adj') { const m = p && p.data && CV.modele(p.data.k); if (!m) return; AL.FONTS.pretes(CV.polices(m)).then(function () { X.pushHist(); remplace(p, m, true); X.sel = new Set(); X.changed(); X.renderProps(); }); return; }
+      if (k === 'adj') { const m = p && p.data && CV.modele(p.data.k); if (!m) return; prets(m, p.data.D && p.data.D.ph).then(function () { X.pushHist(); remplace(p, m, true); X.sel = new Set(); X.changed(); X.renderProps(); }); return; }
       if (k === 'del') { if (l.length < 2 || !p) return; X.pushHist(); ote(p); X.sel = new Set(); X.changed(); X.renderProps(); const q = courante(); if (q) X.zoomPage(q); return; }
       X.pushHist(); const n = k === 'dup' ? double(p) : nouvelle(p || l[l.length - 1]); X.sel = new Set(); X.changed(); X.renderProps(); X.zoomPage(n); return;
     }
@@ -244,7 +250,7 @@
     l.forEach(function (p) { let x = p.x + p.w - s; const y = p.y - s - 7 / z; if (l.length > 1) { h += b('del:' + p.id, 'trash', 'Supprimer la page', x, y); x -= s + 4 / z; } h += b('page:' + p.id, 'plus', 'Ajouter une page', x, y); x -= s + 4 / z; h += b('dup:' + p.id, 'copy', 'Dupliquer la page', x, y); });
     /* contenu plus long que la feuille : la mise en page est refaite pour tenir */
     l.forEach(function (p) {
-      if (!p.data || !p.data.k || p.data.mini || !contenu(p).some(function (e) { return e.cv && !/^(fond|ini|frise|deco)$/.test(e.cv) && !e.rot && e.y + e.h > p.y + p.h; })) return;
+      if (!p.data || !CV.modele(p.data.k) || p.data.mini || !contenu(p).some(function (e) { return e.cv && !/^(fond|ini|frise|deco)$/.test(e.cv) && !e.rot && e.y + e.h > p.y + p.h; })) return;
       const tw = 150 / z, y = p.y - s - 7 / z; h += '<g class="cv-pb cv-aj" data-cv="adj:' + p.id + '" role="button" aria-label="Ajuster à la page"><rect x="' + r(p.x) + '" y="' + r(y) + '" width="' + r(tw) + '" height="' + r(s) + '" rx="' + r(8 / z) + '"/><text x="' + r(p.x + tw / 2) + '" y="' + r(y + s / 2 + 4.6 / z) + '" font-size="' + r(13 / z) + '" text-anchor="middle">Ajuster à la page</text></g>';
     });
     const d = l[l.length - 1]; if (d) { const bh = 38 / z, y = d.y + d.h + 14 / z; h += '<g class="cv-pb cv-pa" data-cv="page:' + d.id + '" role="button" aria-label="Ajouter une page"><rect x="' + r(d.x) + '" y="' + r(y) + '" width="' + r(d.w) + '" height="' + r(bh) + '" rx="' + r(8 / z) + '" stroke-width="' + r(1.2 / z) + '"/><text x="' + r(d.x + d.w / 2) + '" y="' + r(y + bh / 2 + 5 / z) + '" font-size="' + r(14 / z) + '" text-anchor="middle">+ Ajouter une page</text></g>'; }
@@ -252,29 +258,92 @@
   };
 
   /* ---------- Galerie ---------- */
-  let pan = null, cat = 'tous', oeil = null;
+  let pan = null, cat = 'tous', oeil = null; const VV = '64';
   const petit = function () { return window.innerWidth < 760; };
-  function vignette(m) {
-    const D = CV.personne(m.qui); if (m.cats.indexOf('sans') >= 0) D.sansPhoto = true;
-    const r = CV.dessine(m, D), ctx = { map: new Map() };
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true" style="background:' + r.fond + '">' + r.els.map(function (e) { return R.renderEl(e, ctx).replace(/ data-id="[^"]*"/, ''); }).join('') + '</svg>';
-  }
+  /* Aperçus : images prêtes (cv-<clé>.webp), réduites avec soin à la taille exacte de l'écran pour que les lettres restent nettes */
   const VI = new Map();
-  function remplit(b) {
-    const k = b.dataset.cvm, m = CV.modele(k); if (!m || b.dataset.ok) return; b.dataset.ok = '1';
-    const met = function () { if (!VI.has(k)) { R.useFont(null); VI.set(k, vignette(m)); } b.querySelector('.cv-vi').innerHTML = VI.get(k); };
-    if (VI.has(k)) { met(); return; }
-    AL.FONTS.pretes(CV.polices(m)).then(function () { if (b.isConnected) met(); else delete b.dataset.ok; });
+  function image(k) { if (!VI.has(k)) VI.set(k, fetch((AL.ASSET || '') + 'cv-' + k + '.webp?v=' + VV).then(function (q) { if (!q.ok) throw 0; return q.blob(); }).catch(function () { VI.delete(k); return null; })); return VI.get(k); }
+  function peint(c, k, w) {
+    const d = Math.min(3, window.devicePixelRatio || 1), W1 = Math.round(w * d), H1 = Math.round(w * H / W * d);
+    return image(k).then(function (b) {
+      if (!b) return; const met = function (im) { c.width = W1; c.height = H1; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, W1, H1); if (im.close) im.close(); c.classList.add('la'); };
+      if (window.createImageBitmap) return createImageBitmap(b, { resizeWidth: W1, resizeHeight: H1, resizeQuality: 'high' }).catch(function () { return createImageBitmap(b); }).then(met);
+      return new Promise(function (ok) { const im = new Image(); im.onload = function () { met(im); URL.revokeObjectURL(im.src); ok(); }; im.onerror = ok; im.src = URL.createObjectURL(b); });
+    });
   }
+  function remplit(b) { const w = Math.round(b.clientWidth); if (!w || b.dataset.w === String(w)) return; b.dataset.w = w; peint(b.querySelector('canvas'), b.dataset.cvm, w); }
   function dessinePan() {
     const l = CV.MODELES.filter(function (m) { return cat === 'tous' || m.cats.indexOf(cat) >= 0; });
     pan.querySelector('.cv-cats').innerHTML = CV.CATS.map(function (c) { return '<button type="button" data-cat="' + c[0] + '"' + (c[0] === cat ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + c[1] + '</button>'; }).join('');
-    const g = pan.querySelector('.cv-gr'); g.scrollTop = 0;
-    g.innerHTML = l.map(function (m) { return '<button type="button" class="cv-tu" draggable="true" data-cvm="' + m.k + '" title="' + R.esc(m.nom) + '" aria-label="Modèle ' + R.esc(m.nom) + '"><span class="cv-vi"></span></button>'; }).join('');
+    const g = pan.querySelector('.cv-gr'); g.scrollTop = 0; g.classList.toggle('defile', false);
+    g.innerHTML = l.map(function (m) { return '<button type="button" class="cv-tu" data-cvm="' + m.k + '" aria-label="Modèle ' + R.esc(m.nom) + '"><canvas></canvas></button>'; }).join('');
     if (oeil) oeil.disconnect();
-    if ('IntersectionObserver' in window) { oeil = new IntersectionObserver(function (en) { en.forEach(function (x) { if (x.isIntersecting) { oeil.unobserve(x.target); remplit(x.target); } }); }, { root: g, rootMargin: '500px 0px' }); g.querySelectorAll('.cv-tu').forEach(function (b) { oeil.observe(b); }); }
+    if ('IntersectionObserver' in window) { oeil = new IntersectionObserver(function (en) { en.forEach(function (x) { if (x.isIntersecting) remplit(x.target); }); }, { root: g, rootMargin: '600px 0px' }); g.querySelectorAll('.cv-tu').forEach(function (b) { oeil.observe(b); }); }
     else g.querySelectorAll('.cv-tu').forEach(remplit);
   }
+
+  /* ---------- Aperçu agrandi : le modèle survolé s'affiche en grand à côté de la galerie ---------- */
+  let grand = null, tG = 0;
+  function loupe(b) {
+    clearTimeout(tG);
+    if (!b) { if (grand) grand.classList.remove('on'); return; }
+    if (petit() || (window.matchMedia && !matchMedia('(hover: hover)').matches)) return;
+    const montre = function () {
+      if (!b.isConnected || !pan || pan.hidden) return; const s = document.getElementById('al-stage');
+      if (!grand) { grand = document.createElement('div'); grand.className = 'cv-gd'; grand.setAttribute('aria-hidden', 'true'); grand.innerHTML = '<canvas></canvas>'; s.appendChild(grand); }
+      const h = Math.min(s.clientHeight - 24, 640), w = Math.round(Math.min(h * W / H, s.clientWidth - pan.offsetLeft - pan.offsetWidth - 40)), k = b.dataset.cvm; if (w < 260) return;
+      const sr = s.getBoundingClientRect(), br = b.getBoundingClientRect(), hh = w * H / W, y = Math.max(12, Math.min(s.clientHeight - hh - 12, br.top - sr.top + br.height / 2 - hh / 2));
+      grand.style.cssText = 'left:' + (pan.offsetLeft + pan.offsetWidth + 14) + 'px;top:' + Math.round(y) + 'px;width:' + w + 'px;height:' + Math.round(hh) + 'px';
+      grand.dataset.k = k; const c = document.createElement('canvas'); peint(c, k, w).then(function () { if (grand.dataset.k === k) { grand.replaceChildren(c); grand.classList.add('on'); } });
+    };
+    if (grand && grand.classList.contains('on')) montre(); else tG = setTimeout(montre, 420);
+  }
+
+  /* ---------- Glisser : la vignette suit la souris, puis grandit jusqu'à recouvrir la page ---------- */
+  const calme = function () { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); };
+  /* page p en pixels d'écran */
+  function cadre(p) { const v = E().view, q = document.getElementById('al-svg').getBoundingClientRect(); return { x: q.left + v.x + p.x * v.z, y: q.top + v.y + p.y * v.z, w: p.w * v.z, h: p.h * v.z }; }
+  const point = function (x, y) { const v = E().view, q = document.getElementById('al-svg').getBoundingClientRect(); return { x: (x - q.left - v.x) / v.z, y: (y - q.top - v.y) / v.z }; };
+  /* halo autour de la page au moment où le modèle se pose */
+  function onde(c) {
+    if (calme()) return; const o = document.createElement('div'); o.className = 'cv-onde'; o.style.cssText = 'left:' + c.x + 'px;top:' + c.y + 'px;width:' + c.w + 'px;height:' + c.h + 'px'; document.body.appendChild(o);
+    const f = function () { o.remove(); }; o.animate([{ boxShadow: '0 0 0 2px rgba(15,76,129,.75), 0 0 14px 4px rgba(15,76,129,.45)' }, { boxShadow: '0 0 0 10px rgba(15,76,129,0), 0 0 70px 34px rgba(15,76,129,0)' }], { duration: 760, easing: 'cubic-bezier(.22,1,.36,1)' }).finished.then(f, f);
+  }
+  function vol(b) {
+    const q = b.getBoundingClientRect(), g = document.createElement('div'), w = q.width, h = q.height; g.className = 'cv-vol';
+    g.style.width = w + 'px'; g.style.height = h + 'px'; const c = document.createElement('canvas'), src = b.querySelector('canvas'); c.width = src.width; c.height = src.height; if (src.width) c.getContext('2d').drawImage(src, 0, 0); g.appendChild(c); document.body.appendChild(g);
+    peint(c, b.dataset.cvm, Math.max(w, 560)); b.classList.add('pris');
+    const V = { x: q.left, y: q.top, r: 0, s: 1, tx: q.left, ty: q.top, ts: 1 }, met = function () { g.style.transform = 'translate3d(' + V.x + 'px,' + V.y + 'px,0) rotate(' + V.r + 'deg) scale(' + V.s + ')'; }; met();
+    let raf = 0, vit = 0, fini = false;
+    const pas = function () { const dx = V.tx - V.x; V.x += dx * 0.34; V.y += (V.ty - V.y) * 0.34; vit += (dx - vit) * 0.2; V.r = Math.max(-9, Math.min(9, vit * 0.16)); V.s += (V.ts - V.s) * 0.2; met(); raf = requestAnimationFrame(pas); };
+    return {
+      suit: function (x, y, dedans) { V.tx = x - w / 2; V.ty = y - h * 0.42; V.ts = dedans ? 1.08 : 1; if (calme()) { V.x = V.tx; V.y = V.ty; met(); } else if (!raf) raf = requestAnimationFrame(pas); },
+      pose: function (t) {
+        cancelAnimationFrame(raf); if (calme()) return Promise.resolve(); g.classList.add('va');
+        const a = g.animate([{ transform: g.style.transform }, { transform: 'translate3d(' + (t.x + t.w / 2 - w / 2) + 'px,' + (t.y + t.h / 2 - h / 2) + 'px,0) rotate(0deg) scale(' + t.w / w + ')' }], { duration: 460, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' });
+        return a.finished.catch(function () { /* interrompu */ });
+      },
+      retour: function () { cancelAnimationFrame(raf); const z = b.getBoundingClientRect(), f = this.fin; if (calme()) { f(); return; } g.animate([{ transform: g.style.transform }, { transform: 'translate3d(' + z.left + 'px,' + z.top + 'px,0) rotate(0deg) scale(1)' }], { duration: 280, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }).finished.then(function () { g.remove(); }, function () { g.remove(); }); b.classList.remove('pris'); },
+      fin: function () { if (fini) return; fini = true; cancelAnimationFrame(raf); b.classList.remove('pris'); const f = function () { g.remove(); }; if (calme()) { f(); return; } g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, easing: 'ease-out', fill: 'forwards' }).finished.then(f, f); }
+    };
+  }
+  let pris = null, clicMort = 0;
+  function saisit(e) {
+    const b = e.target.closest('.cv-tu'); if (!b || e.button || e.pointerType === 'touch') return;
+    pris = { b: b, x: e.clientX, y: e.clientY, id: e.pointerId, v: null }; e.preventDefault(); b.focus({ preventScroll: true });
+    document.addEventListener('pointermove', bougeVol); document.addEventListener('pointerup', lache); document.addEventListener('pointercancel', annule); document.addEventListener('keydown', echap, true);
+  }
+  function bougeVol(e) {
+    if (!pris || e.pointerId !== pris.id) return;
+    if (!pris.v) { if (Math.hypot(e.clientX - pris.x, e.clientY - pris.y) < 6) return; loupe(null); pris.v = vol(pris.b); document.body.classList.add('cv-tient'); }
+    const s = document.getElementById('al-stage').getBoundingClientRect(), pr = pan.classList.contains('ferme') ? s.left : pan.getBoundingClientRect().right, d = e.clientX > pr && e.clientX < s.right && e.clientY > s.top && e.clientY < s.bottom;
+    pris.d = d; pris.v.suit(e.clientX, e.clientY, d); CV.vise(d ? point(e.clientX, e.clientY) : null);
+  }
+  function relache() { document.removeEventListener('pointermove', bougeVol); document.removeEventListener('pointerup', lache); document.removeEventListener('pointercancel', annule); document.removeEventListener('keydown', echap, true); document.body.classList.remove('cv-tient'); CV.vise(null); const q = pris; pris = null; return q; }
+  function lache(e) { if (!pris || e.pointerId !== pris.id) return; const q = relache(); if (!q.v) return; clicMort = performance.now(); if (q.d) CV.applique(q.b.dataset.cvm, point(e.clientX, e.clientY), q.v); else q.v.retour(); }
+  function annule() { const q = relache(); if (q && q.v) q.v.retour(); }
+  function echap(e) { if (e.key === 'Escape') { e.stopPropagation(); annule(); } }
+
   function plie(f) {
     if (!pan) return; pan.classList.toggle('ferme', !!f);
     const b = pan.querySelector('.cv-pli'); b.setAttribute('aria-label', f ? 'Afficher les modèles' : 'Masquer les modèles'); b.title = f ? 'Afficher les modèles' : 'Masquer les modèles';
@@ -289,14 +358,13 @@
       if (e.target.closest('.cv-pli')) { plie(!pan.classList.contains('ferme')); return; }
       if (e.target.closest('.cv-x')) { plie(true); return; }
       const c = e.target.closest('[data-cat]'); if (c) { cat = c.dataset.cat; dessinePan(); return; }
-      const m = e.target.closest('[data-cvm]'); if (m) CV.applique(m.dataset.cvm);
+      const m = e.target.closest('[data-cvm]'); if (m && performance.now() - clicMort > 250) { loupe(null); CV.applique(m.dataset.cvm, null, petit() || E().guest || E().readonly ? null : vol(m)); }
     });
-    pan.addEventListener('dragstart', function (e) {
-      const m = e.target.closest('[data-cvm]'); if (!m) return;
-      e.dataTransfer.setData('text/plain', 'al:cv:' + m.dataset.cvm); e.dataTransfer.effectAllowed = 'copy';
-      document.getElementById('al-stage').classList.add('cv-glisse');
-    });
-    pan.addEventListener('dragend', function () { document.getElementById('al-stage').classList.remove('cv-glisse'); CV.vise(null); });
+    pan.addEventListener('pointerdown', saisit);
+    pan.addEventListener('pointerover', function (e) { if (e.pointerType === 'touch' || pris) return; loupe(e.target.closest('.cv-tu')); });
+    pan.addEventListener('pointerleave', function () { loupe(null); });
+    pan.querySelector('.cv-gr').addEventListener('scroll', function () { loupe(null); }, { passive: true });
+    if ('ResizeObserver' in window) { let t = 0; new ResizeObserver(function () { clearTimeout(t); t = setTimeout(function () { pan.querySelectorAll('.cv-tu[data-w]').forEach(remplit); }, 160); }).observe(pan); }
     pan.addEventListener('wheel', function (e) { e.stopPropagation(); }, { passive: true });
     dessinePan();
   }
@@ -315,7 +383,7 @@
     const l = pages(board), a = l.length === 1 && l[0].data && l[0].data.auto;
     if (!l.length) board.elements.unshift(page(0, 0, 1));
     if (a) {
-      const m = CV.modele(a); AL.FONTS.pretes(CV.polices(m)).then(function () { if (E().board !== board || !(l[0].data && l[0].data.auto)) return; R.clearCache(); delete l[0].data; const nv = pose(l[0], m, CV.personne(m.qui), m.qui); board.elements = nv; E().render(); });
+      const m = CV.modele(a); prets(m).then(function () { if (E().board !== board || !(l[0].data && l[0].data.auto)) return; R.clearCache(); delete l[0].data; const nv = pose(l[0], m, CV.personne(m.qui), m.qui); board.elements = nv; E().render(); });
     }
     plie(petit() && board.elements.length > 1);
   };
