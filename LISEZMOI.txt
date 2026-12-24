@@ -559,6 +559,19 @@ Actualité :
 - Publications longues repliées sur 5 lignes avec « … voir plus ».
 - Fond de page plus clair sur l'actualité et les profils, pour la lecture.
 
+CV : APERÇUS NETS ET LISIBLES ; BIBLIOTHÈQUE IDENTIQUE SUR TOUS LES TABLEAUX
+(version 66, sans changement des serveurs)
+- Galerie des CV : chaque aperçu est le modèle lui-même, dessiné avec ses vraies polices à la
+  taille de l'écran. Avant, c'était une image réduite, donc floue. Un aperçu mesure 360 pixels
+  de large au moins sur grand écran (270 auparavant) : deux par ligne à partir de 1 700 pixels,
+  un par ligne en dessous et sur téléphone.
+- L'aperçu agrandi au survol prend toute la hauteur disponible, et la vignette que l'on glisse
+  est aussi dessinée en vectoriel.
+- Bibliothèque : une seule définition (AL.LIB, dans tools.js). Les 37 tableaux ont les mêmes
+  rayons, dans le même ordre : icônes par thème, symboles et éléments VSM, SWOT et PDCA, flux,
+  pictogrammes, drapeaux, emojis, formes, mes icônes et mes modèles.
+- Fichiers retirés : les 82 images cv-*.webp, devenues inutiles (4,3 Mo de moins).
+
 IMAGES LUES DEPUIS LE DOSSIER, APERÇUS RECADRÉS, BIBLIOTHÈQUE : 691 ICÔNES DE PLUS
 (version 65, sans changement des serveurs)
 - Correction : quand le site était ouvert par double-clic sur index.html, la galerie des CV
@@ -589,7 +602,7 @@ CV : VRAIES PHOTOS, 82 MODÈLES REDESSINÉS, GALERIE LISIBLE, GLISSER ANIMÉ
 - Glisser : la vignette suit la souris et s'incline, la page se marque en pointillés, puis le
   modèle grandit et se pose dessus. Un clic fait la même animation. Échap annule. Si l'appareil
   demande moins d'animations, le modèle se pose directement.
-- Fichiers ajoutés : cv-photo-*.webp (portraits), cv-*.webp (aperçus de la galerie).
+- Fichiers ajoutés : cv-photo-*.webp (portraits). Les aperçus en images ont été retirés en version 66.
 
 TABLEAU CV : 73 MODÈLES, GLISSER SUR LA PAGE
 (version 63, sans changement des serveurs)

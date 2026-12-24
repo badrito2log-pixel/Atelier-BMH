@@ -15,9 +15,8 @@
   /* polices et photo d'exemple d'un modèle, chargées avant de le dessiner */
   const prets = function (m, ph) { return Promise.all([AL.FONTS.pretes(CV.polices(m)), CV.photo1(m.cats.indexOf('sans') >= 0 ? '' : m.qui), CV.photo1(ph)]); };
   AL.TOOLS.cv = {
-    name: 'CV', full: 'CV', icon: 'navCv', example: 'CV', seul: true, flows: null, libWidgets: [],
+    name: 'CV', full: 'CV', icon: 'navCv', example: 'CV', seul: true, flows: null,
     desc: 'Modèles de CV à glisser sur une page A4, texte et photo à remplacer, export en PDF.',
-    libCats: ['picto', 'acteurs'],
     side: [{ act: 'cv:gal', ui: 'cv', tip: 'Modèles de CV' }, { act: 'cv:photo', ui: 'user', tip: 'Photo' }, { act: 'cv:titre', ui: 'tag', tip: 'Titre de rubrique' }, { act: 'cv:exp', ui: 'mallette', tip: 'Expérience' },
       { act: 'cv:form', ui: 'diplome', tip: 'Formation' }, { act: 'cv:comp', ui: 'sliders', tip: 'Compétence' }, { act: 'cv:contact', ui: 'phone', tip: 'Coordonnée' }],
     vierge: function () { return [page(0, 0, 1)]; },
@@ -258,29 +257,33 @@
   };
 
   /* ---------- Galerie ---------- */
-  let pan = null, cat = 'tous', oeil = null; const VV = '65';
+  let pan = null, cat = 'tous', oeil = null;
   const petit = function () { return window.innerWidth < 760; };
-  /* Aperçus : images prêtes (cv-<clé>.webp), réduites avec soin à la taille exacte de l'écran pour que les lettres restent nettes */
+  /* Aperçus : le modèle lui-même, dessiné en vectoriel avec ses vraies polices. Les lettres sont tracées à la taille
+     exacte de l'écran, donc nettes partout (une image réduite les rendait floues). */
   const VI = new Map();
-  function image(k) {
-    if (!VI.has(k)) VI.set(k, new Promise(function (ok) { const im = new Image(); im.decoding = 'async'; im.onload = function () { ok(im); }; im.onerror = function () { VI.delete(k); ok(null); }; im.src = (AL.ASSET || '') + 'cv-' + k + '.webp?v=' + VV; }));
-    return VI.get(k);
+  function apercu(k) {
+    if (VI.has(k)) return VI.get(k);
+    const m = CV.modele(k), pl = CV.polices(m), neuves = !AL.FONTS.sontPretes(pl), ph = m.cats.indexOf('sans') >= 0 ? '' : m.qui;
+    const p = Promise.all([AL.FONTS.pretes(pl), CV.photo1(ph)]).then(function () {
+      if (neuves) R.clearCache();
+      const D = CV.personne(m.qui); if (!ph) D.sansPhoto = true;
+      const r = CV.dessine(m, D), c = R.makeCtx({ elements: r.els });
+      if (ph && !CV.photoPrete(ph)) VI.delete(k);   /* photo pas encore lue : l'aperçu sera refait */
+      return '<svg class="cv-ap" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true" focusable="false" style="background:' + r.fond + '">' + r.els.map(function (e) { return R.renderEl(e, c); }).join('') + '</svg>';
+    }).catch(function () { VI.delete(k); return ''; });
+    VI.set(k, p); return p;
   }
-  function peint(c, k, w) {
-    const d = Math.min(3, window.devicePixelRatio || 1), W1 = Math.round(w * d), H1 = Math.round(w * H / W * d);
-    return image(k).then(function (b) {
-      if (!b) return false; const met = function (im) { c.width = W1; c.height = H1; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, W1, H1); if (im.close) im.close(); c.classList.add('la'); return true; };
-      if (window.createImageBitmap) return createImageBitmap(b, { resizeWidth: W1, resizeHeight: H1, resizeQuality: 'high' }).catch(function () { return b; }).then(met);
-      return met(b);
-    });
+  function peint(b, k) { return apercu(k).then(function (t) { if (t) b.innerHTML = t; return !!t; }); }
+  function remplit(b) {
+    if (b.dataset.w) return; b.dataset.w = 1;
+    peint(b, b.dataset.cvm).then(function (ok) { const n = +b.dataset.n || 0; if (ok || n > 3) return; b.dataset.n = n + 1; setTimeout(function () { b.dataset.w = ''; if (b.isConnected) remplit(b); }, 400 * (n + 1)); });
   }
-  function remplit(b) { const w = Math.round(b.clientWidth); if (!w || b.dataset.w === String(w)) return; b.dataset.w = w;
-    peint(b.querySelector('canvas'), b.dataset.cvm, w).then(function (ok) { const n = +b.dataset.n || 0; if (ok || n > 3) return; b.dataset.n = n + 1; setTimeout(function () { b.dataset.w = ''; if (b.isConnected) remplit(b); }, 400 * (n + 1)); }); }
   function dessinePan() {
     const l = CV.MODELES.filter(function (m) { return cat === 'tous' || m.cats.indexOf(cat) >= 0; });
     pan.querySelector('.cv-cats').innerHTML = CV.CATS.map(function (c) { return '<button type="button" data-cat="' + c[0] + '"' + (c[0] === cat ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + c[1] + '</button>'; }).join('');
     const g = pan.querySelector('.cv-gr'); g.scrollTop = 0; g.classList.toggle('defile', false);
-    g.innerHTML = l.map(function (m) { return '<button type="button" class="cv-tu" data-cvm="' + m.k + '" aria-label="Modèle ' + R.esc(m.nom) + '"><canvas></canvas></button>'; }).join('');
+    g.innerHTML = l.map(function (m) { return '<button type="button" class="cv-tu" data-cvm="' + m.k + '" aria-label="Modèle ' + R.esc(m.nom) + '"></button>'; }).join('');
     if (oeil) oeil.disconnect();
     if ('IntersectionObserver' in window) { oeil = new IntersectionObserver(function (en) { en.forEach(function (x) { if (x.isIntersecting) remplit(x.target); }); }, { root: g, rootMargin: '600px 0px' }); g.querySelectorAll('.cv-tu').forEach(function (b) { oeil.observe(b); }); }
     else g.querySelectorAll('.cv-tu').forEach(remplit);
@@ -294,11 +297,11 @@
     if (petit() || (window.matchMedia && !matchMedia('(hover: hover)').matches)) return;
     const montre = function () {
       if (!b.isConnected || !pan || pan.hidden) return; const s = document.getElementById('al-stage');
-      if (!grand) { grand = document.createElement('div'); grand.className = 'cv-gd'; grand.setAttribute('aria-hidden', 'true'); grand.innerHTML = '<canvas></canvas>'; s.appendChild(grand); }
-      const h = Math.min(s.clientHeight - 24, 640), w = Math.round(Math.min(h * W / H, s.clientWidth - pan.offsetLeft - pan.offsetWidth - 40)), k = b.dataset.cvm; if (w < 260) return;
+      if (!grand) { grand = document.createElement('div'); grand.className = 'cv-gd'; grand.setAttribute('aria-hidden', 'true'); s.appendChild(grand); }
+      const h = Math.min(s.clientHeight - 24, 1123), w = Math.round(Math.min(h * W / H, s.clientWidth - pan.offsetLeft - pan.offsetWidth - 40)), k = b.dataset.cvm; if (w < 260) return;
       const sr = s.getBoundingClientRect(), br = b.getBoundingClientRect(), hh = w * H / W, y = Math.max(12, Math.min(s.clientHeight - hh - 12, br.top - sr.top + br.height / 2 - hh / 2));
       grand.style.cssText = 'left:' + (pan.offsetLeft + pan.offsetWidth + 14) + 'px;top:' + Math.round(y) + 'px;width:' + w + 'px;height:' + Math.round(hh) + 'px';
-      grand.dataset.k = k; const c = document.createElement('canvas'); peint(c, k, w).then(function () { if (grand.dataset.k === k) { grand.replaceChildren(c); grand.classList.add('on'); } });
+      grand.dataset.k = k; apercu(k).then(function (t) { if (t && grand.dataset.k === k) { grand.innerHTML = t; grand.classList.add('on'); } });
     };
     if (grand && grand.classList.contains('on')) montre(); else tG = setTimeout(montre, 420);
   }
@@ -315,8 +318,7 @@
   }
   function vol(b) {
     const q = b.getBoundingClientRect(), g = document.createElement('div'), w = q.width, h = q.height; g.className = 'cv-vol';
-    g.style.width = w + 'px'; g.style.height = h + 'px'; const c = document.createElement('canvas'), src = b.querySelector('canvas'); c.width = src.width; c.height = src.height; if (src.width) c.getContext('2d').drawImage(src, 0, 0); g.appendChild(c); document.body.appendChild(g);
-    peint(c, b.dataset.cvm, Math.max(w, 560)); b.classList.add('pris');
+    g.style.width = w + 'px'; g.style.height = h + 'px'; const src = b.querySelector('.cv-ap'); if (src) g.appendChild(src.cloneNode(true)); else peint(g, b.dataset.cvm); document.body.appendChild(g); b.classList.add('pris');
     const V = { x: q.left, y: q.top, r: 0, s: 1, tx: q.left, ty: q.top, ts: 1 }, met = function () { g.style.transform = 'translate3d(' + V.x + 'px,' + V.y + 'px,0) rotate(' + V.r + 'deg) scale(' + V.s + ')'; }; met();
     let raf = 0, vit = 0, fini = false;
     const pas = function () { const dx = V.tx - V.x; V.x += dx * 0.34; V.y += (V.ty - V.y) * 0.34; vit += (dx - vit) * 0.2; V.r = Math.max(-9, Math.min(9, vit * 0.16)); V.s += (V.ts - V.s) * 0.2; met(); raf = requestAnimationFrame(pas); };
@@ -368,7 +370,6 @@
     pan.addEventListener('pointerover', function (e) { if (e.pointerType === 'touch' || pris) return; loupe(e.target.closest('.cv-tu')); });
     pan.addEventListener('pointerleave', function () { loupe(null); });
     pan.querySelector('.cv-gr').addEventListener('scroll', function () { loupe(null); }, { passive: true });
-    if ('ResizeObserver' in window) { let t = 0; new ResizeObserver(function () { clearTimeout(t); t = setTimeout(function () { pan.querySelectorAll('.cv-tu[data-w]').forEach(remplit); }, 160); }).observe(pan); }
     pan.addEventListener('wheel', function (e) { e.stopPropagation(); }, { passive: true });
     dessinePan();
   }

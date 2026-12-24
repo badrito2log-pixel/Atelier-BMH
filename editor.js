@@ -2951,14 +2951,12 @@
   }
   function libSec(t, items) { return '<div class="lib-sec"><div class="lib-sec-t">' + t + '</div><div class="lib-grid">' + items.join('') + '</div></div>'; }
   E.renderLib = function () {
-    const T = AL.TOOLS[E.board.tool];
-    if (T.libCats.indexOf('drapeaux') >= 0) AL.needFlags();
-    AL.needPlus();
-    let h = '<div class="lib-head"><span>' + AL.ui('library', 18) + ' Bibliothèque · ' + R.esc(T.name) + '</span><button class="icon-btn" data-lib="close" aria-label="Fermer">' + AL.ui('close', 16) + '</button></div>';
+    AL.needFlags(); AL.needPlus();
+    let h = '<div class="lib-head"><span>' + AL.ui('library', 18) + ' Bibliothèque</span><button class="icon-btn" data-lib="close" aria-label="Fermer">' + AL.ui('close', 16) + '</button></div>';
     h += '<label class="lib-search">' + AL.ui('search', 16) + '<input type="search" placeholder="Rechercher un symbole…" aria-label="Rechercher un symbole"></label><div class="lib-body">';
-    if (T.libWidgets && T.libWidgets.length) h += libSec('Éléments ' + T.name, T.libWidgets.map(function (w) { return libItem('widget', w.key, w.name, w.ui ? AL.ui(w.ui, 26) : AL.icon(w.icon, 34)); }));
-    if (T.flows && T.flows.length) h += libSec('Flux', T.flows.map(function (k) { return libItem('flow', k, AL.FLOWS[k].label, flowIcon(k, 34)); }));
-    T.libCats.forEach(function (c) {
+    AL.LIB.cats.forEach(function (c) {
+      if (c === 'outils') { h += libSec('Éléments VSM, SWOT et PDCA', AL.LIB.widgets.map(function (w) { return libItem('widget', w.key, w.name, w.ui ? AL.ui(w.ui, 26) : AL.icon(w.icon, 34)); })); return; }
+      if (c === 'flux') { h += libSec('Flux', Object.keys(AL.FLOWS).map(function (k) { return libItem('flow', k, AL.FLOWS[k].label + (/^vsm-/.test(k) ? ' (VSM)' : ''), flowIcon(k, 34)); })); return; }
       if (c === 'picto') { h += libSec(AL.CATS.picto, AL.PICTOS.map(function (p) { return libItem('ui', p[0], p[1], AL.ui(p[0], 28)); })); return; }
       const list = Object.values(AL.ICONS).filter(function (i) { return i.cat === c; });
       if (list.length) h += libSec(AL.CATS[c] + ' <small>' + list.length + '</small>', list.map(function (i) { return libItem('icon', i.key, i.name, AL.icon(i.key, 36)); }));

@@ -1800,10 +1800,12 @@
     pdca: { P: [C.B, 'Plan : ajouter une action'], D: [C.G, 'Do : ajouter une réalisation'], C: [C.Y, 'Check : ajouter un contrôle'], A: [C.R, 'Act : ajouter une action'] }
   };
   function letters(tool) { return Object.keys(Z[tool]).map(function (k) { return { act: 'zone:' + k, letter: k, color: Z[tool][k][0], tip: Z[tool][k][1] }; }); }
-  const ALLCATS = ['sites', 'transport', 'drapeaux', 'logistique', 'production', 'acteurs', 'information', 'finance', 'amelioration', 'vsm', 'picto'];
-  /* rayons complétés par icones-plus.js : ils suivent « Transport » partout */
-  const TRANSP = ['transport2', 'transport3', 'transport4', 'transport5', 'transport6'];
-  const cats = function (first) { const l = first.concat(ALLCATS.filter(function (c) { return first.indexOf(c) < 0; })), i = l.indexOf('transport') + 1; return l.slice(0, i).concat(TRANSP, l.slice(i)); };
+  /* Bibliothèque : la même pour tous les tableaux, dans le même ordre */
+  AL.LIB = {
+    cats: ['sites', 'transport', 'transport2', 'transport3', 'transport4', 'transport5', 'transport6', 'logistique', 'production', 'acteurs', 'information', 'finance', 'amelioration', 'vsm', 'outils', 'flux', 'picto', 'drapeaux'],
+    widgets: [{ key: 'vsm-process', name: 'Processus', ui: 'process' }, { key: 'vsm-stock', name: 'Stock', ui: 'stock' }, { key: 'vsm-actor', name: 'Client', ui: 'actor' }, { key: 'vsm-supplier', name: 'Fournisseur', icon: 'fournisseur' }, { key: 'vsm-timeline', name: 'Ligne de temps', ui: 'timeline' },
+      { key: 'legend', name: 'Légende des flux', ui: 'legend' }, { key: 'swot-center', name: 'Pastille SWOT', ui: 'wheel' }, { key: 'pdca-wheel', name: 'Roue PDCA', ui: 'wheel' }]
+  };
 
   /* ---------- Diagramme d'Ishikawa (5M / 6M) ---------- */
   const W = C.W;
@@ -1916,8 +1918,6 @@
       name: 'VSM', full: 'Value Stream Mapping', icon: 'navVsm', example: 'VSM Magasin A "Avant"',
       desc: 'Processus, stocks, flux poussés et tirés, informations et ligne de temps calculée (takt, lead time, ratio VA).',
       flows: ['vsm-physique', 'vsm-pousse', 'vsm-info', 'vsm-elec', 'vsm-system'],
-      libCats: cats(['vsm', 'sites', 'transport', 'drapeaux', 'logistique', 'production']),
-      libWidgets: [{ key: 'vsm-process', name: 'Processus', ui: 'process' }, { key: 'vsm-stock', name: 'Stock', ui: 'stock' }, { key: 'vsm-actor', name: 'Client', ui: 'actor' }, { key: 'vsm-supplier', name: 'Fournisseur', icon: 'fournisseur' }, { key: 'vsm-timeline', name: 'Ligne de temps', ui: 'timeline' }, { key: 'legend', name: 'Légende', ui: 'legend' }],
       side: [
         { act: 'w:vsm-process', ui: 'process', tip: 'Processus' },
         { act: 'w:vsm-stock', ui: 'stock', tip: 'Stock' },
@@ -1936,8 +1936,6 @@
       name: 'Flux', full: 'Diagramme des flux', icon: 'navFlux', example: 'Cartographie globale des flux — TUREVOIE',
       desc: 'Flux physiques, d’information et financiers entre fournisseurs, sites, parkings, distribution et partenaires.',
       flows: ['physique', 'info', 'financier'],
-      libCats: cats(['sites', 'transport', 'drapeaux', 'logistique', 'acteurs', 'finance']),
-      libWidgets: [{ key: 'legend', name: 'Légende des flux', ui: 'legend' }],
       side: [
         { act: 'flow:physique', flow: 'physique', tip: 'Flux physique' },
         { act: 'flow:info', flow: 'info', tip: 'Flux d’information' },
@@ -1954,7 +1952,6 @@
       name: 'SIPOC', full: 'Cartographie SIPOC', icon: 'navSipoc', example: 'SIPOC — TUREVOIE',
       desc: 'Fournisseurs, entrées, processus, sorties et clients sur cinq colonnes, étapes numérotées.',
       flows: ['physique', 'info'], zoneKind: 'card', zones: Z.sipoc,
-      libCats: cats(['acteurs', 'production', 'logistique', 'picto']),
       side: letters('sipoc'),
       template: tplSIPOC
     },
@@ -1962,8 +1959,6 @@
       name: 'SWOT', full: 'Analyse SWOT', icon: 'navSwot', example: 'SWOT — TUREVOIE',
       desc: 'Forces, faiblesses, opportunités et menaces : un point par ligne, mise en avant avec un astérisque.',
       zoneKind: 'list', zones: Z.swot,
-      libCats: cats(['amelioration', 'picto', 'acteurs']),
-      libWidgets: [{ key: 'swot-center', name: 'Pastille SWOT', ui: 'wheel' }],
       side: letters('swot').concat([{ act: 'w:swot-center', ui: 'wheel', tip: 'Pastille SWOT' }]),
       template: tplSWOT
     },
@@ -1971,16 +1966,12 @@
       name: 'PDCA', full: 'Roue de Deming', icon: 'navPdca', example: 'Roue PDCA',
       desc: 'Planifier, réaliser, vérifier, agir : plan d’actions en quatre phases autour de la roue PDCA.',
       zoneKind: 'list', zones: Z.pdca,
-      libCats: cats(['amelioration', 'information', 'acteurs']),
-      libWidgets: [{ key: 'pdca-wheel', name: 'Roue PDCA', ui: 'wheel' }],
       side: letters('pdca').concat([{ act: 'w:pdca-wheel', ui: 'wheel', tip: 'Roue PDCA' }]),
       template: tplPDCA
     },
     ishikawa: {
       name: 'Ishikawa', full: 'Diagramme d’Ishikawa', icon: 'navIshikawa', example: 'Analyse des causes',
       desc: 'Analyse des causes en 6M : machine, main d’œuvre, méthodes, matière, milieu, matériel.',
-      libCats: cats(['amelioration', 'production', 'acteurs']),
-      libWidgets: [],
       inserts: IK_INS,
       side: [
         { act: 'ins:branch', ui: 'fishbone', tip: 'Arête complète' },
@@ -1999,8 +1990,6 @@
     name: 'Nouveau tableau', full: 'Nouveau tableau', icon: 'navLibre', example: 'Tableau vide',
     desc: 'Tous les symboles, flux, éléments et modèles des outils sur un même tableau.',
     flows: ['physique', 'info', 'financier', 'vsm-physique', 'vsm-pousse', 'vsm-info', 'vsm-elec', 'vsm-system'],
-    libCats: cats(['sites', 'transport', 'logistique', 'production', 'acteurs', 'information', 'finance', 'amelioration', 'vsm', 'picto', 'drapeaux']),
-    libWidgets: AL.TOOLS.vsm.libWidgets.concat([{ key: 'swot-center', name: 'Pastille SWOT', ui: 'wheel' }, { key: 'pdca-wheel', name: 'Roue PDCA', ui: 'wheel' }]),
     inserts: IK_INS,
     side: [
       { fly: 'flows', flow: 'vsm-pousse', tip: 'Tous les flux' },
@@ -2014,8 +2003,6 @@
   AL.TOOLS.kanban = {
     name: 'Kanban', full: 'Tableau Kanban', icon: 'navKanban', example: 'Tableau Kanban',
     desc: 'Tâches à faire, en cours, en revue et terminées, avec étiquettes, échéances, responsables et indicateurs.',
-    libCats: cats(['acteurs', 'amelioration', 'production', 'picto']),
-    libWidgets: [],
     inserts: KB_INS,
     side: [
       { act: 'ins:task', ui: 'card', tip: 'Tâche' },
@@ -2031,8 +2018,6 @@
   AL.TOOLS.cinqs = {
     name: '5S', full: 'Démarche 5S', icon: 'nav5S', example: 'Démarche 5S',
     desc: 'Trier, ranger, nettoyer, standardiser, respecter : actions, notes d’audit et photos avant / après.',
-    libCats: cats(['amelioration', 'production', 'logistique', 'picto']),
-    libWidgets: [],
     inserts: S5_INS,
     side: [
       { act: 'ins:action', ui: 'checkSquare', tip: 'Action' },
@@ -2043,32 +2028,32 @@
     ],
     template: tpl5S
   };
-  function tool(key, o) { AL.TOOLS[key] = Object.assign({ libWidgets: [], flows: null }, o); }
+  function tool(key, o) { AL.TOOLS[key] = Object.assign({ flows: null }, o); }
   tool('deroulement', { name: 'Déroulement', full: 'Analyse de déroulement', icon: 'navDeroulement', example: 'Réception et mise en stock',
     desc: 'Étapes du processus (opération, transport, contrôle, attente, stockage), distances, durées et pistes ECRS.',
-    libCats: cats(['amelioration', 'logistique', 'production', 'picto']), inserts: AD_INS,
+    inserts: AD_INS,
     side: [{ act: 'ins:adOp', icon: 'adOp', tip: 'Opération' }, { act: 'ins:adTr', icon: 'adTr', tip: 'Transport' }, { act: 'ins:adCo', icon: 'adCo', tip: 'Contrôle' },
       { act: 'ins:adAt', icon: 'adAt', tip: 'Attente' }, { act: 'ins:adSt', icon: 'adSt', tip: 'Stockage' }, { act: 'ins:step', ui: 'list', tip: 'Étape' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }],
     template: tplDeroul });
   tool('troism', { name: '3M', full: 'Les 3M : Muda, Mura, Muri', icon: 'nav3M', example: 'Les 3M',
     desc: 'Gaspillages (Muda), irrégularités (Mura) et surcharges (Muri) : exemples, contre-mesures et lien entre les trois.',
-    libCats: cats(['amelioration', 'production', 'logistique', 'picto']), inserts: MM_INS,
+    inserts: MM_INS,
     side: [{ act: 'ins:muda', icon: 'mmMuda', tip: 'Muda' }, { act: 'ins:mura', icon: 'mmMura', tip: 'Mura' }, { act: 'ins:muri', icon: 'mmMuri', tip: 'Muri' },
       { act: 'ins:ecart', ui: 'alert', tip: 'Écart observé' }, { act: 'ins:mesure', ui: 'checkCircle', tip: 'Contre-mesure' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }],
     template: tpl3M });
   tool('ddmrp', { name: 'DDMRP', full: 'DDMRP', icon: 'navDdmrp', example: 'Tampons DDMRP',
     desc: 'Cinq composantes, calcul des zones rouge, jaune et verte, flux net et statut des tampons par référence.',
-    libCats: cats(['amelioration', 'logistique', 'information', 'picto']), inserts: DD_INS,
+    inserts: DD_INS,
     side: [{ act: 'ins:tampon', icon: 'ddBuffer', tip: 'Tampon' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }],
     template: tplDDMRP });
   tool('gemba', { name: 'Gemba Walk', full: 'Gemba Walk', icon: 'navGemba', example: 'Visite terrain',
     desc: 'Parcours, points à observer, observations sur le terrain, plan d’actions et principes de la visite.',
-    libCats: cats(['acteurs', 'amelioration', 'production', 'picto']), inserts: GB_INS,
+    inserts: GB_INS,
     side: [{ act: 'ins:obs', ui: 'note', tip: 'Observation' }, { act: 'ins:stop', ui: 'mapPin', tip: 'Arrêt du parcours' }, { act: 'ins:point', ui: 'checkSquare', tip: 'Point à observer' }],
     template: tplGemba });
   tool('visuel', { name: 'Management visuel', full: 'Management visuel', icon: 'navVisuel', example: 'Tableau SQCDP',
     desc: 'Tableau SQCDP : état, indicateur, tendance, calendrier du mois, problèmes, actions et état des lignes.',
-    libCats: cats(['amelioration', 'production', 'information', 'picto']), inserts: MV_INS,
+    inserts: MV_INS,
     side: [{ act: 'ins:lights', ui: 'boltCircle', tip: 'Feux d’état' }, { act: 'ins:chart', ui: 'barChart', tip: 'Histogramme' }, { act: 'ins:cal', ui: 'calendar', tip: 'Calendrier du mois' }, { act: 'ins:prob', ui: 'alert', tip: 'Problème' }],
     template: tplVisuel });
   /* Menu du plan, dans l'ordre de conception : bâtiment, ouvrants, secteurs, équipements, opérateurs, circulations */
@@ -2083,18 +2068,18 @@
     { act: 'image', ui: 'upload', tip: 'Fond de plan' }, { act: 'check', ui: 'shieldCheck', tip: 'Contrôle' }];
   tool('plan', { name: 'Plan 2D / 3D', full: 'Plan 2D / 3D', icon: 'navPlan', example: 'Stockage zone F – Phase 1', metric: true, flows: ['circE', 'circP'],
     desc: 'Plan à l’échelle : murs et pièces tracés au clic, portes et fenêtres, secteurs, équipements, opérateurs, circulations mesurées, cotes, contrôle et vue 3D avec visite.',
-    libCats: cats(['logistique', 'production', 'transport', 'picto']), inserts: PLAN_INS, side: PSIDE,
+    inserts: PLAN_INS, side: PSIDE,
     template: tplPlan, examples: PLAN_EX });
   tool('spaghetti', { name: 'Spaghetti', full: 'Diagramme spaghetti', icon: 'navSpaghetti', example: 'Avant / après', metric: true,
     desc: 'Trajets des opérateurs ou des produits sur le plan de l’atelier, longueurs mesurées automatiquement, avant et après.',
-    flows: ['spaghetti', 'spaghetti2'], libCats: cats(['production', 'logistique', 'acteurs', 'picto']), inserts: Object.assign({}, PLAN_INS, SP_INS),
+    flows: ['spaghetti', 'spaghetti2'], inserts: Object.assign({}, PLAN_INS, SP_INS),
     side: [{ act: 'flow:spaghetti', flow: 'spaghetti', tip: 'Trajet avant' }, { act: 'flow:spaghetti2', flow: 'spaghetti2', tip: 'Trajet après' },
       { act: 'ins:poste', ui: 'station', tip: 'Poste' }, { act: 'ins:stock', ui: 'pallet', tip: 'Stock' }, { act: 'ins:machine', ui: 'machine', tip: 'Machine' }, { act: 'ins:mur', ui: 'wall', tip: 'Mur' },
       { act: 'ins:personne', ui: 'user', tip: 'Opérateur' }, { fly: 'pl-equ', ui: 'rack', tip: 'Équipements' }, { act: 'measure', ui: 'ruler', tip: 'Cote' }],
     template: tplSpaghetti });
   tool('mindmap', { name: 'Mind map', full: 'Mind map', icon: 'navMindmap', example: 'Projet Lean – Ligne A',
     desc: 'Carte mentale : sujet central, idées principales en couleur et sous-idées reliées par des branches courbes.',
-    libCats: cats(['amelioration', 'acteurs', 'picto']), inserts: MIND_INS,
+    inserts: MIND_INS,
     side: [{ act: 'ins:centre', ui: 'target', tip: 'Sujet central' }, { act: 'ins:idee', ui: 'roundrect', tip: 'Idée principale' }, { act: 'ins:sous', ui: 'rect', tip: 'Sous-idée' }],
     template: tplMindmap });
   /* ================= Nouveaux outils : Yamazumi, TRS, QQOQCCP, VOC, 5 Pourquoi, QSE, risques ================= */
@@ -2471,38 +2456,38 @@
 
   tool('yamazumi', { name: 'Yamazumi', full: 'Diagramme Yamazumi', icon: 'navYamazumi', example: 'Ligne d’usinage',
     desc: 'Tâches empilées par poste : valeur ajoutée, obligatoire, non-valeur, takt time, contrainte et goulot.',
-    libCats: cats(['amelioration', 'production', 'picto']), inserts: YZ_INS,
+    inserts: YZ_INS,
     side: [{ act: 'ins:va', ui: 'rect', tip: 'Tâche à valeur ajoutée' }, { act: 'ins:ob', ui: 'roundrect', tip: 'Tâche obligatoire' }, { act: 'ins:nv', ui: 'alert', tip: 'Tâche sans valeur ajoutée' },
       { act: 'ins:takt', ui: 'clock', tip: 'Ligne du takt time' }, { act: 'ins:poste', ui: 'station', tip: 'Poste' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }],
     template: tplYamazumi });
   tool('trs', { name: 'TRS', full: 'TRS (OEE)', icon: 'navTRS', example: 'Ligne 2 – semaine 48',
     desc: 'Temps d’ouverture, requis, de fonctionnement, net et utile, les 6 grandes pertes et le calcul D × P × Q.',
-    libCats: cats(['amelioration', 'production', 'picto']), inserts: TRS_INS,
+    inserts: TRS_INS,
     side: [{ act: 'ins:kpi', ui: 'gauge', tip: 'Indicateur' }, { act: 'ins:perte', ui: 'alert', tip: 'Perte' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }],
     template: tplTRS });
   tool('qqoqccp', { name: 'QQOQCCP', full: 'QQOQCCP', icon: 'navQQOQCCP', example: 'Retards à l’expédition',
     desc: 'Qui, quoi, où, quand, comment, combien, pourquoi : décrire un problème avant de chercher ses causes.',
-    libCats: cats(['amelioration', 'acteurs', 'picto']), inserts: QQ_INS,
+    inserts: QQ_INS,
     side: QQ.map(function (q, i) { return { act: 'ins:q' + i, letter: q[0].charAt(0), color: q[1], tip: q[0] }; }).concat([{ act: 'ins:synthese', ui: 'target', tip: 'Énoncé du problème' }]),
     template: tplQQOQCCP });
   tool('voc', { name: 'VOC', full: 'Voix du client (VOC)', icon: 'navVOC', example: 'Livraison des pièces',
     desc: 'Verbatims des clients, besoins clés et exigences mesurables (CTQ) classées selon le modèle de Kano.',
-    libCats: cats(['acteurs', 'amelioration', 'picto']), inserts: VOC_INS,
+    inserts: VOC_INS,
     side: [{ act: 'ins:verbatim', ui: 'mail', tip: 'Verbatim client' }, { act: 'ins:besoin', ui: 'users', tip: 'Besoin clé' }, { act: 'ins:ctq', ui: 'target', tip: 'Exigence CTQ' }],
     template: tplVOC });
   tool('cinqp', { name: '5 Pourquoi', full: '5 Pourquoi', icon: 'nav5P', example: 'Arrêts de la ligne 3',
     desc: 'Chaîne de pourquoi jusqu’à la cause racine, plan d’actions et vérification de l’efficacité.',
-    libCats: cats(['amelioration', 'production', 'picto']), inserts: CP_INS,
+    inserts: CP_INS,
     side: [{ act: 'ins:pourquoi', ui: 'info', tip: 'Pourquoi' }, { act: 'ins:racine', ui: 'target', tip: 'Cause racine' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }],
     template: tplCinqP });
   tool('qse', { name: 'QSE', full: 'Tableau de bord QSE', icon: 'navQSE', example: 'Atelier – novembre',
     desc: 'Qualité, sécurité et environnement : indicateurs, croix de sécurité du mois, tendances et actions.',
-    libCats: cats(['amelioration', 'picto', 'production']), inserts: QSE_INS,
+    inserts: QSE_INS,
     side: [{ act: 'ins:croix', ui: 'shieldCheck', tip: 'Croix de sécurité' }, { act: 'ins:tuiles', ui: 'barChart', tip: 'Indicateurs' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }],
     template: tplQSE });
   tool('risques', { name: 'Risques', full: 'Évaluation des risques', icon: 'navRisques', example: 'Atelier logistique',
     desc: 'Inventaire des risques, gravité × probabilité, matrice de criticité et mesures de prévention.',
-    libCats: cats(['amelioration', 'picto', 'logistique']), inserts: RQ_INS,
+    inserts: RQ_INS,
     side: [{ act: 'ins:risque', ui: 'mapPin', tip: 'Risque' }, { act: 'ins:matrice', ui: 'grid', tip: 'Matrice de criticité' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }],
     template: tplRisques });
 
@@ -3054,51 +3039,51 @@
 
   tool('a3', { name: 'A3', full: 'Rapport A3', icon: 'navA3', example: 'Rebuts de l’emboutissage',
     desc: 'Contexte, état actuel, objectif, causes, contre-mesures, plan d’actions et suivi sur une seule page.',
-    libCats: cats(['amelioration', 'production', 'picto']), inserts: A3_INS,
+    inserts: A3_INS,
     side: [{ act: 'ins:section', ui: 'fileText', tip: 'Section' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }], template: tplA3 });
   tool('pareto', { name: 'Pareto', full: 'Diagramme de Pareto', icon: 'navPareto', example: 'Défauts du contrôle final',
     desc: 'Causes classées par fréquence, courbe des cumuls, seuil des 80 % et classes A, B, C.',
-    libCats: cats(['amelioration', 'production', 'picto']), inserts: PAR_INS,
+    inserts: PAR_INS,
     side: [{ act: 'ins:graphe', ui: 'barChart', tip: 'Graphique de Pareto' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }], template: tplPareto });
   tool('smed', { name: 'SMED', full: 'SMED', icon: 'navSMED', example: 'Presse P12',
     desc: 'Opérations du changement de série, interne ou externe, avant / après et gains de production.',
-    libCats: cats(['production', 'amelioration', 'picto']), inserts: SMED_INS,
+    inserts: SMED_INS,
     side: [{ act: 'ins:interne', ui: 'alert', tip: 'Opération interne' }, { act: 'ins:externe', ui: 'checkCircle', tip: 'Opération externe' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }], template: tplSMED });
   tool('gaineffort', { name: 'Gain / effort', full: 'Matrice gain / effort', icon: 'navGainEffort', example: 'Idées de l’atelier',
     desc: 'Idées placées selon le gain et l’effort : gains rapides, grands projets, petites améliorations, à écarter.',
-    libCats: cats(['amelioration', 'picto', 'acteurs']), inserts: GE_INS,
+    inserts: GE_INS,
     side: [{ act: 'ins:idee', ui: 'bulb', tip: 'Idée' }, { act: 'ins:matrice', ui: 'grid', tip: 'Matrice' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }], template: tplGainEffort });
   tool('gantt', { name: 'Gantt', full: 'Planning Gantt', icon: 'navGantt', example: 'Supermarché bord de ligne',
     desc: 'Phases, tâches, responsables, avancement, jalons et date du jour sur un calendrier hebdomadaire.',
-    libCats: cats(['acteurs', 'amelioration', 'picto']), inserts: GT_INS,
+    inserts: GT_INS,
     side: [{ act: 'ins:tache', ui: 'timeline', tip: 'Tâche' }, { act: 'ins:jalon', ui: 'diamond', tip: 'Jalon' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }], template: tplGantt });
   tool('raci', { name: 'RACI', full: 'Matrice RACI', icon: 'navRACI', example: 'Supermarché bord de ligne',
     desc: 'Activités du projet et rôles : qui réalise, approuve, est consulté ou informé.',
-    libCats: cats(['acteurs', 'amelioration', 'picto']), inserts: RC_INS,
+    inserts: RC_INS,
     side: ['R', 'A', 'C', 'I'].map(function (k) { return { act: 'ins:' + k.toLowerCase(), letter: k, color: RCL[k][0], tip: RCL[k][2] }; }).concat([{ act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }]), template: tplRACI });
   tool('amdec', { name: 'AMDEC', full: 'AMDEC', icon: 'navAMDEC', example: 'Convoyeur de la ligne 2',
     desc: 'Modes de défaillance, effets et causes, cotation gravité × occurrence × détection, actions et IPR après.',
-    libCats: cats(['production', 'amelioration', 'picto']), inserts: AM_INS,
+    inserts: AM_INS,
     side: [{ act: 'ins:ipr', ui: 'gauge', tip: 'IPR' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }], template: tplAMDEC });
   tool('polyvalence', { name: 'Polyvalence', full: 'Matrice de polyvalence', icon: 'navPoly', example: 'Équipe de l’atelier',
     desc: 'Niveau de chaque opérateur par poste, autonomes par poste, postes à risque et plan de formation.',
-    libCats: cats(['acteurs', 'production', 'picto']), inserts: PV_INS,
+    inserts: PV_INS,
     side: PVN.map(function (n, l) { return { act: 'ins:n' + l, letter: String(l), color: l ? PVC[l] : '#9AA8BC', tip: n }; }).concat([{ act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }]), template: tplPoly });
   tool('chargement', { name: 'Chargement', full: 'Plan de chargement', icon: 'navChargement', example: 'Semi-remorque – 3 clients',
     desc: 'Palettes placées dans la remorque selon l’ordre de livraison, charge par rangée et contrôles avant départ.',
-    libCats: cats(['transport', 'logistique', 'picto']), inserts: CH_INS,
+    inserts: CH_INS,
     side: [{ act: 'ins:palA', letter: 'A', color: '#1F6FE5', tip: 'Palette client A' }, { act: 'ins:palB', letter: 'B', color: '#15803D', tip: 'Palette client B' }, { act: 'ins:palC', letter: 'C', color: '#B45309', tip: 'Palette client C' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }], template: tplChargement });
   tool('tournee', { name: 'Tournée', full: 'Tournée de livraison', icon: 'navTournee', example: 'Milk run du matin',
     desc: 'Itinéraire, arrêts, horaires, kilomètres, palettes livrées et reprises.',
-    libCats: cats(['transport', 'logistique', 'sites', 'picto']), inserts: TR_INS,
+    inserts: TR_INS,
     side: [{ act: 'ins:arret', ui: 'mapPin', tip: 'Arrêt' }, { act: 'ins:depot', ui: 'warehouse', tip: 'Dépôt' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }], template: tplTournee });
   tool('abc', { name: 'ABC / XYZ', full: 'Classification ABC / XYZ', icon: 'navABC', example: 'Magasin de pièces',
     desc: 'Courbe ABC de la valeur consommée, matrice ABC × XYZ et règles de gestion des stocks par classe.',
-    libCats: cats(['logistique', 'finance', 'picto']), inserts: ABC_INS,
+    inserts: ABC_INS,
     side: [{ act: 'ins:classe', ui: 'tag', tip: 'Classe' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }], template: tplABC });
   tool('kraljic', { name: 'Kraljic', full: 'Matrice de Kraljic', icon: 'navKraljic', example: 'Achats de production',
     desc: 'Familles d’achat selon l’impact financier et le risque fournisseur, avec la stratégie de chaque segment.',
-    libCats: cats(['finance', 'acteurs', 'picto']), inserts: KR_INS,
+    inserts: KR_INS,
     side: [{ act: 'ins:famille', ui: 'ellipse', tip: 'Famille d’achat' }, { act: 'ins:matrice', ui: 'grid', tip: 'Matrice' }, { act: 'ins:goal', ui: 'trophy', tip: 'Objectif' }], template: tplKraljic });
 
   AL.TOOL_ORDER = ['libre', 'vsm', 'flux', 'sipoc', 'swot', 'pdca', 'a3', 'ishikawa', 'cinqp', 'qqoqccp', 'pareto', 'amdec', 'kanban', 'gantt', 'raci', 'gaineffort', 'cinqs', 'deroulement', 'troism', 'yamazumi', 'trs', 'smed', 'polyvalence', 'ddmrp', 'abc', 'kraljic', 'chargement', 'tournee', 'gemba', 'visuel', 'qse', 'risques', 'voc', 'spaghetti', 'plan', 'mindmap'];
